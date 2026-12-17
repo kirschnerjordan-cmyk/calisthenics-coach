@@ -1,0 +1,84 @@
+import { useEffect, useRef, useState } from 'react';
+import { createStore, readJSON, writeJSON } from '../engine/tiny';
+import { CARDIO, paceText } from '../engine/stats';
+import { hms } from '../engine/units';
+import { Btn, Seg, Sheet, Toggle, useNow } from '../ui/kit';
+import type { CardioType } from '../engine/types';
+
+/** A cardio session being timed right now. Kept in the browser so a reload does not lose it. */
+export interface Live { act: CardioType; startedAt: number; pausedAt: number | null; pausedMs: number; gps: boolean; km: number; last: { lat: number; lon: number } | null }
+const KEY = 'calicoach-live-v1';
+export const live = createStore<Live | null>(readJSON<Live | null>(KEY, null));
+const put = (next: Live | null) => { live.set(next); writeJSON(KEY, next); };
+
+export const elapsedSec = (l: Live, now = Date.now()) => Math.max(0, Math.round(((l.pausedAt ?? now) - l.startedAt - l.pausedMs) / 1000));
+
+function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** Opens the start sheet, runs the clock, and hands the result to the log form on stop. */
+export function LiveSheet({ open, onClose, onStop }: { open: boolean; onClose: () => void; onStop: (r: { act: CardioType; km: number; sec: number }) => void }) {
+  const l = live.use();
+  const [act, setAct] = useState<CardioType>('run');
+  const [gps, setGps] = useState(false);
+  const [err, setErr] = useState('');
+  const now = useNow(!!l && !l.pausedAt, 500);
+  const watch = useRef<number | null>(null);
+  const pausedRef = useRef(false);
+  pausedRef.current = !!l?.pausedAt;
+
+  useEffect(() => {
+    if (!l?.gps || !('geolocation' in navigator)) return;
+    watch.current = navigator.geolocation.watchPosition(
+      p => {
+        if (pausedRef.current || p.coords.accuracy > 30) return;
+        const here = { lat: p.coords.latitude, lon: p.coords.longitude };
+        live.set(cur => {
+          if (!cur) return cur;
+          const step = cur.last ? metres(cur.last, here) : 0;
+          const next = step < 3 ? { ...cur, last: cur.last || here } : { ...cur, km: cur.km + step / 1000, last: here };
+          writeJSON(KEY, next);
+          return next;
+        });
+      },
+      e => setErr(e.code === 1 ? 'Location is blocked, so distance will not be tracked. You can type it in when you finish.' : 'Could not get a location. You can type the distance in when you finish.'),
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 },
+    );
+    return () => { if (watch.current != null) navigator.geolocation.clearWatch(watch.current); };
+  }, [l?.gps, !!l]);
+
+  const start = () => { setErr(''); put({ act, startedAt: Date.now(), pausedAt: null, pausedMs: 0, gps: gps && 'geolocation' in navigator, km: 0, last: null }); };
+  const pause = () => l && put({ ...l, pausedAt: Date.now() });
+  const resume = () => l && put({ ...l, pausedMs: l.pausedMs + (Date.now() - (l.pausedAt || Date.now())), pausedAt: null, last: null });
+  const stop = () => {
+    if (!l) return;
+    const r = { act: l.act, km: Math.round(l.km * 100) / 100, sec: elapsedSec(l) };
+    put(null); onStop(r);
+  };
+  const discard = () => { if (confirm('Discard this session? The time and distance will be lost.')) { put(null); onClose(); } };
+
+  return (
+    <Sheet open={open} onClose={onClose} title={l ? 'Session in progress' : 'Start a live session'}>
+      {!l ? <>
+        <Seg label="Activity" value={act} onChange={setAct} options={CARDIO.map(c => [c.id, c.n])} />
+        <Toggle label="Track distance with GPS" on={gps} onChange={setGps} />
+        <p className="small muted">GPS works best outdoors with the screen on. Without it, you type the distance in when you finish. Keep this page open while you move.</p>
+        <Btn kind="pri" block onClick={start}>Start</Btn>
+      </> : <>
+        <p className="display num" role="timer" aria-live="off" style={{ textAlign: 'center', fontSize: 48, margin: '8px 0' }}>{hms(elapsedSec(l, now))}</p>
+        <p className="row between line"><span className="muted">{CARDIO.find(c => c.id === l.act)!.n}{l.pausedAt ? ' · paused' : ''}</span><b className="num">{l.gps ? `${l.km.toFixed(2)} km` : 'Distance on finish'}</b></p>
+        {l.gps && <p className="row between line"><span className="muted">{l.act === 'bike' ? 'Speed' : 'Pace'}</span><b className="num">{paceText(l.act, l.km, elapsedSec(l, now))}</b></p>}
+        {err && <p className="note info" role="status">{err}</p>}
+        <div className="actions col">
+          {l.pausedAt ? <Btn kind="pri" block onClick={resume}>Resume</Btn> : <Btn block onClick={pause}>Pause</Btn>}
+          <Btn kind="pri" block onClick={stop}>Finish and save</Btn>
+          <Btn kind="danger" block onClick={discard}>Discard</Btn>
+        </div>
+      </>}
+    </Sheet>
+  );
+}

@@ -9,17 +9,19 @@ import { createStore } from '../engine/tiny';
 import { toast } from '../ui/toast';
 import { Bar, Btn, Chart, Empty, Field, Header, Icon, Seg, Sheet, go } from '../ui/kit';
 import { RunGoalsForm } from './forms';
+import { LiveSheet, elapsedSec, live } from './Live';
 import type { Cardio, CardioType } from '../engine/types';
 
 /** Set from other screens to open the log form for a date. */
 const intent = createStore<string | null>(null);
 export function openCardioLog(date: string) { intent.set(date); go('/cardio'); }
 
-function LogSheet({ edit, date, onClose }: { edit: Cardio | null; date: string; onClose: () => void }) {
-  const [act, setAct] = useState<CardioType>((edit && CARDIO.some(c => c.id === edit.act) ? edit.act : 'run') as CardioType);
+type Prefill = { act: CardioType; km: number; sec: number };
+function LogSheet({ edit, date, pre, onClose }: { edit: Cardio | null; date: string; pre?: Prefill; onClose: () => void }) {
+  const [act, setAct] = useState<CardioType>((edit && CARDIO.some(c => c.id === edit.act) ? edit.act : pre?.act || 'run') as CardioType);
   const [day, setDay] = useState(edit?.date || date);
-  const [km, setKm] = useState(edit ? String(edit.km) : '');
-  const [time, setTime] = useState(edit?.sec ? hms(edit.sec) : '');
+  const [km, setKm] = useState(edit ? String(edit.km) : pre?.km ? String(pre.km) : '');
+  const [time, setTime] = useState(edit?.sec ? hms(edit.sec) : pre?.sec ? hms(pre.sec) : '');
   const [note, setNote] = useState(edit?.note || '');
   const [errs, setErrs] = useState<{ day?: string | null; km?: string | null; time?: string | null }>({});
   const sec = parseHMS(time);
@@ -85,7 +87,9 @@ function Goals({ onEdit }: { onEdit: () => void }) {
 export default function CardioScreen() {
   const S = useS();
   const want = intent.use();
-  const [sheet, setSheet] = useState<{ edit: Cardio | null; date: string } | null>(null);
+  const [sheet, setSheet] = useState<{ edit: Cardio | null; date: string; pre?: Prefill } | null>(null);
+  const [liveOpen, setLiveOpen] = useState(false);
+  const running = live.use();
   const [goals, setGoals] = useState(false);
   const [type, setType] = useState<'all' | CardioType>('all');
   const [metric, setMetric] = useState<'km' | 'time'>('km');
@@ -100,7 +104,10 @@ export default function CardioScreen() {
   return (
     <main className="screen acc-cardio">
       <Header title="Cardio" sub="Runs, walks, rides and swims." />
-      {any && <Btn kind="pri" block onClick={log}><Icon n="plus" />Log cardio</Btn>}
+      <div className="actions">
+        <Btn kind="pri" block onClick={() => setLiveOpen(true)}><Icon n="play" />{running ? `In progress · ${hms(elapsedSec(running))}` : 'Start live session'}</Btn>
+        <Btn block onClick={log}><Icon n="plus" />Log a past session</Btn>
+      </div>
       <Goals onEdit={() => setGoals(true)} />
       {any ? <section className="card">
         <div className="row between wrap"><h2>Trend</h2><Seg label="Chart metric" value={metric} onChange={setMetric} options={[['km', 'Distance'], ['time', 'Time']]} /></div>
@@ -109,7 +116,7 @@ export default function CardioScreen() {
           ? <Chart points={timed.map(r => ({ label: fmtShort(r.date), y: metric === 'km' ? r.km : r.sec!, tip: `${fmtShort(r.date)} · ${cardioName(r)} · ${val(r)}` }))}
               summary={timed.length === 1 ? `One session so far: ${val(timed[0])} on ${fmtShort(timed[0].date)}.` : `${timed.length} ${noun} from ${fmtShort(timed[0].date)} to ${fmtShort(timed[timed.length - 1].date)}. ${metric === 'km' ? 'Distance' : 'Time'} went from ${val(timed[0])} to ${val(timed[timed.length - 1])}.`} />
           : <Empty text={`No ${noun} logged yet.`} action="Show all activities" onAction={() => setType('all')} />}
-      </section> : <section className="card"><Empty text="No cardio logged yet. Your trend and history appear after the first session." action="Log cardio" onAction={log} /></section>}
+      </section> : <section className="card"><Empty text="No cardio logged yet. Your trend and history appear after the first session." action="Log a past session" onAction={log} /></section>}
       {list.length > 0 && <>
         <h2>History</h2>
         <ul className="list">
@@ -121,7 +128,8 @@ export default function CardioScreen() {
           ))}
         </ul>
       </>}
-      {sheet && <LogSheet key={sheet.edit?.id || 'new'} edit={sheet.edit} date={sheet.date} onClose={() => setSheet(null)} />}
+      {sheet && <LogSheet key={sheet.edit?.id || 'new'} edit={sheet.edit} date={sheet.date} pre={sheet.pre} onClose={() => setSheet(null)} />}
+      <LiveSheet open={liveOpen} onClose={() => setLiveOpen(false)} onStop={r => { setLiveOpen(false); setSheet({ edit: null, date: todayStr(), pre: r }); }} />
       <Sheet open={goals} onClose={() => setGoals(false)} title="Running goals">
         <RunGoalsForm submit="Save goals" onDone={() => setGoals(false)} />
       </Sheet>
