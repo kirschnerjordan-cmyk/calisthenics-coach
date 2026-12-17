@@ -1,37 +1,34 @@
 # Calisthenics Coach
 
-Train bodyweight skills, track runs and see your progress. A free, installable web app (PWA) that can later be wrapped for the App Store and Google Play.
+A personal training tracker: short calisthenics sessions, a skippable skill tree, cardio logs and progress. Installable on a phone, works offline, syncs to a private account.
 
-## Run it locally
+## Run it
 
 ```
 npm install
-npm run dev        # http://localhost:5173
-npx vitest run     # engine tests
-npm run build      # production build in dist/
+npm run dev     # http://localhost:5173
+npm test        # engine tests (tree, plan, week, stats, validation)
+npm run build   # writes the site to calisthenics-coach/
 ```
 
-## How it's built
+## How it is served
 
-- React + TypeScript + Vite, installable as an app (vite-plugin-pwa), works offline.
-- `src/engine` – the training logic, ported from the original Claude version: plan, progression (two workouts in a row at the top of the range), skill levels, records, weekly goals, plateau check, GPS run maths. Same save format, so old saves import.
-- `src/screens` – Train, Workout, Skills, Run, Progress, Community, Profile.
-- `src/cloud` – accounts and sync with Supabase (email sign-in link, one row per user, row-level security).
+GitHub Pages serves this branch as it is. `npm run build` writes the finished site into the `calisthenics-coach/` folder, which is the live path
+(`…github.io/calisthenics-coach/calisthenics-coach/`). Commit that folder together with the source change that produced it.
 
-## Hosting (free)
+## Layout
 
-GitHub Pages via `.github/workflows/deploy.yml`. In the repo: Settings > Pages > Source: GitHub Actions. Every push to `main` runs the tests, builds and deploys.
+- `src/engine` – the one data model and everything derived from it: types, store (guest and account data kept apart), training rules and skill tree, weekly plan, stats, validation.
+- `src/cloud` – accounts and sync over the Supabase REST API. Local first, queued while offline, most recent edit wins.
+- `src/screens` – Sign-in, Setup, Home, Workout (runner), Skills (tree), Cardio, Progress, Profile.
+- `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
+- `public` – icons, web app manifest, service worker.
+- `supabase` – SQL for the database (one private row per user, approved-email sign-up, admin card, account deletion).
 
-## Accounts (free tier)
+## Not built yet
 
-1. Run `supabase/001_user_state.sql` in your Supabase project.
-2. Add repo variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` (the publishable key).
-3. In Supabase > Authentication > URL configuration, add your GitHub Pages URL as the site URL.
+Coach Max (the AI chat) has a marked placeholder card on Profile. No chat UI or API calls exist.
 
 ## Privacy
 
-GPS points are used to compute distance and pace, then discarded. No coordinates or route shapes are saved or synced. Community sharing only ever includes percentages of goals.
-
-## Later: app stores
-
-Wrap `dist/` with Capacitor (`npx cap add ios`, `npx cap add android`). Paths are relative (`base: './'`), so the same build works there.
+Data is stored in the browser, and for signed-in users in one row only their account can read. No analytics or trackers.

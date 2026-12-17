@@ -1,100 +1,102 @@
-import { addDays, daysBetween, dowOf, sundayOf, todayStr, uid } from './dates';
+import { addDays, dowOf, mondayOf, todayStr } from './dates';
 import { exOf, isTimeEx, skillDef, allSkillKeys } from './library';
 import { r1 } from './units';
-import type { Entry, Log, Rx, SetLog, State } from './types';
+import type { Cardio, Entry, Log, Rx, SetLog, SkillLevel, State } from './types';
 
 // ---------- basics ----------
 export const doneSets = (e: Entry) => (e.sets || []).filter(s => s.done);
 export const setVal = (S: State, id: string, s: SetLog) => (isTimeEx(S, id) ? +(s.sec || 0) : +(s.reps || 0));
-export const entryPain = (e: Entry) => Math.max(0, ...(e.pain || []).map(p => +p.level || 0));
-export const sortedLogs = (S: State) => S.logs.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+const entryPain = (e: Entry) => Math.max(0, ...(e.pain || []).map(p => +p.level || 0));
+const sortedLogs = (S: State) => S.logs.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+export const logSets = (l: Log) => l.entries.reduce((n, e) => n + doneSets(e).length, 0);
 
-export function entriesFor(S: State, id: string, after?: string) {
+function entriesFor(S: State, id: string) {
   const out: { log: Log; entry: Entry }[] = [];
   for (const l of sortedLogs(S)) for (const e of l.entries)
-    if (e.exId === id && !e.skipped && doneSets(e).length && (!after || l.date >= after)) out.push({ log: l, entry: e });
+    if (e.exId === id && !e.skipped && doneSets(e).length) out.push({ log: l, entry: e });
   return out;
 }
 
 export function rxText(S: State, id: string, rx?: Rx): string {
-  if (!rx) return 'Log what you do';
-  const u = isTimeEx(S, id) ? ' s' : '';
-  const range = rx.lo === rx.hi ? `${rx.lo}${u}` : `${rx.lo}–${rx.hi}${u}`;
-  return `${rx.sets} × ${range}`;
+  const t = isTimeEx(S, id);
+  if (!rx) return t ? 'Hold as long as you can with good form' : 'As many clean reps as you can';
+  const range = rx.lo === rx.hi ? `${rx.lo}` : `${rx.lo}–${rx.hi}`;
+  return t ? `Hold ${range} s` : `${range} reps`;
 }
 
 // ---------- plan ----------
-export function planFor(S: State, date: string) {
-  const base = S.schedule[String(dowOf(date))] || { cal: null };
-  const o = S.overrides[date] || {};
-  let cal = 'cal' in o ? (o.cal ?? null) : base.cal;
-  if (S.programStart && date < S.programStart && !('cal' in o)) cal = null;
-  return { cal, skipped: !!o.skip, moved: o.from || null };
+/** The calisthenics session planned for a date, or null. */
+export function planFor(S: State, date: string): string | null {
+  const o = S.overrides[date];
+  const cal = o && 'cal' in o ? (o.cal ?? null) : (S.schedule[String(dowOf(date))]?.cal ?? null);
+  if (S.programStart && date < S.programStart && !(o && 'cal' in o)) return null;
+  return cal && S.sessions[cal] ? cal : null;
 }
 
-/** The next planned workout after a date, within two weeks. */
-export function nextPlanned(S: State, from: string) {
-  for (let i = 1; i <= 14; i++) { const d = addDays(from, i); const k = planFor(S, d).cal; if (k && S.sessions[k]) return { date: d, key: k }; }
-  return null;
-}
-
-// ---------- records ----------
+// ---------- personal bests ----------
 export interface Metric { key: string; v: number; label: string; text: (v: number) => string }
 
-export function realAssist(S: State, kg: number, mid?: string) {
+function realAssist(S: State, kg: number, mid?: string) {
   const m = (S.machines || []).find(x => x.id === (mid || 'm1'));
   const r = m && +(m.ratio || 0) > 0 ? +m.ratio! : 1;
   return r1(kg * r);
 }
 
-export function prMetric(S: State, id: string, e: Entry): Metric | null {
+function prMetric(S: State, id: string, e: Entry): Metric | null {
   const d = exOf(S, id);
   const ds = doneSets(e).filter(s => s.tech !== 'poor' && s.rom !== 'partial');
   if (!ds.length) return null;
   if (d.t === 'assist') {
     const ok = ds.filter(s => (+(s.reps || 0)) >= 5 && s.assistKg != null && s.assistKg !== '');
     if (!ok.length) return null;
-    return { key: id + '|' + (e.machineId || 'm1'), v: -Math.min(...ok.map(s => +s.assistKg!)), label: 'Lowest assistance for 5+ reps', text: v => `${-v} kg help` };
+    return { key: id + '|' + (e.machineId || 'm1'), v: -Math.min(...ok.map(s => +s.assistKg!)), label: 'Least help for 5+ reps', text: v => `${-v} kg help` };
   }
   if (d.t === 'weight' || d.t === 'weighted') {
     const v = Math.max(...ds.map(s => (+(s.kg || 0)) * (1 + (+(s.reps || 0)) / 30)));
     return v ? { key: id, v: r1(v), label: 'Estimated 1-rep max', text: v => `${v} kg` } : null;
   }
   const v = Math.max(...ds.map(s => setVal(S, id, s)));
+  if (!(v > 0)) return null;
   const t = isTimeEx(S, id);
   return { key: id + (d.opts ? '|' + (e.opt || 0) : ''), v, label: t ? 'Longest hold' : 'Most reps in a set', text: v => (t ? `${v} s` : `${v} reps`) };
 }
 
+export interface Best { v: number; date: string; exId: string; m: Metric }
+
+/** Best value per exercise, and every time a best was beaten. Computed from the raw logs. */
 export function computePRs(S: State) {
-  const best: Record<string, { v: number; date: string; exId: string; m: Metric }> = {};
-  const events: { date: string; exId: string; from: number; to: number; m: Metric }[] = [];
+  const best: Record<string, Best> = {};
+  const events: { logId: string; exId: string; to: number; m: Metric }[] = [];
   for (const l of sortedLogs(S)) for (const e of l.entries) {
     if (e.skipped) continue;
     const m = prMetric(S, e.exId, e); if (!m) continue;
     const b = best[m.key];
-    if (!b) best[m.key] = { v: m.v, date: l.date, exId: e.exId, m };
-    else if (m.v > b.v) { events.push({ date: l.date, exId: e.exId, from: b.v, to: m.v, m }); best[m.key] = { v: m.v, date: l.date, exId: e.exId, m }; }
+    if (b && m.v > b.v) events.push({ logId: l.id, exId: e.exId, to: m.v, m });
+    if (!b || m.v > b.v) best[m.key] = { v: m.v, date: l.date, exId: e.exId, m };
   }
   return { best, events };
 }
 
-// ---------- skills ----------
-function bwAt(S: State, log: Log) { return log.bw || S.profile.weightKg || 70; }
+// ---------- skill tree ----------
+function bwAt(S: State, date: string) {
+  const past = S.bw.filter(b => b.date <= date).sort((a, b) => (a.date < b.date ? -1 : 1)).pop();
+  return past?.kg || S.profile.weightKg || 70;
+}
 
 function setMeets(S: State, e: Entry, s: SetLog, c: Record<string, number>, log: Log) {
   if (!s.done || s.tech === 'poor') return false;
   if (c.reps && (+(s.reps || 0)) < c.reps) return false;
   if (c.sec && (+(s.sec || 0)) < c.sec) return false;
   if (c.kg && (+(s.kg || 0)) < c.kg) return false;
-  if (c.kgPct && (+(s.kg || 0)) / bwAt(S, log) * 100 < c.kgPct) return false;
+  if (c.kgPct && (+(s.kg || 0)) / bwAt(S, log.date) * 100 < c.kgPct) return false;
   if (c.assistPct != null) {
     if (s.assistKg == null || s.assistKg === '') return false;
-    if (realAssist(S, +s.assistKg, e.machineId) / bwAt(S, log) * 100 > c.assistPct) return false;
+    if (realAssist(S, +s.assistKg, e.machineId) / bwAt(S, log.date) * 100 > c.assistPct) return false;
   }
   return true;
 }
 
-export function firstMeet(S: State, exIds: string[], c: Record<string, number>, after: string | null): string | null {
+function firstMeet(S: State, exIds: string[], c: Record<string, number>, after: string | null): string | null {
   if (c.count) {
     let n = 0;
     for (const l of sortedLogs(S)) { if (after && l.date < after) continue;
@@ -110,69 +112,147 @@ export function firstMeet(S: State, exIds: string[], c: Record<string, number>, 
   return null;
 }
 
-export interface LevelState { i: number; n: string; note?: string; done: boolean; date: string | null; manual: boolean }
+/** One line saying what finishing a node takes. */
+export function nodeTarget(lv: SkillLevel): string {
+  if (lv.note) return lv.note;
+  const c = lv.c;
+  if (!c || !lv.ex) return 'Mark it done when you can do it';
+  if (c.count) return `Practice it in ${c.count} workouts`;
+  const amount = c.sec ? `${c.sec} s hold` : `${c.reps || 1} ${c.reps === 1 ? 'clean rep' : 'reps'}`;
+  const sets = c.sets ? `${c.sets} sets of ` : '';
+  const load = c.kg ? ` with ${c.kg} kg added` : c.kgPct ? ` with ${c.kgPct}% of body weight added` : c.assistPct != null ? ` with help under ${c.assistPct}% of body weight` : '';
+  return `${sets}${amount}${load}${c.sets ? '' : ' in one set'}`;
+}
 
-export function skillLevels(S: State, k: string): LevelState[] {
-  const def = skillDef(S, k); if (!def) return [];
-  const st = S.skills[k] || { manual: {}, resetAt: null, active: false };
-  return def.levels.map((lv, i) => {
-    const man = st.manual && st.manual[i];
+export type NodeStatus = 'done' | 'skipped' | 'current' | 'paused' | 'locked';
+export interface Node { i: number; n: string; target: string; status: NodeStatus; date: string | null; manual: boolean; note?: string; exId: string | null; prereq: string | null }
+
+const blankSkill = () => ({ manual: {}, resetAt: null, skipped: [] as number[], paused: false });
+
+/** Every node of one skill path with its status. Skipped nodes never count as done. */
+export function skillTree(S: State, k: string) {
+  const def = skillDef(S, k);
+  const st = S.skills[k] || blankSkill();
+  const skipped = new Set(st.skipped || []);
+  let cur: Node | null = null;
+  const nodes: Node[] = (def?.levels || []).map((lv, i, all) => {
+    const man = st.manual?.[i];
     const auto = lv.ex && lv.c ? firstMeet(S, lv.ex, lv.c, st.resetAt || null) : null;
     const date = man ? man.date : auto;
-    return { i, n: lv.n, note: lv.note, done: !!date, date, manual: !!man };
+    let status: NodeStatus = date ? 'done' : skipped.has(i) ? 'skipped' : 'locked';
+    const node: Node = { i, n: lv.n, target: nodeTarget(lv), status, date: date || null, manual: !!man, note: man?.note, exId: lv.ex?.[0] || null, prereq: i > 0 ? all[i - 1].n : null };
+    if (status === 'locked' && !cur) { status = st.paused ? 'paused' : 'current'; node.status = status; cur = node; }
+    return node;
   });
+  const done = nodes.filter(n => n.status === 'done').length;
+  return { nodes, cur: cur as Node | null, done, total: nodes.length, paused: !!st.paused };
 }
-export function skillCurrent(S: State, k: string) {
-  const levels = skillLevels(S, k);
-  const cur = levels.find(x => !x.done) || null;
-  const done = levels.filter(x => x.done).length;
-  return { levels, cur, done, total: levels.length, pct: levels.length ? done / levels.length : 0 };
+
+const skillOf = (S: State, k: string) => (S.skills[k] ||= blankSkill());
+
+export function markDone(S: State, k: string, i: number, note: string) {
+  const st = skillOf(S, k);
+  st.manual[i] = { date: todayStr(), ...(note.trim() ? { note: note.trim().slice(0, 80) } : {}) };
+  st.skipped = (st.skipped || []).filter(x => x !== i);
 }
+/** Jump to a node: every earlier node that is not done becomes skipped. */
+export function skipTo(S: State, k: string, i: number) {
+  const tree = skillTree(S, k), st = skillOf(S, k);
+  const add = tree.nodes.filter(n => n.i < i && n.status !== 'done').map(n => n.i);
+  st.skipped = [...new Set([...(st.skipped || []), ...add])].filter(x => x !== i);
+}
+export function resetNode(S: State, k: string, i: number) {
+  const st = skillOf(S, k);
+  delete st.manual[i];
+  st.skipped = (st.skipped || []).filter(x => x !== i);
+}
+export function setPaused(S: State, k: string, paused: boolean) { skillOf(S, k).paused = paused; }
+
+/** Chosen skill paths that still exist in the library. The first is the primary goal. */
 export function pathSkills(S: State): string[] {
   const order = (S.skillOrder || []).filter(k => skillDef(S, k));
   return order.length ? order : allSkillKeys(S).filter(k => S.skills[k]?.active);
 }
 
-// ---------- weekly goals (shared as percentages only) ----------
-export function weekGoals(S: State, ws: string) {
-  const we = addDays(ws, 6), tgt: Record<string, number> = {}, act: Record<string, number> = {};
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(ws, i), k = planFor(S, d).cal; if (!k || !S.sessions[k]) continue;
-    S.sessions[k].items.forEach(it => { const rx = S.rx[it.exId]; if (!rx) return; const v = (it.sets || rx.sets || 0) * (rx.lo || 0); if (v > 0) tgt[it.exId] = (tgt[it.exId] || 0) + v; });
-  }
-  S.logs.forEach(l => { if (l.date < ws || l.date > we) return;
-    l.entries.forEach(e => { if (e.skipped || !tgt[e.exId]) return; doneSets(e).forEach(s => { act[e.exId] = (act[e.exId] || 0) + setVal(S, e.exId, s); }); }); });
-  const list = Object.keys(tgt).map(id => ({ id, n: exOf(S, id).n, pct: Math.round((act[id] || 0) / tgt[id] * 100), goal: tgt[id], done: act[id] || 0, run: false }));
-  const rg = +(S.running.weekGoalKm || 0);
-  if (rg > 0) { const km = S.running.runs.filter(r => r.date >= ws && r.date <= we).reduce((t, r) => t + (+r.km || 0), 0); list.push({ id: 'run', n: 'Running distance', pct: Math.round(km / rg * 100), goal: rg, done: km, run: true }); }
-  const overall = list.length ? Math.round(list.reduce((t, x) => t + x.pct, 0) / list.length) : null;
-  return { list: list.sort((a, b) => b.pct - a.pct), overall, ws, we };
-}
-export function goalWords(p: number): string {
-  return p >= 300 ? 'tripled the goal' : p >= 200 ? 'doubled the goal' : p > 100 ? `beat the goal by ${p - 100}%` : p === 100 ? 'hit the goal' : `${p}% of the goal`;
+// ---------- building the plan from the chosen skills ----------
+const monFirst = (days: number[]) => [...new Set(days)].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+
+function planSig(S: State) {
+  return pathSkills(S).map(k => { const t = skillTree(S, k); return `${k}:${t.paused ? 'p' : t.cur ? t.cur.i : 'x'}`; }).join('|') + '@' + monFirst(S.calDays).join('');
 }
 
-// ---------- plateau check ----------
-export function plateauScan(S: State, today = todayStr()) {
-  const cut = addDays(today, -20), from = addDays(today, -56);
-  const g: Record<string, { id: string; m: Metric; pts: { d: string; v: number }[] }> = {};
-  sortedLogs(S).forEach(l => { if (l.date < from) return;
-    l.entries.forEach(e => { if (e.skipped) return; const m = prMetric(S, e.exId, e); if (!m) return; (g[m.key] ||= { id: e.exId, m, pts: [] }).pts.push({ d: l.date, v: m.v }); }); });
-  const out = { plateau: [] as { id: string; n: string; weeks: number; before: string; recent: string }[], up: [] as { id: string; n: string }[], few: 0 };
-  Object.values(g).forEach(x => {
-    const early = x.pts.filter(p => p.d < cut), late = x.pts.filter(p => p.d >= cut);
-    const span = daysBetween(x.pts[0].d, x.pts[x.pts.length - 1].d);
-    if (early.length < 2 || late.length < 2 || span < 21) { out.few++; return; }
-    const be = Math.max(...early.map(p => p.v)), bl = Math.max(...late.map(p => p.v));
-    const n = exOf(S, x.id).n;
-    if (bl > be) out.up.push({ id: x.id, n }); else out.plateau.push({ id: x.id, n, weeks: Math.round(span / 7), before: x.m.text(be), recent: x.m.text(bl) });
-  });
-  return out;
+/**
+ * Keeps the weekly plan in step with its sources (chosen skills, current nodes, chosen days).
+ * The sample plan keeps its three sample workouts and only moves them to the chosen days.
+ */
+export function syncPlan(S: State) {
+  const days = monFirst(S.calDays);
+  const sample = Object.keys(S.sessions).filter(k => !S.sessions[k].plan && !S.sessions[k].old).sort();
+  let keys = sample;
+  if (!sample.length) {
+    const sig = planSig(S);
+    if (S.planSig === sig) return;
+    S.planSig = sig;
+    for (const k of Object.keys(S.sessions)) delete S.sessions[k];
+    const focus = pathSkills(S).map(id => {
+      const def = skillDef(S, id)!, t = skillTree(S, id);
+      if (t.paused) return null;
+      const from = t.cur ? t.cur.i : def.levels.length - 1;
+      const lv = def.levels.slice(from).find(l => l.ex?.length) || def.levels.slice(0, from).reverse().find(l => l.ex?.length);
+      return lv ? { n: def.n, ex: lv.ex![0], c: lv.c || {}, lvn: lv.n } : null;
+    }).filter(x => x !== null);
+    keys = [];
+    if (focus.length && days.length) {
+      const buckets: (typeof focus)[] = days.map(() => []);
+      focus.forEach((s, i) => buckets[i % days.length].push(s));
+      buckets.forEach((b, i) => { if (!b.length) b.push(focus[i % focus.length]); });
+      const gen = (S.planGen = (S.planGen || 0) + 1);
+      buckets.forEach((b, i) => {
+        const items = [...new Map(b.map(s => [s.ex, s])).values()].map(s => {
+          const time = isTimeEx(S, s.ex);
+          if (!S.rx[s.ex]) {
+            const hi = time ? s.c.sec || 30 : s.c.reps || 5;
+            S.rx[s.ex] = { sets: Math.min(5, s.c.sets || 3), lo: time ? Math.max(5, Math.round(hi * 0.7)) : Math.max(1, Math.round(hi * 0.6)), hi, opt: 0 };
+          }
+          return { exId: s.ex, rest: time ? 45 : 60 };
+        });
+        const key = `P${gen}d${i + 1}`;
+        S.sessions[key] = { n: [...new Set(b.map(s => s.n))].join(' + '), focus: b.map(s => s.lvn).join(' · '), items, plan: true };
+        keys.push(key);
+      });
+    }
+  }
+  for (let d = 0; d < 7; d++) S.schedule[String(d)] = { cal: null };
+  if (keys.length) days.forEach((d, i) => { S.schedule[String(d)].cal = keys[i % keys.length]; });
+}
+
+// ---------- the week ----------
+export type DayStatus = 'done' | 'partial' | 'missed' | 'rest' | 'planned';
+export interface DayInfo { date: string; cal: string | null; cardioPlanned: boolean; logs: Log[]; runs: Cardio[]; planned: number; completed: number; status: DayStatus }
+
+export function dayInfo(S: State, date: string, today = todayStr()): DayInfo {
+  const cal = planFor(S, date);
+  const cardioPlanned = S.cardioDays.includes(dowOf(date)) && !(S.programStart && date < S.programStart);
+  const logs = S.logs.filter(l => l.date === date && logSets(l) > 0);
+  const runs = S.running.runs.filter(r => r.date === date);
+  const full = logs.some(l => !l.partial);
+  const planned = (cal ? 1 : 0) + (cardioPlanned ? 1 : 0);
+  const completed = (full ? 1 : 0) + (runs.length ? 1 : 0);
+  const status: DayStatus = !planned ? (completed || logs.length ? 'done' : 'rest')
+    : (!cal || full) && (!cardioPlanned || runs.length) ? 'done'
+    : completed || logs.length ? 'partial'
+    : date < today ? 'missed' : 'planned';
+  return { date, cal, cardioPlanned, logs, runs, planned, completed, status };
+}
+
+/** Monday to Sunday of the week holding `today`, with sessions completed against planned. */
+export function weekInfo(S: State, today = todayStr()) {
+  const mon = mondayOf(today);
+  const days = Array.from({ length: 7 }, (_, i) => dayInfo(S, addDays(mon, i), today));
+  return { days, planned: days.reduce((n, d) => n + d.planned, 0), completed: days.reduce((n, d) => n + d.completed, 0) };
 }
 
 // ---------- progression after a workout ----------
-export interface Proposal { id: string; exId: string; kind: 'raise' | 'harder'; to: Partial<Rx> & { exId?: string }; reason: string }
-
 function qualifies(S: State, id: string, e: Entry, rx: Rx) {
   const ds = doneSets(e);
   if (ds.length < rx.sets || entryPain(e) > 0) return false;
@@ -180,34 +260,23 @@ function qualifies(S: State, id: string, e: Entry, rx: Rx) {
   return ds.every(s => setVal(S, id, s) >= rx.hi);
 }
 
-/** Rule from the original app: progress only after two sessions in a row at the top of the range, one variable at a time. */
-export function evaluate(S: State, log: Log): { notes: string[]; proposals: Proposal[] } {
-  const notes: string[] = [], proposals: Proposal[] = [];
+/**
+ * Raises a target only after two workouts in a row at the top of the range.
+ * Applies the change and returns one plain sentence per exercise that moved or is about to.
+ */
+export function progress(S: State, log: Log): string[] {
+  const notes: string[] = [];
   for (const e of log.entries) {
     const id = e.exId, d = exOf(S, id), rx = S.rx[id];
-    if (!rx || e.booster || e.skipped || !doneSets(e).length) continue;
-    if (entryPain(e) > 0) { notes.push(`${d.n}: discomfort noted, so the target stays the same.`); continue; }
-    if (d.t === 'assist' || d.t === 'weight' || d.t === 'weighted') continue; // load-based progression comes in the next phase
-    if (!d.adv || !qualifies(S, id, e, rx)) continue;
+    if (!rx || e.booster || e.skipped || !d.adv || d.t !== 'reps' && d.t !== 'time') continue;
+    if (!qualifies(S, id, e, rx)) continue;
     const prev = entriesFor(S, id).filter(x => x.log.id !== log.id && x.log.date <= log.date).pop();
-    if (!prev || !qualifies(S, id, prev.entry, rx)) { notes.push(`${d.n}: top of the target reached. Do it again next time to move up.`); continue; }
-    const step = d.step || 1, adv = d.adv.val;
-    if (rx.hi >= adv) {
-      const h = (d.h || []).find(x => exOf(S, x).n && !Object.values(S.sessions).some(s => s.items.some(i => i.exId === x)));
-      if (h) proposals.push({ id: uid(), exId: id, kind: 'harder', to: { exId: h }, reason: `Top target reached in two workouts in a row. Ready to try ${exOf(S, h).n}.` });
-      continue;
-    }
-    const lo = Math.min(rx.lo + step, adv), hi = Math.min(rx.hi + step, adv);
-    proposals.push({ id: uid(), exId: id, kind: 'raise', to: { lo, hi }, reason: `All ${rx.sets} sets hit ${rx.hi}${isTimeEx(S, id) ? ' s' : ''} in two workouts in a row. Raise the target to ${lo}–${hi}${isTimeEx(S, id) ? ' s' : ''}.` });
+    const u = d.t === 'time' ? ' s' : '';
+    if (!prev || !qualifies(S, id, prev.entry, rx)) { notes.push(`${d.n}: top of the target reached. Repeat it next time to move up.`); continue; }
+    if (rx.hi >= d.adv.val) { notes.push(`${d.n}: target mastered. Check the skill tree for the next step.`); continue; }
+    const step = d.step || 1, lo = Math.min(rx.lo + step, d.adv.val), hi = Math.min(rx.hi + step, d.adv.val);
+    S.rx[id] = { ...rx, lo, hi };
+    notes.push(`${d.n}: target raised to ${lo}–${hi}${u} for next time.`);
   }
-  return { notes, proposals };
-}
-
-export function streak(S: State, today = todayStr()): number {
-  // Consecutive weeks (ending this week) with at least one logged workout.
-  const weeks = new Set(S.logs.filter(l => l.entries.some(e => doneSets(e).length)).map(l => sundayOf(l.date)));
-  let n = 0, w = sundayOf(today);
-  if (!weeks.has(w)) w = addDays(w, -7);
-  while (weeks.has(w)) { n++; w = addDays(w, -7); }
-  return n;
+  return notes;
 }

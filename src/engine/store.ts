@@ -1,71 +1,165 @@
-import { create } from 'zustand';
-import { defaultState } from './library';
-import type { Entry, State } from './types';
+import { blankState, exOf, sampleState } from './library';
+import { computePRs, doneSets, progress, setVal, syncPlan } from './training';
+import { createStore, readJSON, writeJSON } from './tiny';
 import { todayStr, uid } from './dates';
+import type { Entry, Log, State } from './types';
 
-const KEY = 'calicoach-state-v1';
-const ACTIVE_KEY = 'calicoach-active-v1';
-const PREF_KEY = 'calicoach-prefs-v1';
+// The single source of truth. Guest data and each account's data live under separate keys and never mix.
+const GUEST_KEY = 'calicoach-guest-v2';
+const LEGACY_KEY = 'calicoach-state-v1';
+const PREFS_KEY = 'calicoach-prefs-v1';
+const stateKey = (who: string | null) => (who ? `calicoach-user-${who}` : GUEST_KEY);
+const activeKey = (who: string | null) => `calicoach-active-${who || 'guest'}`;
 
-/** Fill in anything missing, so saves from older versions and from the Claude app load. */
-export function normalize(raw: any): State {
-  const d = defaultState();
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.logs)) return d;
-  const st: any = { ...raw };
-  for (const k of Object.keys(d)) if (st[k] === undefined) st[k] = (d as any)[k];
-  st.profile = { ...d.profile, ...(st.profile || {}) };
-  st.running = { runs: [], unit: 'km', ...(st.running || {}) };
-  st.running.runs = (st.running.runs || []).map((r: any) => { const { shape, chunks, ...rest } = r; return rest; }); // no route shapes are kept here
-  st.skills = st.skills || {};
-  st.customSkills = st.customSkills || []; st.customExercises = st.customExercises || [];
-  st.machines = (st.machines || []).map((m: any) => ({ ...m, ratio: +m.ratio > 0 ? +m.ratio : 1 }));
-  return st as State;
+/** Fills in anything missing, so saves from earlier versions load. Guests get the sample plan; accounts never do. */
+export function normalize(raw: unknown, sample: boolean): State {
+  const d = sample ? sampleState() : blankState();
+  const r = raw as Record<string, any> | null;
+  if (!r || typeof r !== 'object' || !Array.isArray(r.logs)) { syncPlan(d); return d; }
+  const S: State = { ...d, ...r, v: 2 };
+  S.updatedAt = +r.updatedAt || 0;
+  S.profile = { name: String(r.profile?.name || ''), heightCm: +r.profile?.heightCm > 0 ? +r.profile.heightCm : null, weightKg: +r.profile?.weightKg > 0 ? +r.profile.weightKg : 70 };
+  const theme = r.settings?.theme;
+  S.settings = { theme: theme === 'light' || theme === 'dark' ? theme : 'system', sound: r.settings?.sound !== false, vibrate: r.settings?.vibrate !== false };
+  S.running = { goalKm: r.running?.goalKm, goal1kSec: r.running?.goal1kSec, runs: (r.running?.runs || []).map((x: Record<string, unknown>) => { const { shape: _s, chunks: _c, ...rest } = x; return rest; }) };
+  S.bw = Array.isArray(r.bw) ? r.bw : [];
+  S.overrides = r.overrides || {};
+  S.sessions = { ...(r.sessions || d.sessions) };
+  if (!sample) for (const k of Object.keys(S.sessions)) if (!S.sessions[k].plan) delete S.sessions[k];
+  S.schedule = { ...d.schedule, ...(r.schedule || {}) };
+  S.calDays = Array.isArray(r.calDays) ? r.calDays : Object.keys(S.schedule).filter(k => S.schedule[k]?.cal).map(Number);
+  if (!Array.isArray(r.calDays) && !S.calDays.length) S.calDays = d.calDays;
+  S.cardioDays = Array.isArray(r.cardioDays) ? r.cardioDays : [];
+  S.skills = r.skills || {};
+  for (const k of Object.keys(S.skills)) S.skills[k] = { ...S.skills[k], manual: S.skills[k].manual || {}, resetAt: S.skills[k].resetAt || null };
+  S.skillOrder = Array.isArray(r.skillOrder) ? r.skillOrder : d.skillOrder;
+  S.customSkills = r.customSkills || []; S.customExercises = r.customExercises || []; S.machines = r.machines || [];
+  if (!sample && r.setupDone === undefined) S.setupDone = !!(r.plan || r.logs.length);
+  syncPlan(S);
+  return S;
 }
 
-function load(): State {
-  try { const s = localStorage.getItem(KEY); if (s) return normalize(JSON.parse(s)); } catch { /* fall through */ }
-  return defaultState();
+function loadState(who: string | null): State {
+  let raw = readJSON<unknown>(stateKey(who), null);
+  if (!raw) {
+    // Data saved by the earlier version of the site moves to whoever opens the app first.
+    raw = readJSON<unknown>(LEGACY_KEY, null);
+    if (raw) { writeJSON(stateKey(who), raw); writeJSON('calicoach-legacy-backup', raw); writeJSON(LEGACY_KEY, null); }
+  }
+  return normalize(raw, !who);
 }
 
-export interface ActiveWorkout { id: string; key: string; title: string; date: string; startedAt: number; entries: Entry[]; idx: number }
-
-export interface Prefs { runView?: 'km' | 'mi' | null; onboarded?: boolean }
-
-interface Store {
-  S: State;
-  active: ActiveWorkout | null;
-  prefs: Prefs;
-  update: (fn: (s: State) => void) => void;
-  replace: (s: State) => void;
-  setActive: (a: ActiveWorkout | null) => void;
-  patchActive: (fn: (a: ActiveWorkout) => void) => void;
-  setPrefs: (p: Partial<Prefs>) => void;
+export interface Active {
+  id: string; kind: string; title: string; date: string;
+  startedAt: number; pausedAt: number | null; pausedMs: number;
+  entries: Entry[]; rests: number[]; idx: number;
+  /** Rest countdown. `left` is set while the timer is paused. */
+  rest: { end: number; total: number; left: number | null } | null;
 }
 
-const listeners: ((s: State) => void)[] = [];
-export const onLocalChange = (f: (s: State) => void) => { listeners.push(f); };
+export const data = createStore<{ who: string | null; S: State; active: Active | null }>({ who: null, S: loadState(null), active: readJSON<Active | null>(activeKey(null), null) });
+export const useS = () => data.use().S;
 
-export const useStore = create<Store>((set, get) => ({
-  S: load(),
-  active: (() => { try { return JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null'); } catch { return null; } })(),
-  prefs: (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch { return {}; } })(),
-  update: fn => {
-    const s = structuredClone(get().S); fn(s); s.updatedAt = Date.now();
-    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage full */ }
-    set({ S: s }); listeners.forEach(f => f(s));
-  },
-  replace: s => { const n = normalize(s); try { localStorage.setItem(KEY, JSON.stringify(n)); } catch { /* */ } set({ S: n }); },
-  setActive: a => { try { a ? localStorage.setItem(ACTIVE_KEY, JSON.stringify(a)) : localStorage.removeItem(ACTIVE_KEY); } catch { /* */ } set({ active: a }); },
-  patchActive: fn => { const a = get().active; if (!a) return; const n = structuredClone(a); fn(n); get().setActive(n); },
-  setPrefs: p => { const n = { ...get().prefs, ...p }; try { localStorage.setItem(PREF_KEY, JSON.stringify(n)); } catch { /* */ } set({ prefs: n }); },
-}));
+/** Switches between guest data and an account's data. */
+export function openStore(who: string | null) {
+  data.set({ who, S: loadState(who), active: readJSON<Active | null>(activeKey(who), null) });
+}
 
-export function startWorkout(key: string, date = todayStr()) {
-  const { S, setActive } = useStore.getState();
-  const ses = S.sessions[key]; if (!ses) return;
-  const entries: Entry[] = ses.items.map(it => {
-    const rx = S.rx[it.exId]; const n = it.sets || rx?.sets || 2;
-    return { exId: it.exId, booster: it.booster, sets: Array.from({ length: n }, () => ({ done: false, tech: 'good' })) };
+const listeners: (() => void)[] = [];
+/** Called after every local change (not after a cloud pull). */
+export const onLocalChange = (f: () => void) => { listeners.push(f); };
+
+/** Applies a change, saves it on this device right away and returns the state from before, for undo. */
+export function update(fn: (s: State) => void): State {
+  const cur = data.get(), prev = cur.S;
+  const s = structuredClone(prev);
+  fn(s); s.updatedAt = Date.now(); syncPlan(s);
+  writeJSON(stateKey(cur.who), s);
+  data.set({ ...cur, S: s });
+  listeners.forEach(f => f());
+  return prev;
+}
+export function restore(prev: State) {
+  update(s => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, structuredClone(prev)); });
+}
+/** Replaces the state with a copy from the cloud or an import. `stamp` keeps the cloud's timestamp. */
+export function replace(raw: unknown, stamp: boolean) {
+  const cur = data.get();
+  const s = normalize(raw, !cur.who);
+  if (!stamp) s.updatedAt = Date.now();
+  writeJSON(stateKey(cur.who), s);
+  data.set({ ...cur, S: s });
+  if (!stamp) listeners.forEach(f => f());
+}
+/** Clears all data for the open guest or account. For an account the empty state also syncs to the cloud. */
+export function resetAll(): State {
+  setActive(null);
+  return update(s => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, data.get().who ? blankState() : sampleState()); });
+}
+/** Removes an account's copy from this device (after the account is deleted). */
+export function wipeAccount(id: string) { writeJSON(stateKey(id), null); writeJSON(activeKey(id), null); }
+export const guestHasData = () => (readJSON<{ updatedAt?: number } | null>(GUEST_KEY, null)?.updatedAt || 0) > 0;
+/** Copies what a guest logged into the open account, then empties the guest store. */
+export function adoptGuestData() {
+  const g = normalize(readJSON<unknown>(GUEST_KEY, null), true);
+  update(s => {
+    s.logs = g.logs; s.running = g.running; s.bw = g.bw; s.skills = g.skills; s.rx = { ...s.rx, ...g.rx };
+    s.profile = g.profile; s.settings = g.settings; s.skillOrder = g.skillOrder; s.calDays = g.calDays; s.cardioDays = g.cardioDays;
   });
-  setActive({ id: uid(), key, title: ses.n, date, startedAt: Date.now(), entries, idx: 0 });
+  writeJSON(GUEST_KEY, null); writeJSON(activeKey(null), null);
 }
+
+// ---------- preferences kept on this device only ----------
+export const prefs = createStore<{ guest?: boolean }>(readJSON(PREFS_KEY, {}));
+export function setGuest(guest: boolean) { const p = { ...prefs.get(), guest }; writeJSON(PREFS_KEY, p); prefs.set(p); }
+
+// ---------- the workout in progress ----------
+function setActive(a: Active | null) {
+  const cur = data.get();
+  writeJSON(activeKey(cur.who), a);
+  data.set({ ...cur, active: a });
+}
+export function patchActive(fn: (a: Active) => void) {
+  const a = data.get().active; if (!a) return;
+  const n = structuredClone(a); fn(n); setActive(n);
+}
+const freshSets = (n: number) => Array.from({ length: n }, () => ({ done: false }));
+
+function begin(kind: string, title: string, date: string, items: { exId: string; rest?: number; sets?: number; booster?: boolean }[]) {
+  const { S } = data.get();
+  const entries: Entry[] = items.map(it => ({ exId: it.exId, booster: it.booster, sets: freshSets(it.sets || S.rx[it.exId]?.sets || 2) }));
+  setActive({ id: uid(), kind, title, date, startedAt: Date.now(), pausedAt: null, pausedMs: 0, entries, rests: items.map(it => it.rest ?? 60), idx: 0, rest: null });
+}
+/** Starts the planned session `key` for a date. */
+export function startWorkout(key: string, date = todayStr()) {
+  const ses = data.get().S.sessions[key];
+  if (ses) begin(key, ses.n, date, ses.items);
+}
+/** Starts a one-exercise session to log a single tree node. */
+export function startNode(skill: string, exId: string) {
+  const { S } = data.get();
+  begin(`skill:${skill}`, exOf(S, exId).n, todayStr(), [{ exId, sets: S.rx[exId]?.sets || 3 }]);
+}
+export const elapsedSec = (a: Active, now = Date.now()) => Math.max(0, Math.round(((a.pausedAt ?? now) - a.startedAt - a.pausedMs) / 1000));
+
+export interface Summary { durSec: number; sets: number; reps: number; holdSec: number; pbs: { name: string; text: string }[]; notes: string[]; partial: boolean }
+
+/** Ends the workout in progress. Saves a log when at least one set was done and returns its summary. */
+export function finishWorkout(partial: boolean): Summary | null {
+  const a = data.get().active; if (!a) return null;
+  const entries = a.entries.filter(e => doneSets(e).length).map(e => ({ ...e, sets: doneSets(e) }));
+  setActive(null);
+  if (!entries.length) return null;
+  const log: Log = { id: a.id, date: a.date, kind: a.kind, title: a.title, entries, durSec: elapsedSec(a), partial: partial || undefined };
+  let notes: string[] = [];
+  update(s => { s.logs.push(log); notes = progress(s, log); });
+  const S = data.get().S;
+  const pbs = computePRs(S).events.filter(e => e.logId === log.id).map(e => ({ name: exOf(S, e.exId).n, text: e.m.text(e.to) }));
+  const all = entries.flatMap(e => e.sets.map(s => ({ t: exOf(S, e.exId).t, v: setVal(S, e.exId, s) })));
+  return {
+    durSec: log.durSec!, sets: all.length, partial, pbs, notes,
+    reps: all.filter(x => x.t !== 'time').reduce((n, x) => n + x.v, 0),
+    holdSec: all.filter(x => x.t === 'time').reduce((n, x) => n + x.v, 0),
+  };
+}
+export const discardWorkout = () => setActive(null);

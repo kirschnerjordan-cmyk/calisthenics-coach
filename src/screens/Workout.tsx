@@ -1,185 +1,184 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useStore } from '../engine/store';
+import { useEffect, useState } from 'react';
+import { data, discardWorkout, elapsedSec, finishWorkout, patchActive, update, useS, type Active, type Summary } from '../engine/store';
 import { exOf } from '../engine/library';
-import { evaluate, rxText, computePRs, type Proposal } from '../engine/training';
-import { Btn, Icon, Ring, Sheet, toast, useNow } from '../ui/kit';
-import type { Log } from '../engine/types';
+import { doneSets, rxText } from '../engine/training';
+import { check, num } from '../engine/validate';
+import { hms } from '../engine/units';
+import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
+import type { State } from '../engine/types';
 
-function bell() {
+function beep() {
   try {
-    const C = (window as any).AudioContext || (window as any).webkitAudioContext; const c = new C();
-    [0, 0.18].forEach(d => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination);
-      g.gain.setValueAtTime(0.0001, c.currentTime + d); g.gain.exponentialRampToValueAtTime(0.3, c.currentTime + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + d + 0.35);
-      o.start(c.currentTime + d); o.stop(c.currentTime + d + 0.4); });
-    navigator.vibrate?.([120, 60, 120]);
-  } catch { /* sound not available */ }
+    const ctx = new AudioContext(), osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.frequency.value = 880; gain.gain.setValueAtTime(0.2, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    osc.connect(gain).connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.6);
+    osc.onended = () => void ctx.close();
+  } catch { /* no audio on this device */ }
 }
 
-export default function Workout() {
-  const nav = useNavigate();
-  const { S, active, patchActive, setActive, update } = useStore();
-  const [rest, setRest] = useState<{ until: number; total: number } | null>(null);
-  const [hold, setHold] = useState<{ set: number; t0: number } | null>(null);
-  const [showHow, setShowHow] = useState(false);
-  const [summary, setSummary] = useState<{ log: Log; notes: string[]; proposals: Proposal[]; prs: string[] } | null>(null);
-  const now = useNow(250);
-  const rang = useRef(false);
-
-  const restLeft = rest ? Math.max(0, Math.ceil((rest.until - now) / 1000)) : 0;
-  useEffect(() => { if (rest && restLeft === 0 && !rang.current) { rang.current = true; bell(); setTimeout(() => setRest(null), 800); } }, [rest, restLeft]);
-
-  if (summary) return <Summary {...summary} onDone={() => { setSummary(null); nav('/'); }} />;
-  if (!active) return (
-    <div className="empty"><h1 className="display h1">No workout running</h1><p>Start one from Train.</p><Btn kind="pri" onClick={() => nav('/')}>Go to Train</Btn></div>
-  );
-
-  const e = active.entries[active.idx], d = exOf(S, e.exId), rx = S.rx[e.exId];
-  const time = d.t === 'time', assist = d.t === 'assist', weighted = d.t === 'weight' || d.t === 'weighted';
-  const doneCount = active.entries.reduce((t, x) => t + x.sets.filter(s => s.done).length, 0);
-  const totalSets = active.entries.reduce((t, x) => t + x.sets.length, 0);
-  const elapsed = Math.floor((now - active.startedAt) / 1000);
-
-  const setField = (i: number, f: string, v: string) => patchActive(a => { (a.entries[a.idx].sets[i] as any)[f] = v === '' ? '' : +v; });
-  const tick = (i: number) => {
-    const s = e.sets[i];
-    const val = time ? +(s.sec || 0) : +(s.reps || 0);
-    if (!s.done && !val) { // fill in the target if nothing typed
-      patchActive(a => { const x = a.entries[a.idx].sets[i] as any; if (time) x.sec = rx?.lo || 20; else x.reps = rx?.lo || 5; });
-    }
-    patchActive(a => { const x = a.entries[a.idx].sets[i]; x.done = !x.done; });
-    if (!s.done) { const sec = (active && (S.sessions[active.key]?.items.find(it => it.exId === e.exId)?.rest)) ?? d.rest ?? 60; if (sec > 0) { rang.current = false; setRest({ until: Date.now() + sec * 1000, total: sec }); } }
-  };
-  const holdToggle = (i: number) => {
-    if (hold && hold.set === i) { const sec = Math.round((Date.now() - hold.t0) / 1000); setField(i, 'sec', String(sec)); setHold(null); if (rx && sec >= rx.lo) bell(); }
-    else setHold({ set: i, t0: Date.now() });
-  };
-  const goEx = (n: number) => { setHold(null); patchActive(a => { a.idx = Math.max(0, Math.min(a.entries.length - 1, n)); }); };
-
-  const finish = () => {
-    const log: Log = { id: active.id, date: active.date, kind: active.key, bw: S.profile.weightKg,
-      entries: active.entries.map(x => ({ ...x, sets: x.sets.filter(s => s.done), skipped: !x.sets.some(s => s.done) })) };
-    if (!log.entries.some(x => !x.skipped)) { setActive(null); toast('Nothing logged, so nothing was saved.'); nav('/'); return; }
-    const before = computePRs(S).best;
-    let res = { notes: [] as string[], proposals: [] as Proposal[] };
-    update(s => { s.logs.push(log); res = evaluate(s, log); });
-    const after = computePRs(useStore.getState().S).best;
-    const prs = Object.entries(after).filter(([k, v]) => before[k] && v.v > before[k].v).map(([, v]) => `${exOf(S, v.exId).n}: ${v.m.text(v.v)}`);
-    setActive(null); setSummary({ log, ...res, prs });
-  };
-
+function Stepper({ label, value, onChange, step, error }: { label: string; value: string; onChange: (v: string) => void; step: number; error: string | null }) {
+  const bump = (d: number) => onChange(String(Math.max(0, Math.round(((num(value) || 0) + d) * 10) / 10)));
   return (
-    <div>
-      <div className="row between" style={{ marginBottom: 10 }}>
-        <button className="btn ghost sm" style={{ border: 0 }} onClick={() => nav('/')} aria-label="Back to Train"><Icon n="back" /></button>
-        <div style={{ textAlign: 'center' }}><div className="xs muted">{active.title}</div><div className="num small">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</div></div>
-        <Btn kind="sm pri" onClick={finish}>Finish</Btn>
+    <div className="stepper">
+      <label htmlFor={label}>{label}</label>
+      <div className="row">
+        <IconBtn n="minus" label={`Less ${label.toLowerCase()}`} onClick={() => bump(-step)} />
+        <input id={label} className="inp num" inputMode="decimal" value={value} onChange={e => onChange(e.target.value)} aria-invalid={!!error} aria-describedby={error ? label + 'e' : undefined} />
+        <IconBtn n="plus" label={`More ${label.toLowerCase()}`} onClick={() => bump(step)} />
       </div>
-      <div className="bar" style={{ marginBottom: 14 }}><i style={{ width: `${(doneCount / Math.max(1, totalSets)) * 100}%` }} /></div>
-
-      {/* exercise strip */}
-      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 6, marginBottom: 10 }}>
-        {active.entries.map((x, i) => {
-          const full = x.sets.length && x.sets.every(s => s.done);
-          return <button key={i} onClick={() => goEx(i)} className="chip" style={{ flex: 'none', minHeight: 36, borderColor: i === active.idx ? 'var(--cyan)' : undefined, color: full ? 'var(--lime)' : i === active.idx ? 'var(--text)' : undefined }}>{full ? '✓ ' : ''}{exOf(S, x.exId).n}</button>;
-        })}
-      </div>
-
-      <AnimatePresence mode="wait">
-        <motion.div key={active.idx} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.22 }}>
-          <div className="card glow">
-            <div className="xs muted num">Exercise {active.idx + 1} of {active.entries.length}{e.booster ? ' · easy extra sets' : ''}</div>
-            <h2 className="display" style={{ fontSize: 34, margin: '6px 0 4px' }}>{d.n}</h2>
-            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-              <span className="chip on num">Target {rxText(S, e.exId, rx)}</span>
-              {assist && rx?.assistKg != null && <span className="chip num">Help {rx.assistKg} kg</span>}
-            </div>
-            {d.i && <button className="link" onClick={() => setShowHow(true)}>How to do it</button>}
-
-            <div className="setrow xs muted" style={{ marginTop: 10 }}>
-              <span>Set</span><span>{assist ? 'Help (kg)' : weighted ? 'Weight (kg)' : time ? 'Seconds' : 'Reps'}</span><span>{assist || weighted ? 'Reps' : time ? 'Hold timer' : ''}</span><span />
-            </div>
-            {e.sets.map((s, i) => (
-              <div className="setrow" key={i}>
-                <span className="idx">{i + 1}</span>
-                {assist || weighted
-                  ? <input className="inp num" inputMode="decimal" aria-label={`Set ${i + 1} ${assist ? 'assistance' : 'weight'} in kg`} value={(assist ? s.assistKg : s.kg) ?? (assist ? rx?.assistKg ?? '' : '')} onChange={ev => setField(i, assist ? 'assistKg' : 'kg', ev.target.value)} />
-                  : <input className="inp num" inputMode="numeric" aria-label={`Set ${i + 1} ${time ? 'seconds' : 'reps'}`} placeholder={String(rx?.lo ?? '')} value={(time ? s.sec : s.reps) ?? ''} onChange={ev => setField(i, time ? 'sec' : 'reps', ev.target.value)} />}
-                {assist || weighted
-                  ? <input className="inp num" inputMode="numeric" aria-label={`Set ${i + 1} reps`} placeholder={String(rx?.lo ?? '')} value={s.reps ?? ''} onChange={ev => setField(i, 'reps', ev.target.value)} />
-                  : time ? <Btn kind={`sm ${hold?.set === i ? 'cy' : ''}`} onClick={() => holdToggle(i)}>{hold?.set === i ? `Stop ${Math.floor((now - hold.t0) / 1000)}s` : 'Start'}</Btn> : <span />}
-                <button className={`tick ${s.done ? 'on' : ''}`} onClick={() => tick(i)} aria-label={`Set ${i + 1} ${s.done ? 'done, tap to undo' : 'mark done'}`} aria-pressed={!!s.done}><Icon n="check" /></button>
-              </div>
-            ))}
-            <div className="row" style={{ gap: 8 }}>
-              <button className="link" onClick={() => patchActive(a => { a.entries[a.idx].sets.push({ done: false, tech: 'good' }); })}>+ Add a set</button>
-              {e.sets.length > 1 && <button className="link" style={{ color: 'var(--muted)' }} onClick={() => patchActive(a => { a.entries[a.idx].sets.pop(); })}>Remove last set</button>}
-            </div>
-          </div>
-        </motion.div>
-      </AnimatePresence>
-
-      <div className="grid2">
-        <Btn disabled={active.idx === 0} onClick={() => goEx(active.idx - 1)}><Icon n="back" size={16} /> Previous</Btn>
-        {active.idx < active.entries.length - 1
-          ? <Btn kind="cy" onClick={() => goEx(active.idx + 1)}>Next: {exOf(S, active.entries[active.idx + 1].exId).n.split(' ').slice(0, 2).join(' ')} <Icon n="chev" size={16} /></Btn>
-          : <Btn kind="pri" onClick={finish}>Finish workout</Btn>}
-      </div>
-
-      {/* rest timer */}
-      <AnimatePresence>
-        {rest && (
-          <motion.div initial={{ y: 120, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 120, opacity: 0 }}
-            style={{ position: 'fixed', left: 0, right: 0, margin: '0 auto', bottom: 'calc(14px + var(--safe-b))', width: 'min(500px, calc(100% - 20px))', zIndex: 35 }}>
-            <div className="card glow" style={{ margin: 0, padding: 12, display: 'grid', gridTemplateColumns: '58px 1fr auto', gap: 12, alignItems: 'center', background: 'rgba(20,24,29,.94)', backdropFilter: 'blur(12px)' }}>
-              <Ring pct={restLeft / rest.total} size={58} stroke={5} color={restLeft ? 'var(--cyan)' : 'var(--lime)'} label={`${restLeft} seconds of rest left`}><span className="num" style={{ fontWeight: 700 }}>{restLeft}</span></Ring>
-              <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700 }}>{restLeft ? 'Rest' : 'Go!'}</div><div className="xs muted">Next: {e.sets.findIndex(s => !s.done) >= 0 ? `set ${e.sets.findIndex(s => !s.done) + 1}` : 'next exercise'}</div></div>
-              <div className="row" style={{ gap: 6 }}>
-                <button className="btn sm" style={{ padding: '8px 10px' }} onClick={() => setRest(r => r && { until: r.until + 15000, total: r.total + 15 })} aria-label="Add 15 seconds">+15</button>
-                <button className="btn sm" style={{ padding: '8px 10px' }} onClick={() => setRest(null)}>Skip</button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <Sheet open={showHow} onClose={() => setShowHow(false)} title={d.n}>
-        <ol className="small" style={{ paddingLeft: 18, lineHeight: 1.6 }}>{(d.i || []).map((x, i) => <li key={i}>{x}</li>)}</ol>
-        {d.x?.length ? <><div className="eyebrow">Common mistakes</div><ul className="small muted" style={{ paddingLeft: 18 }}>{d.x.map((x, i) => <li key={i}>{x}</li>)}</ul></> : null}
-        {d.s?.length ? <div className="note warn">{d.s.join(' ')}</div> : null}
-      </Sheet>
+      {error && <p className="err" id={label + 'e'} role="alert">{error}</p>}
     </div>
   );
 }
 
-function Summary({ log, notes, proposals, prs, onDone }: { log: Log; notes: string[]; proposals: Proposal[]; prs: string[]; onDone: () => void }) {
-  const { S, update } = useStore();
-  const [applied, setApplied] = useState<string[]>([]);
-  const sets = log.entries.reduce((t, e) => t + e.sets.length, 0);
-  const apply = (p: Proposal) => {
-    update(s => {
-      if (p.kind === 'raise') s.rx[p.exId] = { ...s.rx[p.exId], ...p.to } as any;
-      if (p.kind === 'harder' && p.to.exId) {
-        const d = exOf(s, p.to.exId); s.rx[p.to.exId] = s.rx[p.to.exId] || { sets: d.start?.sets || 3, lo: d.start?.lo || 3, hi: d.start?.hi || 5 };
-        Object.values(s.sessions).forEach(ses => ses.items.forEach(it => { if (it.exId === p.exId) it.exId = p.to.exId!; }));
+/** Rest countdown with pause, plus and minus 15 seconds, skip and a sound switch. */
+function Rest({ a, S, paused }: { a: Active; S: State; paused: boolean }) {
+  const rest = a.rest!;
+  const now = useNow(rest.left == null);
+  const left = rest.left ?? rest.end - now;
+  useEffect(() => {
+    if (rest.left != null || left > 0) return;
+    if (S.settings.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.([200, 100, 200]);
+    if (S.settings.sound) beep();
+    patchActive(x => { x.rest = null; });
+  }, [left, rest.left, S.settings.sound, S.settings.vibrate]);
+  const shift = (ms: number) => patchActive(x => { const r = x.rest!; if (r.left != null) r.left = Math.max(1000, r.left + ms); else r.end = Math.max(Date.now() + 1000, r.end + ms); r.total = Math.max(1, r.total + ms / 1000); });
+  const toggle = () => patchActive(x => { const r = x.rest!; if (r.left != null) { r.end = Date.now() + r.left; r.left = null; } else r.left = Math.max(0, r.end - Date.now()); });
+  const next = a.entries[a.idx], setNo = doneSets(next).length + 1;
+  return (
+    <section className="card restcard" aria-label="Rest timer">
+      <div className="row between">
+        <span className="eyebrow">Rest</span>
+        <IconBtn n={S.settings.sound ? 'sound' : 'mute'} label={S.settings.sound ? 'Turn the timer sound off' : 'Turn the timer sound on'} onClick={() => update(s => { s.settings.sound = !s.settings.sound; })} />
+      </div>
+      <p className="display timer num" role="timer" aria-live="off">{hms(Math.max(0, Math.ceil(left / 1000)))}</p>
+      <Bar value={Math.max(0, rest.total - left / 1000)} max={rest.total} label="Rest elapsed" />
+      <p className="muted small">Up next: {exOf(S, next.exId).n}, set {setNo} of {next.sets.length}</p>
+      <div className="grid4">
+        <Btn onClick={() => shift(-15000)} aria-label="15 seconds less">−15 s</Btn>
+        <Btn onClick={toggle} disabled={paused}>{rest.left != null ? 'Resume' : 'Pause'}</Btn>
+        <Btn onClick={() => shift(15000)} aria-label="15 seconds more">+15 s</Btn>
+        <Btn kind="pri" onClick={() => patchActive(x => { x.rest = null; })}>Skip</Btn>
+      </div>
+    </section>
+  );
+}
+
+function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void }) {
+  const e = a.entries[a.idx], ex = exOf(S, e.exId), rx = S.rx[e.exId];
+  const setNo = doneSets(e).length, last = doneSets(e).pop();
+  const time = ex.t === 'time', loadKey = ex.t === 'assist' ? 'assistKg' : ex.t === 'weight' || ex.t === 'weighted' ? 'kg' : null;
+  const [val, setVal] = useState(''), [load, setLoad] = useState(''), [errs, setErrs] = useState<{ val: string | null; load: string | null }>({ val: null, load: null });
+  useEffect(() => {
+    setVal(String((time ? last?.sec : last?.reps) ?? rx?.hi ?? (time ? 20 : 5)));
+    setLoad(loadKey ? String(last?.[loadKey] ?? rx?.[loadKey] ?? (loadKey === 'assistKg' ? 20 : 0)) : '');
+    setErrs({ val: null, load: null });
+    // Runs only when the exercise or set changes, so typing is never overwritten.
+  }, [a.idx, setNo]);
+  const done = () => {
+    const bad = { val: check(time ? 'sec' : 'reps', num(val)), load: loadKey ? check('kg', num(load)) : null };
+    setErrs(bad);
+    if (bad.val || bad.load) return;
+    let finished = false;
+    patchActive(x => {
+      const cur = x.entries[x.idx], s = cur.sets[setNo];
+      s.done = true; s[time ? 'sec' : 'reps'] = num(val)!;
+      if (loadKey) s[loadKey] = num(load)!;
+      const restSec = x.rests[x.idx];
+      if (doneSets(cur).length >= cur.sets.length) {
+        const nextIdx = x.entries.findIndex((en, i) => i > x.idx && doneSets(en).length < en.sets.length);
+        const wrap = nextIdx < 0 ? x.entries.findIndex(en => doneSets(en).length < en.sets.length) : nextIdx;
+        if (wrap < 0) { finished = true; return; }
+        x.idx = wrap;
       }
+      if (restSec > 0) x.rest = { end: Date.now() + restSec * 1000, total: restSec, left: null };
     });
-    setApplied(a => [...a, p.id]); toast('Plan updated');
+    if (finished) onFinish();
+  };
+  const skip = () => {
+    let finished = false;
+    patchActive(x => {
+      x.entries[x.idx].sets = doneSets(x.entries[x.idx]);
+      const nextIdx = x.entries.findIndex(en => doneSets(en).length < en.sets.length);
+      if (nextIdx < 0) finished = true; else x.idx = nextIdx;
+    });
+    if (finished) onFinish();
   };
   return (
-    <div>
-      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ textAlign: 'center', padding: '20px 0 10px' }}>
-        <Ring pct={1} size={150} stroke={12}><div><div className="display" style={{ fontSize: 38 }}>Done</div><div className="num xs muted">{sets} sets</div></div></Ring>
-      </motion.div>
-      <h1 className="display h1" style={{ textAlign: 'center' }}>Workout saved</h1>
-      {prs.length > 0 && <div className="card glow"><div className="eyebrow" style={{ marginTop: 0 }}>New records</div>{prs.map((p, i) => <div key={i} className="small" style={{ padding: '4px 0' }}>★ {p}</div>)}</div>}
-      {proposals.map(p => (
-        <div key={p.id} className="card"><div className="small" style={{ marginBottom: 10 }}>{p.reason}</div>
-          {applied.includes(p.id) ? <span className="chip on">Applied</span> : <Btn kind="sm cy" onClick={() => apply(p)}>{p.kind === 'raise' ? 'Raise the target' : `Switch to ${exOf(S, p.to.exId!).n}`}</Btn>}</div>
-      ))}
-      {notes.map((n, i) => <div key={i} className="note info">{n}</div>)}
-      <Btn kind="pri xl block" onClick={onDone}>Back to Train</Btn>
-    </div>
+    <section className="card setcard">
+      <p className="eyebrow">Set {setNo + 1} of {e.sets.length}{e.booster ? ' · extra practice' : ''}</p>
+      <h1 className="display">{ex.n}</h1>
+      <p className="target">{rxText(S, e.exId, rx)}</p>
+      <div className={loadKey ? 'grid2' : ''}>
+        <Stepper label={time ? 'Seconds held' : 'Reps done'} value={val} onChange={setVal} step={time ? 5 : 1} error={errs.val} />
+        {loadKey && <Stepper label={loadKey === 'assistKg' ? 'Help (kg)' : 'Added weight (kg)'} value={load} onChange={setLoad} step={2.5} error={errs.load} />}
+      </div>
+      <Btn kind="pri" block className="big" onClick={done}>Done set</Btn>
+      {(ex.i?.length || ex.x?.length) ? <details>
+        <summary>How to do it</summary>
+        {ex.i?.length ? <ol>{ex.i.map((t, i) => <li key={i}>{t}</li>)}</ol> : null}
+        {ex.x?.length ? <><p className="small muted">Common mistakes</p><ul>{ex.x.map((t, i) => <li key={i}>{t}</li>)}</ul></> : null}
+      </details> : null}
+      <button type="button" className="link" onClick={skip}>Skip this exercise</button>
+    </section>
+  );
+}
+
+function Done({ sum }: { sum: Summary }) {
+  return (
+    <main className="screen runner">
+      <p className="eyebrow">{sum.partial ? 'Progress saved' : 'Workout complete'}</p>
+      <h1 className="display">{sum.partial ? 'Saved for today' : 'Nice work'}</h1>
+      <dl className="tiles">
+        <div className="card"><dt>Duration</dt><dd className="display num">{hms(sum.durSec)}</dd></div>
+        <div className="card"><dt>Sets</dt><dd className="display num">{sum.sets}</dd></div>
+        {sum.reps > 0 && <div className="card"><dt>Reps</dt><dd className="display num">{sum.reps}</dd></div>}
+        {sum.holdSec > 0 && <div className="card"><dt>Time held</dt><dd className="display num">{hms(sum.holdSec)}</dd></div>}
+      </dl>
+      {sum.pbs.map((p, i) => <p key={i} className="card badge"><span className="rainbow">Personal best</span><b>{p.name}</b><span className="num">{p.text}</span></p>)}
+      {sum.notes.map((n, i) => <p key={i} className="note info">{n}</p>)}
+      <Btn kind="pri" block onClick={() => go('/')}>Back to Home</Btn>
+    </main>
+  );
+}
+
+/** The session screen: one exercise at a time, a rest timer between sets, and a summary at the end. */
+export default function Workout() {
+  const S = useS();
+  const { active: a } = data.use();
+  const [sum, setSum] = useState<Summary | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const paused = !!a?.pausedAt;
+  const now = useNow(!!a && !paused, 1000);
+  if (sum) return <Done sum={sum} />;
+  if (!a) return <main className="screen runner"><Empty text="No workout is in progress." action="Back to Home" onAction={() => go('/')} /></main>;
+
+  const total = a.entries.reduce((n, e) => n + e.sets.length, 0), done = a.entries.reduce((n, e) => n + doneSets(e).length, 0);
+  const finish = (partial: boolean) => { const s = finishWorkout(partial); if (s) setSum(s); else go('/'); };
+  const pause = () => patchActive(x => {
+    if (x.pausedAt) { x.pausedMs += Date.now() - x.pausedAt; x.pausedAt = null; if (x.rest?.left != null) { x.rest.end = Date.now() + x.rest.left; x.rest.left = null; } }
+    else { x.pausedAt = Date.now(); if (x.rest && x.rest.left == null) x.rest.left = Math.max(0, x.rest.end - Date.now()); }
+  });
+  const exit = () => { if (done) setLeaving(true); else { discardWorkout(); go('/'); } };
+  return (
+    <main className="screen runner">
+      <div className="runner-top">
+        <Btn small onClick={exit}><Icon n="x" size={16} />Exit</Btn>
+        <div className="center"><b>{a.title}</b><span className="small muted num" aria-label="Time elapsed">{hms(elapsedSec(a, now))}</span></div>
+        <Btn small onClick={pause} aria-pressed={paused}><Icon n={paused ? 'play' : 'pause'} size={16} />{paused ? 'Resume' : 'Pause'}</Btn>
+      </div>
+      <Bar value={done} max={total} label={`Sets done: ${done} of ${total}`} />
+      {paused
+        ? <section className="card pausecard"><h1 className="display">Paused</h1><p className="muted">The clock and the rest timer are stopped.</p><Btn kind="pri" block className="big" onClick={pause}>Resume workout</Btn></section>
+        : a.rest ? <Rest a={a} S={S} paused={paused} /> : <SetCard a={a} S={S} onFinish={() => finish(false)} />}
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title="Leave this workout?">
+        <p className="muted">You have done {done} of {total} sets.</p>
+        <div className="actions col">
+          <Btn kind="pri" block onClick={() => { setLeaving(false); finish(true); }}>Save progress and exit</Btn>
+          <Btn kind="danger" block onClick={() => { discardWorkout(); go('/'); }}>Exit without saving</Btn>
+          <Btn kind="ghost" block onClick={() => setLeaving(false)}>Keep going</Btn>
+        </div>
+      </Sheet>
+    </main>
   );
 }

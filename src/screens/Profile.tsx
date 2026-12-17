@@ -1,94 +1,151 @@
-import { useRef, useState } from 'react';
-import { useStore, normalize } from '../engine/store';
-import { LB_PER_KG, r1, showHeight } from '../engine/units';
-import { useCloud, signInWithEmail, signOut, supabase } from '../cloud/sync';
-import { Btn, Header, Seg, toast } from '../ui/kit';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { data, replace, resetAll, restore, setGuest, update, useS, wipeAccount } from '../engine/store';
+import { skillDef } from '../engine/library';
+import { pathSkills } from '../engine/training';
+import { todayStr } from '../engine/dates';
+import { parseImport } from '../engine/validate';
+import { createStore } from '../engine/tiny';
+import { auth, deleteAccount, rpc, signOut } from '../cloud/auth';
+import { flushSync, forgetSync } from '../cloud/sync';
+import { toast } from '../ui/toast';
+import { Btn, Field, Header, Icon, Seg, Sheet, Toggle } from '../ui/kit';
+import { AboutForm, GoalsForm, ScheduleForm } from './forms';
+import type { Settings } from '../engine/types';
+
+interface InstallEvent extends Event { prompt: () => Promise<void> }
+/** The browser's install offer, kept until the person asks for it. */
+export const installOffer = createStore<InstallEvent | null>(null);
+
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const days = (d: number[]) => [...d].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(x => DAY[x]).join(', ') || 'none';
+
+function Row({ title, value, onClick }: { title: string; value: string; onClick: () => void }) {
+  return <li><button type="button" onClick={onClick}><span className="grow"><b>{title}</b><span className="small muted">{value}</span></span><Icon n="chev" /></button></li>;
+}
+
+/** Visible only to the admin account. Everyone else gets nothing back from the server, so nothing is shown. */
+function AdminCard() {
+  const { id } = auth.use();
+  const [users, setUsers] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (id) void rpc<{ users: number } | null>('admin_overview').then(r => { if (live && r.ok && r.data) setUsers(r.data.users); });
+    return () => { live = false; };
+  }, [id]);
+  if (users == null) return null;
+  return <section className="card"><h2>Admin</h2><div className="row between"><span>Total users</span><b className="display num">{users}</b></div></section>;
+}
+
+function DeleteAccount({ onClose }: { onClose: () => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const run = async () => {
+    const id = auth.get().id!;
+    setBusy(true);
+    const r = await deleteAccount();
+    if (r.ok) { wipeAccount(id); forgetSync(id); toast('Your account and its data were deleted.'); }
+    else { setErr(r.error); setBusy(false); }
+  };
+  return (
+    <Sheet open onClose={onClose} title="Delete your account?">
+      <p className="muted">This removes your account and everything saved with it, on this device and in the cloud. It can’t be undone.</p>
+      <Field label="Type DELETE to confirm" error={err}>{(id, d) => <input id={id} aria-describedby={d} className="inp" autoCapitalize="characters" autoComplete="off" value={text} onChange={e => setText(e.target.value)} />}</Field>
+      <div className="actions col">
+        <Btn kind="danger" block disabled={text.trim() !== 'DELETE' || busy} onClick={() => void run()}>{busy ? 'Deleting…' : err ? 'Try again' : 'Delete my account'}</Btn>
+        <Btn kind="ghost" block onClick={onClose}>Keep my account</Btn>
+      </div>
+    </Sheet>
+  );
+}
 
 export default function Profile() {
-  const S = useStore(s => s.S), update = useStore(s => s.update), replace = useStore(s => s.replace), setPrefs = useStore(s => s.setPrefs);
-  const cloud = useCloud(); const [email, setEmail] = useState(''); const [sent, setSent] = useState(false);
+  const S = useS();
+  const { email, id } = auth.use();
+  const offer = installOffer.use();
+  const [sheet, setSheet] = useState<'about' | 'goals' | 'schedule' | 'clear' | 'delete' | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  const p = S.profile, wU = p.wUnit || 'kg', hU = p.hUnit || 'cm';
-  const tot = p.heightCm / 2.54, ft = Math.floor(tot / 12), inch = r1(tot - ft * 12);
+  const close = () => setSheet(null);
+  const set = (patch: Partial<Settings>) => update(s => { Object.assign(s.settings, patch); });
+  const paths = pathSkills(S);
 
-  const importText = (txt: string) => {
-    try {
-      // Accepts a backup from this site, or the save inside the Claude version (the JSON in its app-data block).
-      const m = txt.match(/<script id="app-data" type="application\/json">([\s\S]*?)<\/script>/);
-      const data = JSON.parse(m ? m[1] : txt);
-      const st = normalize(data); if (!st.logs) throw new Error();
-      replace({ ...st, updatedAt: Date.now() }); toast(`Imported ${st.logs.length} workouts and ${st.running.runs.length} runs`);
-    } catch { toast('That file isn’t a Calisthenics Coach save.'); }
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify({ app: 'calisthenics-coach', v: 2, exportedAt: new Date().toISOString(), data: S }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `calisthenics-coach-${todayStr()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const exportFile = () => {
-    const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `calisthenics-coach-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  const importData = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    if (f.size > 5_000_000) { toast('That file is too large to be an export from this app.', { error: true }); return; }
+    const res = parseImport(await f.text());
+    if ('error' in res) { toast(res.error, { error: true }); return; }
+    const prev = data.get().S;
+    replace({ ...res.state, setupDone: true }, false);
+    toast('Data imported.', { undo: () => restore(prev) });
   };
 
   return (
-    <div>
-      <Header title="Profile" purpose="Your details, units, account and data." />
-      <div className="card">
-        <div className="field"><label htmlFor="pn">Name</label><input id="pn" className="inp" value={p.name || ''} onChange={e => update(s => { s.profile.name = e.target.value; })} placeholder="Your name" /></div>
-        <div className="grid2">
-          {hU === 'ft'
-            ? <div className="field"><label>Height (ft / in)</label><div className="row" style={{ gap: 6 }}>
-              <input className="inp num" aria-label="Feet" inputMode="numeric" defaultValue={ft} onBlur={e => update(s => { s.profile.heightCm = r1(((+e.target.value || 0) * 12 + inch) * 2.54); })} />
-              <input className="inp num" aria-label="Inches" inputMode="decimal" defaultValue={inch} onBlur={e => update(s => { s.profile.heightCm = r1((ft * 12 + (+e.target.value || 0)) * 2.54); })} /></div></div>
-            : <div className="field"><label htmlFor="ph">Height (cm)</label><input id="ph" className="inp num" inputMode="decimal" defaultValue={p.heightCm} onBlur={e => update(s => { s.profile.heightCm = +e.target.value || s.profile.heightCm; })} /></div>}
-          <div className="field"><label htmlFor="pw">Body weight ({wU})</label><input id="pw" key={wU} className="inp num" inputMode="decimal" defaultValue={wU === 'lb' ? r1(p.weightKg * LB_PER_KG) : p.weightKg} onBlur={e => { const v = +e.target.value; if (v > 0) update(s => { s.profile.weightKg = wU === 'lb' ? Math.round(v / LB_PER_KG * 100) / 100 : v; }); }} /></div>
+    <main className="screen">
+      <Header title="Profile" sub="Your details, goals and settings." />
+      <section className="card">
+        <div className="row between wrap">
+          <span className="grow"><b>{email || 'Guest'}</b><span className="small muted">{id ? 'Signed in. Your data syncs to your account.' : 'Your data is saved on this device only.'}</span></span>
+          {id ? <Btn small onClick={() => void flushSync().then(signOut)}>Sign out</Btn> : <Btn small kind="pri" onClick={() => setGuest(false)}>Sign in</Btn>}
         </div>
-        <div className="xs dim">{showHeight(p.heightCm, 'ft')} · {Math.round(p.heightCm)} cm · {p.weightKg} kg ≈ {r1(p.weightKg * LB_PER_KG)} lb</div>
-      </div>
+      </section>
 
-      <div className="eyebrow">Units · used on every screen</div>
-      <div className="card">
-        {([['Distance', ['mi', 'km'], S.running.unit || 'km', (v: string) => { update(s => { s.running.unit = v as any; }); setPrefs({ runView: null }); }],
-          ['Height', ['ft', 'cm'], hU, (v: string) => update(s => { s.profile.hUnit = v as any; })],
-          ['Body weight', ['lb', 'kg'], wU, (v: string) => update(s => { s.profile.wUnit = v as any; })]] as [string, string[], string, (v: string) => void][])
-          .map(([l, opts, cur, fn]) => (
-            <div key={l} className="row between" style={{ padding: '6px 0' }}><span>{l}</span>
-              <div style={{ width: 150 }}><Seg value={cur} options={opts.map(o => [o, o === 'ft' ? 'ft / in' : o] as [string, string])} onChange={fn} label={l} /></div></div>
-          ))}
-      </div>
+      <ul className="list">
+        <Row title="About you" value={`${S.profile.name || 'No name yet'} · ${S.profile.weightKg} kg${S.profile.heightCm ? ` · ${S.profile.heightCm} cm` : ''}`} onClick={() => setSheet('about')} />
+        <Row title="Goals" value={paths.length ? paths.map(k => skillDef(S, k)!.n).join(', ') : 'No skills chosen yet'} onClick={() => setSheet('goals')} />
+        <Row title="Schedule" value={`Calisthenics: ${days(S.calDays)} · Cardio: ${days(S.cardioDays)}`} onClick={() => setSheet('schedule')} />
+      </ul>
 
-      <div className="eyebrow">Assisted machines</div>
-      <div className="card">
-        {(S.machines || []).map((m, i) => (
-          <div key={m.id} className="row between" style={{ padding: '6px 0' }}>
-            <span className="small">{m.name}<div className="xs dim">Pulley ratio: real help per kg on the stack</div></span>
-            <input className="inp num" style={{ width: 90 }} aria-label={`${m.name} pulley ratio`} inputMode="decimal" defaultValue={m.ratio || 1} onBlur={e => update(s => { s.machines[i].ratio = +e.target.value > 0 ? +e.target.value : 1; })} />
-          </div>
-        ))}
-        <div className="xs dim">Always 1:1 unless you change it.</div>
-      </div>
+      <section className="card">
+        <h2>Settings</h2>
+        <div className="row between line"><span>Units</span><span className="muted">Kilograms and kilometers</span></div>
+        <div className="row between line wrap"><span>Theme</span><Seg label="Theme" value={S.settings.theme} onChange={theme => set({ theme })} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></div>
+        <Toggle label="Timer sound" on={S.settings.sound} onChange={sound => set({ sound })} />
+        <Toggle label="Vibration" on={S.settings.vibrate} onChange={vibrate => set({ vibrate })} />
+      </section>
 
-      <div className="eyebrow">Account and sync</div>
-      <div className="card">
-        {cloud.status === 'off' && <p className="small muted" style={{ margin: 0 }}>Accounts aren’t switched on yet. Your data is saved on this device.</p>}
-        {cloud.status !== 'off' && !cloud.email && (sent
-          ? <p className="small">Check your email for a sign-in link.</p>
-          : <><div className="field"><label htmlFor="em">Email</label><input id="em" className="inp" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></div>
-            <Btn kind="cy block" onClick={async () => { const r = await signInWithEmail(email); if (r.error) toast(r.error); else setSent(true); }}>Email me a sign-in link</Btn>
-            <p className="xs dim">No password. Signing in syncs your data across your phone and laptop.</p></>)}
-        {cloud.email && <div className="row between"><span className="small">{cloud.email}<div className="xs muted">{cloud.status === 'synced' ? 'Synced' : cloud.status === 'syncing' ? 'Syncing…' : cloud.status === 'error' ? `Sync problem: ${cloud.msg}` : ''}</div></span><Btn kind="sm" onClick={signOut}>Sign out</Btn></div>}
-        {supabase && null}
-      </div>
-
-      <div className="eyebrow">Data</div>
-      <div className="card">
-        <p className="small muted" style={{ marginTop: 0 }}>Bring over your workouts from the Claude version: in it, open Profile → Data &amp; backup → Export full backup (JSON), then import that file here.</p>
-        <div className="grid2">
-          <Btn kind="sm" onClick={() => file.current?.click()}>Import a save</Btn>
-          <Btn kind="sm" onClick={exportFile}>Export backup</Btn>
+      <section className="card">
+        <h2>Your data</h2>
+        <div className="actions col">
+          {offer
+            ? <Btn block onClick={() => { void offer.prompt(); installOffer.set(null); }}>Install the app on this device</Btn>
+            : <p className="small muted">To install, open your browser menu and choose “Add to Home Screen”.</p>}
+          <Btn block onClick={exportData}>Export my data (JSON)</Btn>
+          <Btn block onClick={() => file.current?.click()}>Import data (JSON)</Btn>
+          <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => void importData(e)} />
+          {id && <Btn block onClick={() => update(s => { s.setupDone = false; })}>Run setup again</Btn>}
+          <Btn kind="danger" block onClick={() => setSheet('clear')}>Clear all data</Btn>
+          {id && <Btn kind="danger" block onClick={() => setSheet('delete')}>Delete account</Btn>}
         </div>
-        <input ref={file} type="file" accept=".json,.html,application/json,text/html" hidden onChange={async e => { const f = e.target.files?.[0]; if (f) importText(await f.text()); e.target.value = ''; }} />
-        <div className="xs dim" style={{ marginTop: 10 }}>{S.logs.length} workouts · {S.running.runs.length} runs on this device</div>
-      </div>
+        <details>
+          <summary>What is stored, and where</summary>
+          <p className="small muted">Your profile, schedule, workouts, cardio sessions, skill progress and weigh-ins are saved in this browser. When you are signed in, the same data is also kept in one private row of a Supabase database that only your account can read, so it follows you between devices. Guest data never leaves this device. There are no ads, analytics or trackers.</p>
+        </details>
+      </section>
 
-      <div className="eyebrow">Install</div>
-      <div className="card small muted">On iPhone: tap Share, then Add to Home Screen. It opens full screen like an app and works offline.</div>
-      <p className="xs dim" style={{ textAlign: 'center' }}>Coach Max’s chat returns once an AI key is added.</p>
-    </div>
+      <section className="card soon" aria-label="Coach Max placeholder">
+        <Icon n="bot" />
+        <span className="grow"><b>Coach Max</b><span className="small muted">Reserved for the AI coach chat. Not built yet.</span></span>
+      </section>
+      <AdminCard />
+
+      <Sheet open={sheet === 'about'} onClose={close} title="About you"><AboutForm submit="Save" onDone={close} /></Sheet>
+      <Sheet open={sheet === 'goals'} onClose={close} title="Goals"><GoalsForm submit="Save" onDone={close} /></Sheet>
+      <Sheet open={sheet === 'schedule'} onClose={close} title="Schedule"><ScheduleForm submit="Save" onDone={close} /></Sheet>
+      <Sheet open={sheet === 'clear'} onClose={close} title="Clear all data?">
+        <p className="muted">This removes every workout, cardio session, weigh-in and setting{id ? ' from this device and your account' : ' from this device'}. It can’t be undone.</p>
+        <div className="actions col">
+          <Btn kind="danger" block onClick={() => { resetAll(); close(); toast('All data cleared.'); }}>Clear everything</Btn>
+          <Btn kind="ghost" block onClick={close}>Keep my data</Btn>
+        </div>
+      </Sheet>
+      {sheet === 'delete' && <DeleteAccount onClose={close} />}
+    </main>
   );
 }

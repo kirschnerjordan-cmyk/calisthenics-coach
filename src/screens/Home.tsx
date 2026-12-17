@@ -1,0 +1,130 @@
+import { useState } from 'react';
+import { data, restore, startWorkout, update, useS } from '../engine/store';
+import { deleteCardio, deleteLog } from '../engine/edit';
+import { addDays, dowOf, fmt, todayStr } from '../engine/dates';
+import { dayInfo, logSets, planFor, weekInfo, type DayInfo } from '../engine/training';
+import { cardioName, paceText } from '../engine/stats';
+import { hms } from '../engine/units';
+import { auth } from '../cloud/auth';
+import { toast } from '../ui/toast';
+import { Bar, Btn, Empty, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
+import { openCardioLog } from './Cardio';
+import type { Session, State } from '../engine/types';
+
+const STATUS_TEXT = { done: 'done', partial: 'partly done', missed: 'missed', rest: 'rest day', planned: 'planned' } as const;
+const STATUS_ICON = { done: 'check', partial: 'minus', missed: 'x', rest: '', planned: '' } as const;
+const minutes = (s: Session, S: State) => Math.max(5, Math.round(s.items.reduce((t, it) => t + (it.sets || S.rx[it.exId]?.sets || 2) * (40 + (it.rest ?? 60)), 0) / 300) * 5);
+
+function nextPlanned(S: State, from: string): string | null {
+  for (let i = 1; i <= 14; i++) {
+    const d = addDays(from, i), cal = planFor(S, d);
+    if (cal) return `Next: ${S.sessions[cal].n}, ${fmt(d, { weekday: 'long' })}`;
+    if (S.cardioDays.includes(dowOf(d))) return `Next: cardio, ${fmt(d, { weekday: 'long' })}`;
+  }
+  return null;
+}
+
+/** Everything about one day: what was planned, what was logged, and what can be started. */
+function DaySheet({ date, onClose }: { date: string | null; onClose: () => void }) {
+  const S = useS();
+  if (!date) return null;
+  const today = todayStr(), d = dayInfo(S, date, today), past = date <= today;
+  const sessions = Object.keys(S.sessions).sort((a, b) => +(b === d.cal) - +(a === d.cal));
+  const undoable = (msg: string, fn: (s: State) => void) => { const prev = update(fn); toast(msg, { undo: () => restore(prev) }); };
+  return (
+    <Sheet open onClose={onClose} title={fmt(date, { weekday: 'long', month: 'short', day: 'numeric' })}>
+      {d.logs.map(l => (
+        <div key={l.id} className="row line">
+          <div className="grow"><b>{l.title || S.sessions[l.kind || '']?.n || 'Workout'}</b><div className="small muted">{logSets(l)} sets{l.durSec ? ` · ${hms(l.durSec)}` : ''}{l.partial ? ' · ended early' : ''}</div></div>
+          <IconBtn n="trash" label="Delete this workout" onClick={() => undoable('Workout deleted.', s => deleteLog(s, l.id))} />
+        </div>
+      ))}
+      {d.runs.map(r => (
+        <div key={r.id} className="row line">
+          <div className="grow"><b>{cardioName(r)}</b><div className="small muted">{r.km} km · {hms(r.sec)} · {paceText(r.act || 'run', r.km, r.sec)}</div></div>
+          <IconBtn n="trash" label="Delete this cardio session" onClick={() => undoable('Cardio session deleted.', s => deleteCardio(s, r.id))} />
+        </div>
+      ))}
+      {!d.logs.length && !d.runs.length && <p className="muted">{d.planned ? `${[d.cal && S.sessions[d.cal].n, d.cardioPlanned && 'Cardio'].filter(Boolean).join(' and ')} ${past ? 'was planned. Nothing is logged yet.' : 'is planned.'}` : 'Rest day. Nothing planned and nothing logged.'}</p>}
+      {past && <div className="actions col">
+        {sessions.map(k => <Btn key={k} kind={k === d.cal ? 'pri' : 'plain'} block onClick={() => { startWorkout(k, date); go('/workout'); }}>Start {S.sessions[k].n}</Btn>)}
+        <Btn block onClick={() => openCardioLog(date)}>Log cardio</Btn>
+      </div>}
+    </Sheet>
+  );
+}
+
+function Hero({ day, openDay }: { day: DayInfo; openDay: () => void }) {
+  const S = useS();
+  const { active } = data.use();
+  const guest = !auth.use().id;
+  const next = nextPlanned(S, day.date);
+  if (active) return (
+    <section className="hero">
+      <span className="tag">In progress</span>
+      <h2 className="display">{active.title}</h2>
+      <Btn kind="pri" block onClick={() => go('/workout')}>Resume workout</Btn>
+    </section>
+  );
+  const strengthDone = day.logs.some(l => !l.partial);
+  if (day.cal && !strengthDone) {
+    const ses = S.sessions[day.cal];
+    return (
+      <section className="hero">
+        <span className="tag">{day.logs.length ? 'Partly done' : 'Today'}{guest && !ses.plan ? ' · sample plan' : ''}</span>
+        <h2 className="display">{ses.n}</h2>
+        <p>{ses.items.length} exercises · about {minutes(ses, S)} min</p>
+        <Btn kind="pri" block onClick={() => { startWorkout(day.cal!); go('/workout'); }}>Start workout</Btn>
+      </section>
+    );
+  }
+  if (day.cardioPlanned && !day.runs.length) return (
+    <section className="hero cardio">
+      <span className="tag">Today</span>
+      <h2 className="display">Run day</h2>
+      <p>Log it when you are back.</p>
+      <Btn kind="pri" block onClick={() => openCardioLog(day.date)}>Log cardio</Btn>
+    </section>
+  );
+  if (!Object.keys(S.sessions).length && !S.cardioDays.length) return (
+    <section className="card"><Empty text="No plan yet. Pick a skill path and your training days, and your sessions appear here." action="Choose a skill" onAction={() => go('/skills')} /></section>
+  );
+  const done = day.completed > 0 || day.logs.length > 0;
+  return (
+    <section className={`hero ${done ? 'done' : 'off'}`}>
+      <span className="tag">Today</span>
+      <h2 className="display">{done ? 'Done for today' : 'Rest day'}</h2>
+      {next && <p>{next}</p>}
+      <Btn block onClick={openDay}>Train anyway</Btn>
+    </section>
+  );
+}
+
+/** Home answers one question: what do I do right now? */
+export default function Home() {
+  const S = useS();
+  const today = todayStr();
+  const week = weekInfo(S, today);
+  const [open, setOpen] = useState<string | null>(null);
+  const name = S.profile.name.split(' ')[0];
+  return (
+    <main className="screen">
+      <Header title={name ? `Hi, ${name}` : 'Today'} sub={fmt(today, { weekday: 'long', month: 'long', day: 'numeric' })} />
+      <Hero day={week.days.find(d => d.date === today)!} openDay={() => setOpen(today)} />
+      <nav className="week" aria-label="This week">
+        {week.days.map(d => (
+          <button key={d.date} type="button" className={`${d.status}${d.date === today ? ' today' : ''}`} onClick={() => setOpen(d.date)}
+            aria-label={`${fmt(d.date, { weekday: 'long' })} ${+d.date.slice(8)}: ${STATUS_TEXT[d.status]}`}>
+            <span className="small">{fmt(d.date, { weekday: 'short' })}</span>
+            <i>{STATUS_ICON[d.status] ? <Icon n={STATUS_ICON[d.status]} size={16} /> : null}</i>
+          </button>
+        ))}
+      </nav>
+      {week.planned > 0 && <section className="card">
+        <div className="row between"><span>This week</span><b className="num">{week.completed > week.planned ? `${week.completed} sessions · ${week.planned} planned` : `${week.completed} of ${week.planned} sessions`}</b></div>
+        <Bar value={week.completed} max={week.planned} label="Sessions completed this week" />
+      </section>}
+      <DaySheet date={open} onClose={() => setOpen(null)} />
+    </main>
+  );
+}

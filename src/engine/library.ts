@@ -6,27 +6,34 @@ import ex4 from '../data/ex4.json';
 
 const lib: any = { ...core, ex: { ...ex1, ...ex2, ...ex3, ...ex4 } };
 import type { Exercise, Skill, State } from './types';
+import { todayStr } from './dates';
 
 // Exercise library, skills and the starting plan, taken from the original app.
-export const EX: Record<string, Exercise & { adv?: { sets: number; val: number }; step?: number }> = (lib as any).ex;
+export const EX: Record<string, Exercise> = (lib as any).ex;
 export const SKILLS: Record<string, Skill> = (lib as any).skills;
-export const SKILL_DIFF: Record<string, number> = (lib as any).skillDiff;
-export const EQUIP: [string, string, boolean][] = (lib as any).equip;
-export const PLACE_LIST: Record<string, string[]> = (lib as any).placeList;
-export const PLACE_LBL: Record<string, string> = { gym: 'Gym', park: 'Park', room: 'Room' };
-export const RUN_DEF = (lib as any).runDef as Record<'km' | 'mi', { dist: number[]; time: number[] }>;
+const SKILL_DIFF: Record<string, number> = (lib as any).skillDiff;
 
-export function defaultState(): State {
+/** The sample plan and sample workouts. Guests start from this; signed-in users start from `blankState`. */
+export function sampleState(): State {
   const d = JSON.parse(JSON.stringify((lib as any).def));
-  d.logs = []; d.running = { runs: [], unit: 'km' };
-  d.profile = { name: '', heightCm: 175, weightKg: 70, wUnit: 'kg', hUnit: 'cm' };
-  d.updatedAt = 0;
-  return d;
+  return {
+    ...d, v: 2, updatedAt: 0, logs: [], running: { runs: [] }, bw: [], calDays: [3, 6, 0], cardioDays: [], programStart: todayStr(),
+    profile: { name: '', heightCm: null, weightKg: 70 },
+    settings: { theme: 'system', sound: true, vibrate: true },
+  };
+}
+
+/** An empty account: no plan and no chosen skills until first-time setup builds them. */
+export function blankState(): State {
+  const d = sampleState();
+  const schedule: State['schedule'] = {};
+  for (let i = 0; i < 7; i++) schedule[String(i)] = { cal: null };
+  return { ...d, sessions: {}, schedule, calDays: [3, 6, 0], skillOrder: [], skills: {}, setupDone: false };
 }
 
 const UNKNOWN: Exercise = { id: '?', n: 'Unknown exercise', t: 'reps' };
 
-export function exOf(S: State, id: string): Exercise & { adv?: { sets: number; val: number }; step?: number } {
+export function exOf(S: State, id: string): Exercise {
   return EX[id] || (S.customExercises || []).find(x => x.id === id) || { ...UNKNOWN, id, n: id };
 }
 export const isTimeEx = (S: State, id: string) => exOf(S, id).t === 'time';
@@ -39,6 +46,8 @@ export function skillDef(S: State, k: string): (Skill & { id: string }) | null {
 export function allSkillKeys(S: State): string[] {
   return Object.keys(SKILLS).concat((S.customSkills || []).map(c => c.id));
 }
-export function skillDiff(S: State, k: string): number {
-  return SKILL_DIFF[k] ?? skillDef(S, k)?.diff ?? 5;
+/** All skills, easiest first. */
+export function skillsByDifficulty(S: State): string[] {
+  const diff = (k: string) => SKILL_DIFF[k] ?? skillDef(S, k)?.diff ?? 5;
+  return allSkillKeys(S).sort((a, b) => diff(a) - diff(b));
 }

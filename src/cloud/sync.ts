@@ -1,51 +1,77 @@
-import { createClient, type SupabaseClient, type Session } from '@supabase/supabase-js';
-import { useStore, onLocalChange, normalize } from '../engine/store';
-import { create } from 'zustand';
+import { api, auth } from './auth';
+import { data, onLocalChange, replace } from '../engine/store';
+import { createStore, readJSON, writeJSON } from '../engine/tiny';
+import { toast } from '../ui/toast';
+import type { State } from '../engine/types';
 
-// Accounts and sync. One row per user in `user_state`, protected by row-level security
-// so each person can only read and write their own row. Until the Supabase project is
-// set up (VITE_SUPABASE_URL and VITE_SUPABASE_KEY at build time), the app works on the device only.
+// Local first: every change is saved on the device at once, then pushed to the account's single row.
+// Offline changes wait and go up on reconnect. When two devices changed things, the most recent edit wins and the user is told.
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
+export type SyncState = 'local' | 'syncing' | 'saved' | 'offline' | 'error';
+/** `ready` turns true once the first sync attempt for the signed-in account has finished. */
+export const sync = createStore<{ state: SyncState; ready: boolean; fresh: boolean }>({ state: 'local', ready: false, fresh: false });
 
-type Status = 'off' | 'signed-out' | 'syncing' | 'synced' | 'error';
-export const useCloud = create<{ status: Status; email: string | null; msg: string }>(() => ({ status: supabase ? 'signed-out' : 'off', email: null, msg: '' }));
+const baseKey = (id: string) => `calicoach-base-${id}`;
+let busy = false, again = false, timer: ReturnType<typeof setTimeout> | undefined;
 
-let session: Session | null = null;
-let timer: ReturnType<typeof setTimeout> | null = null;
+export async function syncNow(): Promise<void> {
+  const id = auth.get().id;
+  if (!id || data.get().who !== id) return;
+  if (busy) { again = true; return; }
+  const done = (state: SyncState, fresh = false) => { busy = false; sync.set(s => ({ state, ready: true, fresh: s.ready ? s.fresh : fresh })); if (again) { again = false; void syncNow(); } };
+  busy = true;
+  sync.set(s => ({ ...s, state: 'syncing' }));
+  if (!navigator.onLine) return done('offline');
 
-async function pull() {
-  if (!supabase || !session) return;
-  useCloud.setState({ status: 'syncing' });
-  const { data, error } = await supabase.from('user_state').select('data, updated_at').eq('user_id', session.user.id).maybeSingle();
-  if (error) { useCloud.setState({ status: 'error', msg: error.message }); return; }
-  const local = useStore.getState().S;
-  const remote = data?.data ? normalize(data.data) : null;
-  // Newest save wins, the same rule the original app uses.
-  if (remote && (remote.updatedAt || 0) > (local.updatedAt || 0)) useStore.getState().replace(remote);
-  else await push();
-  useCloud.setState({ status: 'synced' });
+  const pull = await api<{ data: State }[]>(`/rest/v1/user_state?user_id=eq.${id}&select=data`, { method: 'GET' });
+  if (auth.get().id !== id) { busy = false; return; }
+  if (!pull.ok) return done(pull.offline ? 'offline' : 'error');
+  const remote = pull.data[0]?.data || null;
+  let local = data.get().S;
+  const base = readJSON<number>(baseKey(id), 0);
+  const dirty = local.updatedAt > 0 && local.updatedAt !== base;
+
+  if (remote && (remote.updatedAt || 0) !== base) {
+    // The cloud copy changed on another device since this one last synced.
+    if (dirty) toast('This device and another one both had changes. The most recent edit was kept.');
+    if (!dirty || (remote.updatedAt || 0) >= local.updatedAt) {
+      replace(remote, true);
+      writeJSON(baseKey(id), remote.updatedAt || 0);
+      return done('saved');
+    }
+  }
+  if (!dirty) return done('saved', !remote);
+  const push = await api('/rest/v1/user_state', { prefer: 'resolution=merge-duplicates', body: { user_id: id, data: local, updated_at: new Date(local.updatedAt).toISOString() } });
+  if (!push.ok) return done(push.offline ? 'offline' : 'error');
+  writeJSON(baseKey(id), local.updatedAt);
+  local = data.get().S;
+  if (local.updatedAt !== readJSON<number>(baseKey(id), 0)) again = true;
+  done('saved');
 }
 
-async function push() {
-  if (!supabase || !session) return;
-  const s = useStore.getState().S;
-  const { error } = await supabase.from('user_state').upsert({ user_id: session.user.id, data: s, updated_at: new Date().toISOString() });
-  useCloud.setState(error ? { status: 'error', msg: error.message } : { status: 'synced' });
+/** Pushes any waiting change right away. Used before signing out. */
+export async function flushSync() { clearTimeout(timer); await syncNow(); }
+
+/** Forgets the sync position for an account whose local copy was removed. */
+export const forgetSync = (id: string) => writeJSON(baseKey(id), null);
+
+export function initSync() {
+  onLocalChange(() => {
+    if (!auth.get().id) return;
+    sync.set(s => ({ ...s, state: navigator.onLine ? 'syncing' : 'offline' }));
+    clearTimeout(timer);
+    timer = setTimeout(() => void syncNow(), 1200);
+  });
+  const retry = () => { if (auth.get().id && document.visibilityState === 'visible') void syncNow(); };
+  window.addEventListener('online', retry);
+  window.addEventListener('offline', () => { if (auth.get().id) sync.set(s => ({ ...s, state: 'offline' })); });
+  document.addEventListener('visibilitychange', retry);
+  setInterval(() => { const st = sync.get().state; if (st === 'offline' || st === 'error') retry(); }, 30000);
 }
 
-export function initCloud() {
-  if (!supabase) return;
-  supabase.auth.getSession().then(({ data }) => { session = data.session; useCloud.setState({ email: session?.user.email ?? null, status: session ? 'syncing' : 'signed-out' }); if (session) pull(); });
-  supabase.auth.onAuthStateChange((_e, s) => { session = s; useCloud.setState({ email: s?.user.email ?? null, status: s ? 'syncing' : 'signed-out' }); if (s) pull(); });
-  onLocalChange(() => { if (!session) return; if (timer) clearTimeout(timer); useCloud.setState({ status: 'syncing' }); timer = setTimeout(push, 1500); });
+/** Call when the open account changes (sign in, sign out). */
+export function resetSync(signedIn: boolean) {
+  busy = false; again = false; clearTimeout(timer);
+  sync.set({ state: signedIn ? 'syncing' : 'local', ready: !signedIn, fresh: false });
+  if (signedIn) void syncNow();
 }
-
-export async function signInWithEmail(email: string) {
-  if (!supabase) return { error: 'Accounts are not switched on yet.' };
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-  return { error: error?.message };
-}
-export async function signOut() { await supabase?.auth.signOut(); }

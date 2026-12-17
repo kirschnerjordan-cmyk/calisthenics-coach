@@ -1,145 +1,209 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { useEffect, useState, type ReactNode } from 'react';
-import { create } from 'zustand';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { createStore } from '../engine/tiny';
+import { auth } from '../cloud/auth';
+import { sync, syncNow } from '../cloud/sync';
+import { dismiss, toasts } from './toast';
 
-// ---------- icons ----------
-const P: Record<string, ReactNode> = {
-  train: <path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" />,
-  skills: <><circle cx="12" cy="5" r="2.2" /><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="18" r="2.2" /><path d="M12 7.2v4M12 11.2l-5 4.8M12 11.2l5 4.8" /></>,
-  run: <><circle cx="14" cy="4.5" r="1.8" /><path d="M9 20l3-5 3 2 1.5 3M12 15l-1-4 4-2 2 3h3M11 11L8 13l-2 3" /></>,
+// ---------- routing (hash based, so it works from any folder) ----------
+const path = () => location.hash.replace(/^#/, '') || '/';
+const route = createStore(path());
+window.addEventListener('hashchange', () => { route.set(path()); window.scrollTo(0, 0); });
+export const useRoute = () => route.use();
+export const go = (p: string) => { location.hash = p; };
+
+// ---------- icons: one family, 24 px grid, 2 px stroke ----------
+const ICONS: Record<string, ReactNode> = {
+  home: <path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" />,
+  tree: <><circle cx="12" cy="5" r="2.2" /><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="18" r="2.2" /><path d="M12 7.2v4M12 11.2l-5 4.8M12 11.2l5 4.8" /></>,
+  cardio: <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />,
   progress: <path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6" />,
-  social: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 20c.8-3.5 3.2-5.5 6-5.5s5.2 2 6 5.5M15 14.6c2.6-.3 4.8 1.4 5.6 4.4" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
-  play: <path d="M7 4l13 8-13 8z" fill="currentColor" />,
-  check: <path d="M5 12l5 5 9-10" />, plus: <path d="M12 5v14M5 12h14" />, x: <path d="M6 6l12 12M18 6L6 18" />,
-  chev: <path d="M9 5l7 7-7 7" />, back: <path d="M15 5l-7 7 7 7" />, flame: <path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 0-5 1-8.5z" />,
-  pause: <path d="M8 5v14M16 5v14" />, share: <path d="M12 3v12M7 8l5-5 5 5M5 14v5h14v-5" />, clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  check: <path d="M5 12l5 5 9-10" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  chev: <path d="M9 5l7 7-7 7" />,
+  back: <path d="M15 5l-7 7 7 7" />,
+  pause: <path d="M8 5v14M16 5v14" />,
+  play: <path d="M7 4l13 8-13 8z" />,
+  skip: <path d="M5 5l9 7-9 7zM19 5v14" />,
+  lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  sound: <path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />,
+  mute: <path d="M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6" />,
+  trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />,
+  edit: <path d="M4 20h4l11-11-4-4L4 16zM13 7l4 4" />,
+  cloud: <path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z" />,
+  offline: <path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18zM4 4l16 16" />,
+  alert: <><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17v.5" /></>,
+  bot: <><rect x="4" y="8" width="16" height="11" rx="3" /><path d="M12 4v4M9 13v2M15 13v2" /></>,
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
 };
-export function Icon({ n, size = 20, cls = '' }: { n: string; size?: number; cls?: string }) {
-  return <svg className={cls} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n]}</svg>;
+export function Icon({ n, size = 24 }: { n: string; size?: 16 | 24 | 32 }) {
+  return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[n]}</svg>;
 }
 
-// ---------- pressable button ----------
-export function Btn({ children, kind = '', className = '', onClick, ...rest }: { children: ReactNode; kind?: string; className?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <motion.button whileTap={{ scale: 0.96 }} transition={{ type: 'spring', stiffness: 600, damping: 30 }}
-      className={`btn ${kind} ${className}`} {...(rest as any)}
-      onClick={(e: React.MouseEvent<HTMLButtonElement>) => { try { navigator.vibrate?.(8); } catch { /* */ } onClick?.(e); }}>{children}</motion.button>
-  );
+// ---------- buttons and inputs ----------
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'pri' | 'plain' | 'ghost' | 'danger'; block?: boolean; small?: boolean };
+export function Btn({ kind = 'plain', block, small, className = '', type = 'button', ...rest }: BtnProps) {
+  return <button type={type} className={`btn ${kind}${block ? ' block' : ''}${small ? ' sm' : ''} ${className}`} {...rest} />;
+}
+/** A square button that shows only an icon. The label is read by screen readers. */
+export function IconBtn({ n, label, ...rest }: { n: string; label: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" className="iconbtn" aria-label={label} title={label} {...rest}><Icon n={n} /></button>;
 }
 
-// ---------- glowing ring ----------
-export function Ring({ pct, size = 120, stroke = 10, color = 'var(--lime)', children, label }: { pct: number; size?: number; stroke?: number; color?: string; children?: ReactNode; label?: string }) {
-  const r = (size - stroke) / 2, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, pct || 0));
+export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
-    <div style={{ position: 'relative', width: size, height: size, flex: 'none' }} role="img" aria-label={label || `${Math.round(p * 100)}%`}>
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)', overflow: 'visible' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--line)" strokeWidth={stroke} fill="none" />
-        <motion.circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
-          strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - p) }} transition={{ duration: 1, ease: [0.2, 0.8, 0.2, 1] }}
-          style={{ filter: `drop-shadow(0 0 6px ${color})` }} />
-      </svg>
-      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>{children}</div>
+    <div className="seg" role="radiogroup" aria-label={label}>
+      {options.map(([v, text]) => <button key={v} type="button" role="radio" aria-checked={v === value} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{text}</button>)}
     </div>
   );
 }
 
-export function Stat({ v, unit, l, accent }: { v: ReactNode; unit?: string; l: string; accent?: boolean }) {
+export function Field({ label, error, hint, children }: { label: string; error?: string | null; hint?: string; children: (id: string, describedBy: string | undefined) => ReactNode }) {
+  const id = useId();
   return (
-    <div className="card" style={{ marginBottom: 0, padding: 14 }}>
-      <div className="num" style={{ fontSize: 26, fontWeight: 700, color: accent ? 'var(--lime)' : undefined }}>{v}{unit && <span className="xs muted"> {unit}</span>}</div>
-      <div className="xs muted" style={{ marginTop: 4 }}>{l}</div>
+    <div className="field">
+      <label htmlFor={id}>{label}{hint && <span className="hint"> · {hint}</span>}</label>
+      {children(id, error ? id + 'e' : undefined)}
+      {error && <p className="err" id={id + 'e'} role="alert">{error}</p>}
     </div>
   );
 }
 
-export function Header({ title, purpose, back, right }: { title: string; purpose?: string; back?: () => void; right?: ReactNode }) {
+export function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <header style={{ marginBottom: 4 }}>
-      <div className="row between">
-        <div className="row" style={{ gap: 6 }}>
-          {back && <button className="btn ghost sm" onClick={back} aria-label="Back" style={{ padding: 8, border: 0 }}><Icon n="back" /></button>}
-          <h1 className="display h1">{title}</h1>
-        </div>
-        {right}
+    <button type="button" role="switch" aria-checked={on} className="toggle" onClick={() => onChange(!on)}>
+      <span>{label}</span><i aria-hidden="true" />
+    </button>
+  );
+}
+
+const DAYS: [number, string, string][] = [[1, 'Mon', 'Monday'], [2, 'Tue', 'Tuesday'], [3, 'Wed', 'Wednesday'], [4, 'Thu', 'Thursday'], [5, 'Fri', 'Friday'], [6, 'Sat', 'Saturday'], [0, 'Sun', 'Sunday']];
+export function DayPicker({ label, value, onChange }: { label: string; value: number[]; onChange: (v: number[]) => void }) {
+  return (
+    <div className="field">
+      <span className="lbl" id={label}>{label}</span>
+      <div className="days" role="group" aria-labelledby={label}>
+        {DAYS.map(([d, short, long]) => {
+          const on = value.includes(d);
+          return <button key={d} type="button" aria-pressed={on} aria-label={long} className={on ? 'on' : ''} onClick={() => onChange(on ? value.filter(x => x !== d) : [...value, d])}>{short}</button>;
+        })}
       </div>
-      {purpose && <p className="purpose">{purpose}</p>}
+    </div>
+  );
+}
+
+// ---------- layout ----------
+const SYNC_TEXT = { local: 'Saved on this device', syncing: 'Syncing…', saved: 'Saved', offline: 'Offline — will sync', error: 'Sync problem' } as const;
+/** Small live status of where the data is. Tapping it retries when something went wrong. */
+export function SyncPill() {
+  const { state } = sync.use();
+  const signedIn = !!auth.use().id;
+  const st = signedIn ? (state === 'local' ? 'syncing' : state) : 'local';
+  const icon = st === 'offline' ? 'offline' : st === 'error' ? 'alert' : st === 'local' ? 'check' : 'cloud';
+  if (st === 'error') return <button type="button" className="pill bad" onClick={() => void syncNow()}><Icon n={icon} size={16} />{SYNC_TEXT[st]} · Retry</button>;
+  return <span className={`pill ${st === 'offline' ? 'warn' : ''}`} role="status"><Icon n={icon} size={16} />{signedIn ? SYNC_TEXT[st] : 'Guest · ' + SYNC_TEXT.local.toLowerCase()}</span>;
+}
+
+export function Header({ title, sub, back }: { title: string; sub?: string; back?: () => void }) {
+  return (
+    <header className="hdr">
+      <div className="hdr-top">
+        {back ? <IconBtn n="back" label="Back" onClick={back} /> : <span />}
+        <SyncPill />
+      </div>
+      <h1 className="display">{title}</h1>
+      {sub && <p className="sub">{sub}</p>}
     </header>
   );
 }
 
-export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label?: string }) {
-  return (
-    <div className="seg" role="group" aria-label={label}>
-      {options.map(([k, l]) => <button key={k} className={value === k ? 'on' : ''} aria-pressed={value === k} onClick={() => onChange(k)}>{l}</button>)}
-    </div>
-  );
+export function Empty({ text, action, onAction }: { text: string; action?: string; onAction?: () => void }) {
+  return <div className="empty"><p>{text}</p>{action && <Btn kind="pri" small onClick={onAction}>{action}</Btn>}</div>;
 }
 
-// ---------- bottom sheet ----------
-export function Sheet({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: ReactNode; title?: string }) {
-  useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [onClose]);
-  return (
-    <AnimatePresence>
-      {open && <>
-        <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-        <motion.div className="sheet" role="dialog" aria-modal="true" aria-label={title}
-          initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-          drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} onDragEnd={(_, i) => { if (i.offset.y > 120) onClose(); }}>
-          <div className="grab" />
-          {title && <h2 className="display" style={{ fontSize: 28, margin: '0 0 14px' }}>{title}</h2>}
-          {children}
-        </motion.div>
-      </>}
-    </AnimatePresence>
-  );
+export function Skeleton() {
+  return <div className="screen" aria-busy="true" aria-label="Loading"><div className="skel h" /><div className="skel c" /><div className="skel" /><div className="skel" /></div>;
 }
 
-// ---------- toast ----------
-const useToast = create<{ msg: string | null }>(() => ({ msg: null }));
-let tt: ReturnType<typeof setTimeout>;
-export function toast(msg: string) { useToast.setState({ msg }); clearTimeout(tt); tt = setTimeout(() => useToast.setState({ msg: null }), 2600); }
-export function Toasts() {
-  const msg = useToast(s => s.msg);
-  return <AnimatePresence>{msg && <motion.div className="toast" role="status" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>{msg}</motion.div>}</AnimatePresence>;
-}
-
-// ---------- charts ----------
-export function Bars({ data, unit }: { data: { l: string; v: number }[]; unit?: string }) {
-  const max = Math.max(1, ...data.map(d => d.v));
+/** Bottom sheet on phones, centered dialog on wide screens. Escape or the backdrop closes it. */
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('keydown', key); before?.focus?.(); };
+  }, [open, onClose]);
+  if (!open) return null;
   return (
-    <div role="img" aria-label={data.map(d => `${d.l}: ${d.v}${unit ? ' ' + unit : ''}`).join(', ')}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 120 }}>
-        {data.map((d, i) => (
-          <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end' }}>
-            <span className="num xs muted">{d.v ? d.v : ''}</span>
-            <motion.div initial={{ height: 0 }} animate={{ height: `${(d.v / max) * 100}%` }} transition={{ delay: i * 0.03, duration: 0.6 }}
-              style={{ width: '100%', minHeight: d.v ? 4 : 2, borderRadius: 8, background: d.v ? 'linear-gradient(180deg, var(--lime), rgba(198,255,61,.25))' : 'var(--line)', boxShadow: d.v ? '0 0 14px -2px rgba(198,255,61,.6)' : undefined }} />
-          </div>
-        ))}
+    <div className="scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
+        <div className="sheet-top"><h2 id={titleId}>{title}</h2><IconBtn n="x" label="Close" onClick={onClose} /></div>
+        {children}
       </div>
-      <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>{data.map((d, i) => <span key={i} className="xs dim" style={{ flex: 1, textAlign: 'center', overflow: 'hidden', whiteSpace: 'nowrap' }}>{d.l}</span>)}</div>
     </div>
   );
 }
 
-export function Line({ pts, unit, invert }: { pts: { l: string; v: number }[]; unit?: string; invert?: boolean }) {
-  const W = 320, H = 130, pad = 14;
-  if (!pts.length) return <div className="empty small">Nothing logged in this period.</div>;
-  const vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo || 1;
-  const x = (i: number) => pts.length === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (pts.length - 1);
-  const y = (v: number) => { const f = (v - lo) / span; return pad + (invert ? f : 1 - f) * (H - 2 * pad); };
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.v)}`).join(' ');
+export function Toasts() {
+  const list = toasts.use();
   return (
-    <svg viewBox={`0 0 ${W} ${H + 18}`} width="100%" role="img" aria-label={pts.map(p => `${p.l}: ${p.v}${unit || ''}`).join(', ')}>
-      <defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="rgba(61,231,255,.35)" /><stop offset="1" stopColor="rgba(61,231,255,0)" /></linearGradient></defs>
-      {pts.length > 1 && <path d={`${d} L${x(pts.length - 1)},${H} L${x(0)},${H} Z`} fill="url(#lg)" />}
-      <motion.path d={d} fill="none" stroke="var(--cyan)" strokeWidth={2.5} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }} style={{ filter: 'drop-shadow(0 0 5px var(--cyan))' }} />
-      {pts.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.v)} r={3.5} fill="var(--bg)" stroke="var(--cyan)" strokeWidth={2} />)}
-      <text x={x(0)} y={H + 14} fontSize="10" fill="var(--dim)" textAnchor="start">{pts[0].l}</text>
-      {pts.length > 1 && <text x={x(pts.length - 1)} y={H + 14} fontSize="10" fill="var(--dim)" textAnchor="end">{pts[pts.length - 1].l}</text>}
-    </svg>
+    <div className="toasts" role="status" aria-live="polite">
+      {list.map(t => (
+        <div key={t.id} className={`toast${t.error ? ' bad' : ''}`}>
+          <span>{t.msg}</span>
+          {t.undo && <button type="button" onClick={() => { t.undo!(); dismiss(t.id); }}>Undo</button>}
+        </div>
+      ))}
+    </div>
   );
 }
 
-export function useNow(ms = 1000) { const [n, setN] = useState(Date.now()); useEffect(() => { const t = setInterval(() => setN(Date.now()), ms); return () => clearInterval(t); }, [ms]); return n; }
+export function Bar({ value, max, label }: { value: number; max: number; label: string }) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+  return <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)} aria-label={label}><i style={{ width: `${pct}%` }} /></div>;
+}
+
+// ---------- the one chart component ----------
+export interface Point { label: string; y: number; tip: string }
+/** Line chart with a tooltip on hover, tap or keyboard focus, and a text summary underneath. */
+export function Chart({ points, summary, lowerIsBetter }: { points: Point[]; summary: string; lowerIsBetter?: boolean }) {
+  const [hit, setHit] = useState<number | null>(null);
+  const W = 320, H = 136, L = 8, R = 8, T = 16, B = 24;
+  const ys = points.map(p => p.y), lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1;
+  const x = (i: number) => (points.length === 1 ? W / 2 : L + (i / (points.length - 1)) * (W - L - R));
+  const y = (v: number) => { const f = (v - lo) / span; return T + (lowerIsBetter ? f : 1 - f) * (H - T - B); };
+  const h = hit != null && points[hit] ? hit : null;
+  return (
+    <figure className="chart">
+      <div className="chart-box">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} onMouseLeave={() => setHit(null)}>
+          <path className="grid" d={`M${L} ${T}H${W - R}M${L} ${H - B}H${W - R}`} />
+          {points.length > 1 && <path className="line" d={points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.y).toFixed(1)}`).join('')} />}
+          {points.map((p, i) => (
+            <g key={i} tabIndex={0} role="button" aria-label={p.tip} onMouseEnter={() => setHit(i)} onFocus={() => setHit(i)} onBlur={() => setHit(null)} onClick={() => setHit(i)}>
+              <circle className="hit" cx={x(i)} cy={y(p.y)} r="23" />
+              <circle className={`dot${h === i ? ' on' : ''}`} cx={x(i)} cy={y(p.y)} r={h === i ? 5 : 3.5} />
+            </g>
+          ))}
+          <text x={L} y={H - 6}>{points[0].label}</text>
+          {points.length > 1 && <text x={W - R} y={H - 6} textAnchor="end">{points[points.length - 1].label}</text>}
+        </svg>
+        {h != null && <div className="tip" style={{ left: `${(x(h) / W) * 100}%`, top: `${(y(points[h].y) / H) * 100}%` }}>{points[h].tip}</div>}
+      </div>
+      <figcaption>{summary}</figcaption>
+    </figure>
+  );
+}
+
+/** Re-renders every `ms` while `on` is true and returns the current time. */
+export function useNow(on: boolean, ms = 250) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (!on) return; const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [on, ms]);
+  return on ? now : Date.now();
+}
