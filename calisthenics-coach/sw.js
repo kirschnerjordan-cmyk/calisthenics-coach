@@ -1,7 +1,7 @@
 // Offline support. Pages are fetched fresh when the network is there and served from the cache when it is not.
 // Hashed assets never change, so they are served from the cache first.
-const CACHE = 'calisthenics-coach-v2';
-const SHELL = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png'];
+const CACHE = 'goalrep-v3';
+const SHELL = ['./', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();

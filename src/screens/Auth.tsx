@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { auth, sendReset, setPassword, signIn, signOut, signUp } from '../cloud/auth';
 import { setGuest } from '../engine/store';
 import { Btn, Field, Icon } from '../ui/kit';
+import { Logo } from '../ui/Logo';
 
 const validEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
 
@@ -9,7 +10,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="auth">
       <div className="auth-brand">
-        <div className="logo" aria-hidden="true"><Icon n="home" size={32} /></div>
+        <Logo size={96} />
         <h1 className="display">Master your <span className="rainbow">movements</span></h1>
         <p className="sub">Short calisthenics sessions, a skill tree and cardio in one tracker.</p>
       </div>

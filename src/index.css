@@ -1,6 +1,6 @@
-/* Calisthenics Coach visual system.
+/* Goalrep visual system.
    One font family, four type sizes, an 8px spacing grid, one card style.
-   Colour carries meaning: lime = calisthenics, orange = cardio, one accent per skill-path kind,
+   Colour carries meaning: green (the --lime variable) = calisthenics, orange = cardio, one accent per skill-path kind,
    green/amber/red/blue = status. The rainbow is kept for identity moments (sign-in, setup, personal bests). */
 @font-face { font-family: "Archivo Variable"; font-style: normal; font-display: swap; font-weight: 100 900; font-stretch: 62% 125%;
   src: url(@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2) format("woff2-variations");
@@ -13,8 +13,8 @@
   --display: 40px; --heading: 20px; --body: 16px; --small: 13px;
   --r: 16px; --pad: 16px;
   --ink: #0b0d10;
-  --lime: #c6ff3d; --cyan: #3de7ff; --magenta: #ff5fd2; --orange: #ff8a3d; --violet: #a78bff; --yellow: #ffe03d;
-  --rainbow: linear-gradient(100deg, var(--lime), var(--cyan), var(--violet), var(--magenta), var(--orange), var(--yellow), var(--lime));
+  --lime: #3ddc97; --cyan: #4cc9f0; --magenta: #ff5e7e; --orange: #ffb020; --violet: #a78bfa; --yellow: #ffe03d;
+  --rainbow: linear-gradient(100deg, var(--magenta), var(--orange), var(--lime), var(--cyan), var(--violet), var(--magenta));
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
 
   --bg: #0b0d10; --surface: #151a20; --surface2: #202730; --line: #323c48;
@@ -39,10 +39,10 @@
 .path-balance { --acc: var(--violet); }
 .path-core { --acc: var(--yellow); }
 :is(.acc-cardio, .hero.cardio, .acc-progress, .path-pull, .path-push, .path-balance, .path-core) { --acc-text: var(--acc); }
-:root[data-theme=light] { --acc-text: #3f6212; }
-:root[data-theme=light] :is(.acc-cardio, .hero.cardio) { --acc-text: #a8480a; }
+:root[data-theme=light] { --acc-text: #0a7a4d; }
+:root[data-theme=light] :is(.acc-cardio, .hero.cardio) { --acc-text: #9a5b00; }
 :root[data-theme=light] :is(.acc-progress, .path-pull) { --acc-text: #0b6b7d; }
-:root[data-theme=light] .path-push { --acc-text: #a3148a; }
+:root[data-theme=light] .path-push { --acc-text: #b3173f; }
 :root[data-theme=light] .path-balance { --acc-text: #5b32c9; }
 :root[data-theme=light] .path-core { --acc-text: #7a5600; }
 
@@ -267,7 +267,7 @@ details ol, details ul { list-style: revert; padding-left: 24px; display: flex; 
 /* ---------- sign-in and setup (identity moments) ---------- */
 .auth { min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: calc(32px + var(--safe-t)) 16px calc(32px + var(--safe-b)); display: flex; flex-direction: column; justify-content: center; gap: 32px; }
 .auth-brand { display: flex; flex-direction: column; gap: 16px; }
-.auth .logo { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; background: var(--rainbow) 0 0 / 300% 100%; color: var(--ink); animation: sheen 10s linear infinite; }
+.auth .logo { width: 96px; height: 96px; display: block; }
 .auth-brand .display { font-size: calc(var(--display) * 1.4); }
 .auth-card { display: flex; flex-direction: column; gap: 24px; padding: 24px 16px; border-radius: 24px; border: 2px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rainbow) border-box; box-shadow: var(--shadow); }
 .auth-card h2 { margin-bottom: 16px; }

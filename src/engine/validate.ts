@@ -24,7 +24,7 @@ export function parseImport(text: string): { state: Partial<State> } | { error: 
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return { error: 'That file is not valid JSON. Choose a file exported from this app.' }; }
   const data = isObj(raw) && isObj(raw.data) ? raw.data : raw;
-  if (!isObj(data) || !Array.isArray(data.logs) || !isObj(data.profile)) return { error: 'That file does not look like a Calisthenics Coach export.' };
+  if (!isObj(data) || !Array.isArray(data.logs) || !isObj(data.profile)) return { error: 'That file does not look like a Goalrep export.' };
   for (const l of data.logs) {
     if (!isObj(l) || typeof l.id !== 'string' || !isDate(l.date) || !Array.isArray(l.entries)) return { error: 'A workout in that file has a missing date or sets, so nothing was imported.' };
     for (const e of l.entries) if (!isObj(e) || typeof e.exId !== 'string' || !Array.isArray(e.sets)) return { error: 'A workout in that file has a damaged exercise, so nothing was imported.' };
