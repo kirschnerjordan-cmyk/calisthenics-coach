@@ -107,5 +107,7 @@ export interface State {
   /** Body-weight entries, one per date. */
   bw: { date: string; kg: number }[];
   machines: { id: string; ratio?: number }[];
+  /** Dates with a finished daily stretch. */
+  stretch: string[];
   [k: string]: unknown;
 }

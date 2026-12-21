@@ -7,7 +7,7 @@ import { hms } from '../engine/units';
 import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
 import type { State } from '../engine/types';
 
-function beep() {
+export function beep() {
   try {
     const ctx = new AudioContext(), osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.frequency.value = 880; gain.gain.setValueAtTime(0.2, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);

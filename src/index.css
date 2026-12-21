@@ -295,3 +295,13 @@ details ol, details ul { list-style: revert; padding-left: 24px; display: flex; 
 @media (max-width: 359px) { .grid2 { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .node-act { padding: 8px 16px 4px 72px; }
+.stretchcta { display: flex; flex-direction: row; align-items: center; gap: 16px; width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.stretchcta .dot { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--violet) 18%, transparent); color: var(--violet); font-style: normal; }
+.stretchcta.done .dot { background: var(--acc); color: var(--ink); }
+.stretchcta .grow { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stretchlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.stretchlist li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.stretchlist li:last-child { border-bottom: 0; }
+.stretchcard h2 { margin: 0; }
+.stretchcard p:not(.timer) { margin: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

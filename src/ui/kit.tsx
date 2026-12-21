@@ -19,6 +19,7 @@ const ICONS: Record<string, ReactNode> = {
   progress: <path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6" />,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
   check: <path d="M5 12l5 5 9-10" />,
+  stretch: <><circle cx="12" cy="4.5" r="2" /><path d="M4 8.5l8 2 8-2M12 10.5v4l-4 6M12 14.5l4 6" /></>,
   x: <path d="M6 6l12 12M18 6L6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,

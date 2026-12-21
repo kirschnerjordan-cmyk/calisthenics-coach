@@ -60,6 +60,8 @@ class FakeSupabase:
         if path.startswith('/rest/v1/rpc/delete_account'): self.rows.pop(sub, None); return route.fulfill(status=204, body='')
         return ok({'message': 'unknown'}, 404)
 
+import datetime
+FIXED = datetime.datetime(2026, 12, 23, 17, 0, tzinfo=datetime.timezone.utc)
 RESULTS = []
 def record(name, ok, detail=''):
     RESULTS.append((name, ok, detail)); print(('PASS ' if ok else 'FAIL ') + name + (f'  -- {detail}' if detail else ''), flush=True)
@@ -72,6 +74,8 @@ class T:
         self.fake = FakeSupabase()
         self.ctx.route(API + '/**', self.fake.handle)
         self.p = self.ctx.new_page(); self.errors = []
+        # Fixed clock on a Wednesday, a training day in the guest sample plan, so results don't depend on today's date.
+        self.p.clock.set_system_time(FIXED)
         self.p.on('pageerror', lambda e: self.errors.append(str(e)))
         self.p.on('console', lambda m: self.errors.append('console: ' + m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
         self.p.on('dialog', lambda d: (self.errors.append('native dialog: ' + d.message), d.accept()))
@@ -206,6 +210,31 @@ def _(t):
     t.click('Train anyway'); start = t.sheet().get_by_role('button', name=re.compile('^Start ')).first; start.click()
     t.click('Exit'); t.see('Today') if not t.p.get_by_text('Leave this workout?').count() else t.click('Exit without saving')
 
+@test('stretch: every control, finish, streak, exit early', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.see('Daily stretch'); t.p.locator('.stretchcta').click(); t.see('Start stretching')
+    t.p.get_by_role('radio', name=re.compile('^Quick')).click(); expect(t.p.locator('.stretchlist li')).to_have_count(5)
+    t.p.get_by_role('radio', name=re.compile('^Full')).click(); expect(t.p.locator('.stretchlist li')).to_have_count(10)
+    t.click('Close'); t.see('Daily stretch'); t.p.locator('.stretchcta').click()
+    t.p.get_by_role('radio', name=re.compile('^Quick')).click(); t.click('Start stretching'); t.see('1 of 6'); t.see('Wrist stretch')
+    expect(t.b('Back', True)).to_be_disabled()
+    t.click('Pause', True); v = t.p.get_by_role('timer').inner_text(); t.p.wait_for_timeout(1500); assert t.p.get_by_role('timer').inner_text() == v, 'timer kept running while paused'
+    t.click('Resume', True); t.p.wait_for_timeout(1300); assert t.p.get_by_role('timer').inner_text() != v, 'timer did not resume'
+    t.click('Next', True); t.see('Cat-cow'); t.click('Back', True); t.see('Wrist stretch')
+    t.click('Next', True); t.click('Next', True); t.see('Left side'); t.click('Next', True); t.see('Right side')
+    t.p.locator('.runner-top .iconbtn').click(); t.p.locator('.runner-top .iconbtn').click()
+    for _ in range(2): t.click('Next', True)
+    t.click('Finish'); t.see('Nice and loose'); t.click('Back to Home'); t.see('Stretched today')
+    t.p.locator('.stretchcta').click(); t.click('Start stretching'); t.click('Exit'); t.see('Stretched today')
+    assert not t.overflow()
+
+@test('stretch: timer moves on by itself; early exit after half counts')
+def _(t):
+    t.guest(); t.p.clock.install(time=FIXED); t.p.reload(); t.p.locator('.stretchcta').click()
+    t.p.get_by_role('radio', name=re.compile('^Quick')).click(); t.click('Start stretching'); t.see('Wrist stretch')
+    t.p.clock.run_for(41000); t.see('Cat-cow'); t.p.clock.run_for(41000); t.see('Left side'); t.p.clock.run_for(31000); t.see('Right side')
+    t.click('Next', True); t.see('5 of 6'); t.click('Exit'); t.see('Stretch saved for today.'); t.see('Stretched today')
+
 # ---------- Skills ----------
 @test('skills: custom skill, tree nodes, path actions', nets=('fast', 'slow'))
 def _(t):
@@ -221,7 +250,7 @@ def _(t):
     t.click('Pause this path'); t.click('Resume this path')
     t.click('Edit this skill'); t.fill('Skill name', 'Ring sit holds'); t.click('Save changes'); t.see('Ring sit holds')
     t.click('Make this my primary goal'); t.click('Remove from my paths'); t.see('removed from your paths'); t.click('Undo')
-    t.p.get_by_role('link', name='Skills').click(); t.p.locator('.pathcard').first.click()
+    t.p.get_by_role('link', name='Skills').click(); expect(t.p.locator('.pathcard').first).to_contain_text('Ring sit holds'); t.p.locator('.pathcard').first.click()
     t.click('Delete this skill'); t.see('deleted')
     for i in range(t.p.locator('ul.list button').count()):
         t.p.locator('ul.list button').nth(i).click(); expect(t.p.locator('ol.tree')).to_be_visible()
@@ -248,7 +277,7 @@ def _(t):
     expect(t.p.locator('.sheet .err, .sheet [role=alert]').first).to_be_visible()
     t.fill('Distance (km)', '0.8'); t.fill('Duration (min:sec)', '12:30'); t.click('Save session'); expect(t.sheet()).to_have_count(0)
     t.click('Log a past session'); t.fill('Date', '2099-01-01'); t.fill('Distance (km)', 'x'); t.fill('Duration (min:sec)', 'abc'); t.click('Save session')
-    t.see('can’t be in the future'); t.fill('Date', time.strftime('%Y-%m-%d')); t.fill('Distance (km)', '5'); t.fill('Duration (min:sec)', '25:00'); t.fill('Notes', 'easy'); t.click('Save session')
+    t.see('can’t be in the future'); t.fill('Date', '2026-12-23'); t.fill('Distance (km)', '5'); t.fill('Duration (min:sec)', '25:00'); t.fill('Notes', 'easy'); t.click('Save session')
     t.see('History'); t.p.locator('ul.list button').first.click(); t.fill('Distance (km)', '5.5'); t.click('Save changes')
     t.p.locator('ul.list button').first.click(); t.sheet().get_by_role('button', name='Delete').click(); t.see('Cardio session deleted.'); t.click('Undo')
     t.p.get_by_text('Time', exact=True).first.click(); t.p.get_by_text('Distance', exact=True).first.click()
@@ -266,7 +295,7 @@ def _(t):
     t.click('Add weigh-in'); t.click('Save weigh-in'); expect(t.p.locator('.sheet .err').first).to_be_visible()
     t.fill('Body weight (kg)', '-5'); t.click('Save weigh-in'); expect(t.p.locator('.sheet .err').first).to_be_visible()
     t.fill('Date', '2099-01-01'); t.fill('Body weight (kg)', '80'); t.click('Save weigh-in'); t.see('Choose today or an earlier date.')
-    t.fill('Date', time.strftime('%Y-%m-%d')); t.click('Save weigh-in'); t.see('80 kg')
+    t.fill('Date', '2026-12-23'); t.click('Save weigh-in'); t.see('80 kg')
     t.p.get_by_role('button', name=re.compile('Delete the weigh-in')).first.click(); t.see('Weigh-in deleted.'); t.click('Undo'); t.see('80 kg')
     t.click('Go to today'); t.see('Start workout')
 
@@ -385,7 +414,7 @@ with sync_playwright() as pw:
             t = T(pw, browser, name, net, sw)
             try: fn(t); t.done()
             except Exception as e:
-                ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith('qa.py') and f.name == '_'][-1]
+                ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.name == '_'][-1:] or [0]; ln = ln[0]
                 msg = f'line {ln}: ' + str(e).split('\n')[0][:200]
                 try: t.p.screenshot(path=f'/tmp/goalrep-fail-{re.sub("[^a-z]+","-",name.lower())[:40]}-{net}.png')
                 except Exception: pass

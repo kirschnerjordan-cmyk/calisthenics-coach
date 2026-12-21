@@ -155,3 +155,23 @@ describe('body weight, validation and import', () => {
     expect(parseImport(JSON.stringify({ ...s, bw: [{ date: T, kg: 900 }] }))).toHaveProperty('error');
   });
 });
+
+import { steps, stretchStreak, minutesOf } from './stretch';
+import { addDays as add, todayStr as today } from './dates';
+import { normalize as norm } from './store';
+describe('daily stretch', () => {
+  it('splits two-sided stretches into left and right steps', () => {
+    const s = steps('quick');
+    expect(s.filter(x => x.s.id === 'hipflex').map(x => x.side)).toEqual(['Left side', 'Right side']);
+    expect(minutesOf('quick')).toBeLessThan(minutesOf('full'));
+  });
+  it('counts a streak back from today or yesterday', () => {
+    const S = norm({ logs: [], profile: {}, stretch: [add(today(), -1), add(today(), -2), add(today(), -4)] }, false);
+    expect(stretchStreak(S)).toBe(2);
+    S.stretch.push(today());
+    expect(stretchStreak(S)).toBe(3);
+  });
+  it('drops bad stretch dates from saved data', () => {
+    expect(norm({ logs: [], profile: {}, stretch: ['2026-01-01', 5, 'nope'] }, false).stretch).toEqual(['2026-01-01']);
+  });
+});
