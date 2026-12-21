@@ -62,11 +62,22 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
 
 export function Field({ label, error, hint, children }: { label: string; error?: string | null; hint?: string; children: (id: string, describedBy: string | undefined) => ReactNode }) {
   const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [edited, setEdited] = useState(false);
+  // An error hides once its field is edited, and the next submit checks it again.
+  useEffect(() => {
+    const form = box.current?.closest('form');
+    if (!form) return;
+    const reset = () => setEdited(false);
+    form.addEventListener('submit', reset);
+    return () => form.removeEventListener('submit', reset);
+  }, []);
+  const shown = edited ? null : error;
   return (
-    <div className="field">
+    <div className="field" ref={box} onInput={() => { if (error) setEdited(true); }}>
       <label htmlFor={id}>{label}{hint && <span className="hint"> · {hint}</span>}</label>
-      {children(id, error ? id + 'e' : undefined)}
-      {error && <p className="err" id={id + 'e'} role="alert">{error}</p>}
+      {children(id, shown ? id + 'e' : undefined)}
+      {shown && <p className="err" id={id + 'e'} role="alert">{shown}</p>}
     </div>
   );
 }

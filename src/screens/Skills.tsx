@@ -61,7 +61,7 @@ function CustomSkillSheet({ id, onClose }: { id: string | null; onClose: () => v
 }
 
 /** The single node component used by every skill path. */
-function NodeRow({ node, onOpen }: { node: Node; onOpen: () => void }) {
+function NodeRow({ node, onOpen, action }: { node: Node; onOpen: () => void; action?: React.ReactNode }) {
   const sub = node.status === 'done' ? `Done ${fmtShort(node.date!)}${node.note ? ` · ${node.note}` : ''}`
     : node.target;
   return (
@@ -74,6 +74,7 @@ function NodeRow({ node, onOpen }: { node: Node; onOpen: () => void }) {
         </span>
         <span className={`tagx ${node.status}`}>{STATUS[node.status]}</span>
       </button>
+      {action && <div className="node-act">{action}</div>}
     </li>
   );
 }
@@ -118,22 +119,17 @@ export function SkillTree({ id }: { id: string }) {
   return (
     <main className={`screen ${pathClass(id)}`}>
       <Header title={def.n} back={() => go('/skills')} sub="Tap any node to mark it done, skip to it or reset it." />
-      <section className="hero">
-        <span className="tag">{cur ? (tree.paused ? 'Paused' : 'Next up') : 'Path complete'}</span>
-        <h2 className="display">{cur ? cur.n : 'Every node is done'}</h2>
-        {cur && <p>{cur.target}</p>}
-        {cur && (tree.paused
-          ? <Btn kind="pri" block onClick={() => update(s => setPaused(s, id, false))}>Resume this path</Btn>
-          : cur.exId
-            ? <Btn kind="pri" block onClick={() => { startNode(id, cur.exId!); go('/workout'); }}>Log it</Btn>
-            : <Btn kind="pri" block onClick={() => setOpen(cur.i)}>Mark done</Btn>)}
-      </section>
-      <ol className="tree">{tree.nodes.map(n => <NodeRow key={n.i} node={n} onOpen={() => setOpen(n.i)} />)}</ol>
+      {!cur && <section className="hero done"><span className="tag">Path complete</span><h2 className="display">Every node is done</h2></section>}
+      <ol className="tree">{tree.nodes.map(n => <NodeRow key={n.i} node={n} onOpen={() => setOpen(n.i)} action={cur && n.i === cur.i ? (tree.paused
+        ? <Btn kind="pri" block onClick={() => update(s => setPaused(s, id, false))}>Resume this path</Btn>
+        : cur.exId
+          ? <Btn kind="pri" block onClick={() => { startNode(id, cur.exId!); go('/workout'); }}>Log it now</Btn>
+          : <Btn kind="pri" block onClick={() => setOpen(cur.i)}>Mark done</Btn>) : undefined} />)}</ol>
       <div className="actions col">
         {on && cur && !tree.paused && <Btn block onClick={() => update(s => setPaused(s, id, true))}>Pause this path</Btn>}
         {on && mine[0] !== id && <Btn block onClick={() => update(s => { s.skillOrder = [id, ...pathSkills(s).filter(k => k !== id)]; })}>Make this my primary goal</Btn>}
         {isCustom(S, id) && <Btn block onClick={() => setEditing(true)}>Edit this skill</Btn>}
-        {isCustom(S, id) && <Btn kind="danger" block onClick={() => { if (!confirm(`Delete “${def.n}” and its progress?`)) return; const prev = update(s => { s.customSkills = s.customSkills.filter(c => c.id !== id); s.skillOrder = (s.skillOrder || []).filter(k => k !== id); delete s.skills[id]; }); toast(`${def.n} deleted.`, { undo: () => restore(prev) }); go('/skills'); }}>Delete this skill</Btn>}
+        {isCustom(S, id) && <Btn kind="danger" block onClick={() => { const prev = update(s => { s.customSkills = s.customSkills.filter(c => c.id !== id); s.skillOrder = (s.skillOrder || []).filter(k => k !== id); delete s.skills[id]; }); toast(`${def.n} deleted.`, { undo: () => restore(prev) }); go('/skills'); }}>Delete this skill</Btn>}
         {on
           ? <Btn kind="ghost" block onClick={() => { undoable(`${def.n} removed from your paths.`, s => { s.skillOrder = pathSkills(s).filter(k => k !== id); }); go('/skills'); }}>Remove from my paths</Btn>
           : <Btn block onClick={() => update(s => { s.skillOrder = [...pathSkills(s), id]; })}>Add to my paths</Btn>}

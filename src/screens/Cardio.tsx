@@ -109,14 +109,16 @@ export default function CardioScreen() {
         <Btn block onClick={log}><Icon n="plus" />Log a past session</Btn>
       </div>
       <Goals onEdit={() => setGoals(true)} />
-      {any ? <section className="card">
+      {S.running.runs.length > 1 ? <section className="card">
         <div className="row between wrap"><h2>Trend</h2><Seg label="Chart metric" value={metric} onChange={setMetric} options={[['km', 'Distance'], ['time', 'Time']]} /></div>
         <Seg label="Activity shown" value={type} onChange={setType} options={[['all', 'All'], ...CARDIO.map(c => [c.id, c.n] as [CardioType, string])]} />
-        {timed.length
+        {timed.length === 1
+          ? <p className="muted small">One {noun.replace(/s$/, '')} so far. Log another to see your trend.</p>
+          : timed.length
           ? <Chart points={timed.map(r => ({ label: fmtShort(r.date), y: metric === 'km' ? r.km : r.sec!, tip: `${fmtShort(r.date)} · ${cardioName(r)} · ${val(r)}` }))}
               summary={timed.length === 1 ? `One session so far: ${val(timed[0])} on ${fmtShort(timed[0].date)}.` : `${timed.length} ${noun} from ${fmtShort(timed[0].date)} to ${fmtShort(timed[timed.length - 1].date)}. ${metric === 'km' ? 'Distance' : 'Time'} went from ${val(timed[0])} to ${val(timed[timed.length - 1])}.`} />
           : <Empty text={`No ${noun} logged yet.`} action="Show all activities" onAction={() => setType('all')} />}
-      </section> : <section className="card"><Empty text="No cardio logged yet. Your trend and history appear after the first session." action="Log a past session" onAction={log} /></section>}
+      </section> : !any && <section className="card"><Empty text="No cardio logged yet. Your history starts with the first one, and the trend with the second." action="Log a past session" onAction={log} /></section>}
       {list.length > 0 && <>
         <h2>History</h2>
         <ul className="list">

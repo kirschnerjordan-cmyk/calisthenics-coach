@@ -1,0 +1,396 @@
+"""Goalrep end-to-end QA. Clicks every screen, button and input as a guest and as a signed-in user,
+against a fake Supabase server, on a normal, a slow and an offline connection.
+Usage: python3 qa.py [filter]"""
+import base64, json, re, sys, time, traceback, threading, http.server, functools, os
+from playwright.sync_api import sync_playwright, expect, TimeoutError as PWTimeout
+
+ROOT = os.environ.get('SITE', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PORT = 8799
+BASE = f'http://localhost:{PORT}/calisthenics-coach/'
+API = 'https://bucbkcqgsazuvujamvga.supabase.co'
+ONLY = sys.argv[1] if len(sys.argv) > 1 else ''
+expect.set_options(timeout=6000)
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('localhost', PORT), functools.partial(Quiet, directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+def jwt(sub):
+    b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
+    return f"{b({'alg':'none'})}.{b({'sub': sub, 'exp': int(time.time())+3600})}.sig"
+
+class FakeSupabase:
+    """Answers the app's Supabase calls. delay: seconds; down: network failure; error500: server error."""
+    def __init__(self):
+        self.users = {'jordan@test.dev': ('password123', 'u-jordan'), 'admin@test.dev': ('password123', 'u-admin')}
+        self.rows = {}; self.calls = []; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
+    def handle(self, route):
+        req = route.request; path = req.url[len(API):]; m = req.method
+        self.calls.append((m, path.split('?')[0]))
+        if self.hang: return  # never answers, like a dead connection
+        if self.delay: time.sleep(self.delay)
+        if self.down: return route.abort('internetdisconnected')
+        if self.error500: return route.fulfill(status=500, body='{"message":"boom"}')
+        body = json.loads(req.post_data) if req.post_data else {}
+        sub = None
+        auth = req.headers.get('authorization', '')
+        if auth.startswith('Bearer '):
+            try: sub = json.loads(base64.urlsafe_b64decode(auth[7:].split('.')[1] + '==')).get('sub')
+            except Exception: pass
+        ok = lambda o, s=200: route.fulfill(status=s, content_type='application/json', body=json.dumps(o))
+        if path.startswith('/auth/v1/token?grant_type=password'):
+            u = self.users.get(body.get('email'))
+            if not u or u[0] != body.get('password'): return ok({'error_code': 'invalid_credentials'}, 400)
+            return ok({'access_token': jwt(u[1]), 'refresh_token': 'r', 'expires_in': 3600, 'user': {'email': body['email']}})
+        if path.startswith('/auth/v1/token?grant_type=refresh_token'):
+            return ok({'access_token': jwt('u-jordan'), 'refresh_token': 'r', 'expires_in': 3600})
+        if path.startswith('/auth/v1/signup'):
+            if body.get('email') in self.users: return ok({'error_code': 'user_already_exists'}, 422)
+            if not body.get('email', '').endswith('@approved.dev'): return ok({'error_code': 'unexpected_failure', 'msg': 'Database error saving new user'}, 500)
+            self.users[body['email']] = (body['password'], 'u-new')
+            return ok({'access_token': jwt('u-new'), 'refresh_token': 'r', 'expires_in': 3600, 'user': {'email': body['email']}})
+        if path.startswith('/auth/v1/recover'): return ok({})
+        if path.startswith('/auth/v1/logout'): return route.fulfill(status=204, body='')
+        if path.startswith('/auth/v1/user'): return ok({'email': 'jordan@test.dev'})
+        if path.startswith('/rest/v1/user_state'):
+            if m == 'GET': return ok([{'data': self.rows[sub]}] if sub in self.rows else [])
+            self.rows[body['user_id']] = body['data']; return route.fulfill(status=201, body='')
+        if path.startswith('/rest/v1/rpc/admin_overview'): return ok({'users': 2} if sub == 'u-admin' else None)
+        if path.startswith('/rest/v1/rpc/delete_account'): self.rows.pop(sub, None); return route.fulfill(status=204, body='')
+        return ok({'message': 'unknown'}, 404)
+
+RESULTS = []
+def record(name, ok, detail=''):
+    RESULTS.append((name, ok, detail)); print(('PASS ' if ok else 'FAIL ') + name + (f'  -- {detail}' if detail else ''), flush=True)
+
+class T:
+    """One fresh browser context per test."""
+    def __init__(self, pw, browser, name, net='fast', sw=False):
+        self.name, self.net = name, net
+        self.ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, service_workers='allow' if sw else 'block', accept_downloads=True)
+        self.fake = FakeSupabase()
+        self.ctx.route(API + '/**', self.fake.handle)
+        self.p = self.ctx.new_page(); self.errors = []
+        self.p.on('pageerror', lambda e: self.errors.append(str(e)))
+        self.p.on('console', lambda m: self.errors.append('console: ' + m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        self.p.on('dialog', lambda d: (self.errors.append('native dialog: ' + d.message), d.accept()))
+        if net == 'slow': self.throttle(True)
+    def throttle(self, on):
+        cdp = self.ctx.new_cdp_session(self.p)
+        cdp.send('Network.enable')
+        cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': 1500 if on else 0, 'downloadThroughput': 50_000 if on else -1, 'uploadThroughput': 20_000 if on else -1})
+        self.fake.delay = 2 if on else 0
+    def open(self, hash_=''):
+        self.p.goto(BASE + ('#' + hash_ if hash_ else ''), timeout=90000)
+        self.p.wait_for_selector('#root > *', timeout=60000)
+    # helpers
+    def b(self, name, exact=False): return self.p.get_by_role('button', name=name, exact=exact)
+    def click(self, name, exact=False): self.b(name, exact).first.click()
+    def see(self, text): expect(self.p.get_by_text(text).first).to_be_visible()
+    def gone(self, text): expect(self.p.get_by_text(text)).to_have_count(0)
+    def fill(self, label, v): self.p.get_by_label(re.compile('^' + re.escape(label))).first.fill(v)
+    def sheet(self): return self.p.get_by_role('dialog')
+    def close_sheet(self): self.sheet().get_by_role('button', name='Close').click(); expect(self.sheet()).to_have_count(0)
+    def guest(self):
+        self.open(); self.click('Try as a guest'); self.see('Start workout')
+    def seed(self):
+        self.fake.rows['u-jordan'] = {'updatedAt': 1, 'setupDone': True, 'profile': {'name': 'Jordan', 'weightKg': 75, 'heightCm': 180}, 'calDays': [1, 3, 5], 'cardioDays': [2, 6], 'skillOrder': ['pullup'], 'logs': [], 'bw': [], 'running': {'runs': []}, 'skills': {}, 'sessions': {}, 'rx': {}, 'settings': {}}
+    def signin(self, email='jordan@test.dev', setup_done=True):
+        if setup_done:
+            self.fake.rows['u-jordan'] = {'updatedAt': 1, 'setupDone': True, 'profile': {'name': 'Jordan', 'weightKg': 75, 'heightCm': 180}, 'calDays': [1, 3, 5], 'cardioDays': [2, 6], 'skillOrder': ['pullup'], 'logs': [], 'bw': [], 'running': {'runs': []}, 'skills': {}, 'sessions': {}, 'rx': {}, 'settings': {}}
+            self.fake.rows['u-admin'] = dict(self.fake.rows['u-jordan'])
+        self.open(); self.fill('Email', email); self.p.locator('input[type=password]').fill('password123'); self.b('Sign in', True).last.click()
+    def overflow(self):
+        return self.p.evaluate('document.documentElement.scrollWidth > window.innerWidth + 1')
+    def done(self, ok=True, detail=''):
+        errs = [e for e in self.errors if 'net::' not in e and 'ERR_INTERNET' not in e]
+        if errs: ok, detail = False, (detail + ' | errors: ' + '; '.join(errs[:3])).strip(' |')
+        record(f'[{self.net}] {self.name}', ok, detail); self.ctx.close()
+
+TESTS = []
+def test(name, nets=('fast',), sw=False):
+    def deco(fn): TESTS.append((name, fn, nets, sw)); return fn
+    return deco
+
+# ---------- Sign-in screen ----------
+@test('auth: validation, modes, eye toggle', nets=('fast', 'slow'))
+def _(t):
+    t.open()
+    t.b('Sign in', True).last.click(); t.see('Enter a valid email address.'); t.see('Passwords have at least 8 characters.')
+    t.fill('Email', 'not-an-email'); t.p.locator('input[type=password]').fill('short'); t.b('Sign in', True).last.click(); t.see('Enter a valid email address.')
+    eye = t.b('Show password'); eye.click(); expect(t.p.locator('#root input[type=text]').last).to_be_visible(); t.b('Hide password').click()
+    t.click('Forgot password?'); t.see('Reset your password'); t.fill('Email', 'jordan@test.dev'); t.click('Email me a reset link'); t.see('a reset link is on its way')
+    t.click('Back to sign in'); t.click('Create account'); t.see('Create your account'); t.see('at least 8 characters')
+    t.fill('Email', 'stranger@x.com'); t.p.locator('input[type=password]').fill('password123'); t.b('Create account', True).last.click(); t.see('invite-only right now')
+    t.fill('Email', 'jordan@test.dev'); t.b('Create account', True).last.click(); t.see('already has an account')
+    t.click('Back to sign in'); t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('wrongpass1'); t.b('Sign in', True).last.click(); t.see('don’t match')
+    assert not t.overflow(), 'page scrolls sideways'
+
+@test('auth: sign in with server unreachable')
+def _(t):
+    t.seed(); t.open(); t.fake.down = True
+    t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Can’t reach the server')
+    t.fake.down = False; t.b('Sign in', True).last.click(); t.see('Hi, Jordan')
+
+@test('auth: sign in when server hangs (very slow network)')
+def _(t):
+    t.open(); t.fake.hang = True
+    t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click()
+    t.see('One moment')
+    expect(t.p.get_by_text(re.compile('too slow|Can’t reach the server'))).to_be_visible(timeout=30000)
+    expect(t.b('Sign in', True).last).to_be_enabled()
+
+@test('auth: server error 500')
+def _(t):
+    t.open(); t.fake.error500 = True
+    t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Something went wrong on our side')
+
+@test('forms: an error clears once you fix the field')
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Progress').click(); t.click('Add weigh-in'); t.click('Save weigh-in')
+    expect(t.p.locator('.sheet .err')).to_have_count(1); t.fill('Body weight (kg)', '7'); expect(t.p.locator('.sheet .err')).to_have_count(0)
+    t.fill('Body weight (kg)', ''); t.click('Save weigh-in'); expect(t.p.locator('.sheet .err')).to_have_count(1)
+
+@test('undo: only the newest change can be undone')
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Progress').click()
+    for kg in ['70', '71']:
+        t.click('Add weigh-in'); t.fill('Body weight (kg)', kg); t.click('Save weigh-in')
+    t.p.get_by_role('button', name=re.compile('Delete the weigh-in')).first.click(); t.see('Weigh-in deleted.')
+    t.p.get_by_role('button', name=re.compile('Delete the weigh-in')).first.click() if t.p.get_by_role('button', name=re.compile('Delete the weigh-in')).count() else None
+    expect(t.b('Undo')).to_have_count(1)
+    t.p.get_by_role('link', name='Profile').click(); t.p.get_by_text('Vibration').click(); t.b('Undo').click()
+    t.see('can’t be undone any more')
+
+# ---------- Guest: Home and workout runner ----------
+@test('home: week strip, day sheets, train anyway', nets=('fast', 'slow'))
+def _(t):
+    t.guest()
+    for btn in t.p.locator('nav.week button').all():
+        btn.click(); expect(t.sheet()).to_be_visible(); t.close_sheet()
+    t.p.locator('nav.week button').first.click(); t.p.keyboard.press('Escape'); expect(t.sheet()).to_have_count(0)
+    assert not t.overflow(), 'home scrolls sideways'
+
+@test('workout: every control in the runner', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.click('Start workout'); t.see('Set 1 of')
+    reps = t.p.locator('.setcard input').first
+    for bad in ['', 'abc', '-3', '9999']:
+        reps.fill(bad); t.click('Done set'); expect(t.p.locator('.setcard .err').first).to_be_visible()
+    reps.fill('5'); t.p.locator('.setcard button[aria-label^="More"]').first.click(); expect(reps).to_have_value('6')
+    t.p.locator('.setcard button[aria-label^="Less"]').first.click(); expect(reps).to_have_value('5')
+    t.p.get_by_text('How to do it').first.click() if t.p.get_by_text('How to do it').count() else None
+    t.click('Done set'); expect(t.p.get_by_role('timer')).to_be_visible()
+    t.click('15 seconds more'); t.click('15 seconds less')
+    t.b('Pause', True).last.click(); t.b('Resume', True).last.click()
+    t.p.locator('.restcard .iconbtn').first.click()
+    t.click('Skip', True)
+    t.b('Pause').first.click(); t.see('Paused'); t.click('Resume workout')
+    t.click('Skip this exercise'); t.see('Set 1 of')
+    t.click('Exit'); t.see('Leave this workout?'); t.click('Keep going'); expect(t.sheet()).to_have_count(0)
+    t.click('Exit'); t.click('Save progress and exit'); t.see('Saved for today'); t.click('Back to Home')
+    t.see('Partly done')
+    t.p.locator('nav.week button.today').click(); expect(t.sheet().get_by_role('button', name='Delete this workout')).to_be_visible()
+    t.sheet().get_by_role('button', name='Delete this workout').click(); t.see('Workout deleted.'); t.click('Undo'); t.see('Partly done')
+
+@test('workout: finish a whole session, exit without saving, resume after reload')
+def _(t):
+    t.guest(); t.click('Start workout'); t.click('Done set'); t.p.reload(); t.see('Rest'); t.open('/'); t.see('Resume workout'); t.click('Resume workout')
+    for _ in range(400):
+        if t.p.get_by_text('Nice work').count(): break
+        t.p.wait_for_selector('.restcard, .setcard, .tiles', timeout=10000)
+        if t.p.locator('.restcard').count(): t.click('Skip', True); continue
+        if t.p.locator('.setcard').count(): t.click('Done set')
+    t.see('Nice work'); t.click('Back to Home'); t.see('Done for today')
+    t.click('Train anyway'); start = t.sheet().get_by_role('button', name=re.compile('^Start ')).first; start.click()
+    t.click('Exit'); t.see('Today') if not t.p.get_by_text('Leave this workout?').count() else t.click('Exit without saving')
+
+# ---------- Skills ----------
+@test('skills: custom skill, tree nodes, path actions', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Skills').click(); t.see('My paths')
+    t.click('New skill'); t.click('Add skill'); t.see('Give the skill a name.'); t.see('at least two steps')
+    t.fill('Skill name', 'Pull-up'); t.fill('Steps, easiest first', 'a\nb'); t.click('Add skill'); t.see('already have a skill')
+    t.fill('Skill name', 'Ring sit hold'); t.fill('Steps, easiest first', 'Tuck hold\nOne leg\nFull'); t.click('Add skill')
+    t.see('Ring sit hold'); t.see('Current')
+    t.p.locator('.tree .node > button').nth(2).click(); t.fill('Level or reps note', '3 reps'); t.click('Skip to this node'); t.see('Skipped ahead')
+    t.p.locator('.tree .node > button').nth(0).click(); t.click('Unskip this node')
+    t.p.locator('.tree .node > button').nth(0).click(); t.sheet().get_by_role('button', name='Mark done').click(); t.see('Marked done.')
+    t.p.locator('.tree .node > button').nth(0).click(); t.click('Reset this node'); t.see('Node reset.')
+    t.click('Pause this path'); t.click('Resume this path')
+    t.click('Edit this skill'); t.fill('Skill name', 'Ring sit holds'); t.click('Save changes'); t.see('Ring sit holds')
+    t.click('Make this my primary goal'); t.click('Remove from my paths'); t.see('removed from your paths'); t.click('Undo')
+    t.p.get_by_role('link', name='Skills').click(); t.p.locator('.pathcard').first.click()
+    t.click('Delete this skill'); t.see('deleted')
+    for i in range(t.p.locator('ul.list button').count()):
+        t.p.locator('ul.list button').nth(i).click(); expect(t.p.locator('ol.tree')).to_be_visible()
+        if i == 0: t.click('Add to my paths'); t.see('Remove from my paths')
+        t.click('Back')
+    assert not t.overflow()
+
+@test('skills: log a node from its tree')
+def _(t):
+    t.guest(); t.open('/skills/pullup')
+    btn = t.b('Log it')
+    if btn.count(): btn.click(); t.see('Set 1 of'); t.click('Exit')
+
+# ---------- Cardio ----------
+@test('cardio: live session, log, edit, delete, goals, charts', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Cardio').click()
+    t.click('Start live session'); t.sheet().get_by_role('radio', name='Swim').click() if t.sheet().get_by_role('radio', name='Swim').count() else t.sheet().get_by_text('Swim').click()
+    t.sheet().get_by_text('Track distance with GPS').click(); t.sheet().get_by_text('Track distance with GPS').click()
+    t.click('Start', True); t.see('Session in progress'); t.p.wait_for_timeout(1200)
+    t.click('Pause', True); t.click('Resume', True); t.close_sheet(); t.see('In progress')
+    t.click('In progress'); t.click('Finish and save'); t.see('Log cardio')
+    t.click('Save session'); t.see('Enter a valid') if False else None
+    expect(t.p.locator('.sheet .err, .sheet [role=alert]').first).to_be_visible()
+    t.fill('Distance (km)', '0.8'); t.fill('Duration (min:sec)', '12:30'); t.click('Save session'); expect(t.sheet()).to_have_count(0)
+    t.click('Log a past session'); t.fill('Date', '2099-01-01'); t.fill('Distance (km)', 'x'); t.fill('Duration (min:sec)', 'abc'); t.click('Save session')
+    t.see('can’t be in the future'); t.fill('Date', time.strftime('%Y-%m-%d')); t.fill('Distance (km)', '5'); t.fill('Duration (min:sec)', '25:00'); t.fill('Notes', 'easy'); t.click('Save session')
+    t.see('History'); t.p.locator('ul.list button').first.click(); t.fill('Distance (km)', '5.5'); t.click('Save changes')
+    t.p.locator('ul.list button').first.click(); t.sheet().get_by_role('button', name='Delete').click(); t.see('Cardio session deleted.'); t.click('Undo')
+    t.p.get_by_text('Time', exact=True).first.click(); t.p.get_by_text('Distance', exact=True).first.click()
+    t.p.locator('.seg').nth(1).get_by_text('Cycle').click(); t.click('Show all activities')
+    t.click('Set goals'); t.fill('Run distance goal (km)', 'abc'); t.click('Save goals'); expect(t.p.locator('.sheet .err').first).to_be_visible()
+    t.fill('Run distance goal (km)', '5'); t.fill('1 km time goal (min:sec)', '5:00'); t.click('Save goals'); t.see('Running goals')
+    t.click('Edit', True); t.fill('Run distance goal (km)', ''); t.fill('1 km time goal (min:sec)', ''); t.click('Save goals'); t.see('Set a running goal')
+    t.click('Start live session'); t.click('Start', True); t.click('Discard'); t.click('Keep it'); t.click('Discard'); t.click('Discard session'); t.see('Start live session')
+    assert not t.overflow()
+
+# ---------- Progress ----------
+@test('progress: weigh-ins, empty states', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Progress').click(); t.see('Personal bests')
+    t.click('Add weigh-in'); t.click('Save weigh-in'); expect(t.p.locator('.sheet .err').first).to_be_visible()
+    t.fill('Body weight (kg)', '-5'); t.click('Save weigh-in'); expect(t.p.locator('.sheet .err').first).to_be_visible()
+    t.fill('Date', '2099-01-01'); t.fill('Body weight (kg)', '80'); t.click('Save weigh-in'); t.see('Choose today or an earlier date.')
+    t.fill('Date', time.strftime('%Y-%m-%d')); t.click('Save weigh-in'); t.see('80 kg')
+    t.p.get_by_role('button', name=re.compile('Delete the weigh-in')).first.click(); t.see('Weigh-in deleted.'); t.click('Undo'); t.see('80 kg')
+    t.click('Go to today'); t.see('Start workout')
+
+# ---------- Profile ----------
+@test('profile: forms, settings, export, import, clear', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Profile').click()
+    t.p.get_by_role('button', name=re.compile('^About you')).click(); t.fill('Body weight (kg)', 'heavy'); t.click('Save', True); expect(t.p.locator('.sheet .err').first).to_be_visible()
+    t.fill('Name', 'Sam Lee'); t.fill('Body weight (kg)', '70'); t.fill('Height (cm)', '175'); t.click('Save', True); t.see('Sam Lee')
+    t.p.get_by_role('button', name=re.compile('^Goals')).click(); t.click('Show all skills'); t.sheet().locator('.chip').first.click(); t.click('Save', True)
+    t.p.get_by_role('button', name=re.compile('^Schedule')).click(); t.sheet().locator('.days button, [role=group] button').first.click(); t.click('Save', True)
+    for th in ['Light', 'Dark', 'System']: t.p.get_by_text(th, exact=True).first.click()
+    t.p.get_by_text('Timer sound').click(); t.p.get_by_text('Vibration').click()
+    with t.p.expect_download() as d: t.click('Export my data (JSON)')
+    path = d.value.path(); exported = open(path).read(); assert '"data"' in exported
+    t.p.get_by_text('What is stored, and where').click()
+    t.click('Clear all data'); t.click('Keep my data'); t.click('Clear all data'); t.click('Clear everything'); t.see('All data cleared.')
+    t.p.locator('input[type=file]').set_input_files({'name': 'bad.json', 'mimeType': 'application/json', 'buffer': b'{"nope":1}'}); t.see('does not look like')
+    t.p.locator('input[type=file]').set_input_files({'name': 'x.json', 'mimeType': 'application/json', 'buffer': exported.encode()}); t.see('Data imported.')
+    t.see('Sam Lee'); t.click('Sign in'); t.see('Master your')
+    assert not t.overflow()
+
+# ---------- Signed in ----------
+@test('account: first-time setup, every step', nets=('fast', 'slow'))
+def _(t):
+    t.signin(setup_done=False)
+    t.see('Step 1 of 5'); t.click('Next'); expect(t.p.locator('.err').first).to_be_visible()
+    t.fill('Name', 'Jordan'); t.fill('Body weight (kg)', '75'); t.click('Next')
+    t.see('Step 2 of 5'); t.p.locator('select').first.select_option('2'); t.click('Next')
+    t.see('Step 3 of 5'); t.click('Skip for now')
+    t.see('Step 4 of 5'); t.click('Next'); t.see('You’re set'); t.click('Go to Home'); t.see('Hi, Jordan')
+    expect(t.p.locator('.pill')).to_contain_text(re.compile('Saved|Syncing'), timeout=20000)
+
+@test('account: sync, offline edits, reconnect, sign out', nets=('fast', 'slow'))
+def _(t):
+    t.signin(); t.see('Hi, Jordan'); expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=20000)
+    t.ctx.set_offline(True); t.fake.down = True
+    t.p.get_by_role('link', name='Progress').click(); t.click('Add weigh-in'); t.fill('Body weight (kg)', '76'); t.click('Save weigh-in')
+    expect(t.p.locator('.pill').first).to_contain_text(re.compile('ffline'), timeout=10000)
+    t.ctx.set_offline(False); t.fake.down = False; t.p.evaluate("window.dispatchEvent(new Event('online'))")
+    expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=30000)
+    assert any(r.get('bw') for r in t.fake.rows.values()), 'weigh-in never reached the server'
+    t.p.get_by_role('link', name='Profile').click(); t.click('Sign out'); t.see('Master your')
+
+@test('account: server error shows Retry pill')
+def _(t):
+    t.signin(); t.see('Hi, Jordan'); expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=20000)
+    t.fake.error500 = True; t.p.get_by_role('link', name='Profile').click(); t.p.get_by_text('Vibration').click()
+    expect(t.b(re.compile('Retry'))).to_be_visible(timeout=10000); t.fake.error500 = False; t.b(re.compile('Retry')).click()
+    expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=15000)
+
+@test('account: admin card, run setup again, delete account')
+def _(t):
+    t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Profile').click(); t.see('Total users')
+    t.click('Run setup again'); t.see('Step 1 of 5'); expect(t.p.get_by_label(re.compile('^Body weight'))).to_have_value('75')
+    expect(t.p.locator('nav.tabbar')).to_have_count(0)
+    t.click('Cancel'); t.see('Total users')
+    t.click('Run setup again'); t.click('Next'); t.click('Next'); t.click('Next'); t.click('Next'); t.click('Back to Profile'); t.see('Total users')
+    if True:
+        t.click('Delete account'); expect(t.b('Delete my account')).to_be_disabled(); t.click('Keep my account')
+        t.click('Delete account'); t.fill('Type DELETE to confirm', 'DELETE'); t.click('Delete my account'); t.see('Master your')
+
+@test('account: guest data offer after sign-in')
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Progress').click(); t.click('Add weigh-in'); t.fill('Body weight (kg)', '70'); t.click('Save weigh-in')
+    t.fake.users['new@approved.dev'] = ('password123', 'u-new2')
+    t.p.get_by_role('link', name='Profile').click(); t.click('Sign in')
+    t.fill('Email', 'new@approved.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click()
+    t.see('Keep your guest data?'); t.click('Keep my guest data'); t.see('Step 1 of 5')
+
+# ---------- Offline app shell ----------
+@test('offline: reload the app with no connection', sw=True)
+def _(t):
+    t.guest(); t.p.wait_for_timeout(1500); t.p.reload(); t.p.wait_for_timeout(1500)
+    t.ctx.set_offline(True); t.fake.down = True
+    t.p.reload(); t.see('Start workout')
+    for tab in ['Skills', 'Cardio', 'Progress', 'Profile', 'Home']: t.p.get_by_role('link', name=tab).click(); t.p.wait_for_timeout(200)
+    t.click('Start workout'); t.click('Done set'); t.see('Rest')
+
+@test('offline: sign in with no connection')
+def _(t):
+    t.open(); t.ctx.set_offline(True); t.fake.down = True
+    t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('offline')
+    t.click('Try as a guest'); t.see('Start workout')
+
+# ---------- Sweep: every button on every screen ----------
+@test('sweep: click every button on every screen', nets=('fast',))
+def _(t):
+    t.guest(); problems = []
+    for route in ['/', '/skills', '/skills/pullup', '/skills/handstand', '/cardio', '/progress', '/profile']:
+        t.p.goto(BASE + '#' + route); t.p.wait_for_timeout(300)
+        n = t.p.locator('main button:visible').count()
+        for i in range(n):
+            t.p.goto(BASE + '#' + route); t.p.wait_for_timeout(150)
+            btns = t.p.locator('main button:visible')
+            if i >= btns.count(): break
+            b = btns.nth(i); label = (b.get_attribute('aria-label') or b.inner_text() or '?').strip()[:30]
+            if re.search('Clear all|Delete|Sign in|Import', label): continue
+            try: b.click(timeout=2000)
+            except Exception as e: problems.append(f'{route} "{label}": not clickable'); continue
+            t.p.wait_for_timeout(150)
+            if not t.p.locator('#root main, #root .sheet').count(): problems.append(f'{route} "{label}": blank screen')
+            if t.overflow(): problems.append(f'{route} "{label}": sideways scroll')
+            if t.sheet().count():
+                t.p.keyboard.press('Escape')
+            if t.p.get_by_text('Leave this workout?').count() == 0 and t.b('Exit').count():
+                t.click('Exit');
+                if t.b('Exit without saving').count(): t.click('Exit without saving')
+    assert not problems, '; '.join(problems[:8])
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    for name, fn, nets, sw in TESTS:
+        for net in nets:
+            if ONLY and ONLY not in name: continue
+            t = T(pw, browser, name, net, sw)
+            try: fn(t); t.done()
+            except Exception as e:
+                ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith('qa.py') and f.name == '_'][-1]
+                msg = f'line {ln}: ' + str(e).split('\n')[0][:200]
+                try: t.p.screenshot(path=f'/tmp/goalrep-fail-{re.sub("[^a-z]+","-",name.lower())[:40]}-{net}.png')
+                except Exception: pass
+                t.done(False, msg)
+    browser.close()
+srv.shutdown()
+fails = [r for r in RESULTS if not r[1]]
+print(f'\n{len(RESULTS)-len(fails)} passed, {len(fails)} failed')

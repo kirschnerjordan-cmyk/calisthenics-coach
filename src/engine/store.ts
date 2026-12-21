@@ -3,6 +3,7 @@ import { computePRs, doneSets, progress, setVal, syncPlan } from './training';
 import { createStore, readJSON, writeJSON } from './tiny';
 import { todayStr, uid } from './dates';
 import type { Entry, Log, State } from './types';
+import { toast } from '../ui/toast';
 
 // The single source of truth. Guest data and each account's data live under separate keys and never mix.
 const GUEST_KEY = 'calicoach-guest-v2';
@@ -70,17 +71,23 @@ const listeners: (() => void)[] = [];
 export const onLocalChange = (f: () => void) => { listeners.push(f); };
 
 /** Applies a change, saves it on this device right away and returns the state from before, for undo. */
+/** For each saved state, the state that replaced it. Undo only works while nothing else has changed since. */
+const after = new WeakMap<State, State>();
 export function update(fn: (s: State) => void): State {
   const cur = data.get(), prev = cur.S;
   const s = structuredClone(prev);
   fn(s); s.updatedAt = Date.now(); syncPlan(s);
   writeJSON(stateKey(cur.who), s);
   data.set({ ...cur, S: s });
+  after.set(prev, s);
   listeners.forEach(f => f());
   return prev;
 }
-export function restore(prev: State) {
+/** Undoes the change that followed `prev`. Refuses if something else changed in between, so no later work is lost. */
+export function restore(prev: State): boolean {
+  if (after.get(prev) !== data.get().S) { toast('That can’t be undone any more, because something else changed since.', { error: true }); return false; }
   update(s => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, structuredClone(prev)); });
+  return true;
 }
 /** Replaces the state with a copy from the cloud or an import. `stamp` keeps the cloud's timestamp. */
 export function replace(raw: unknown, stamp: boolean) {
@@ -89,6 +96,7 @@ export function replace(raw: unknown, stamp: boolean) {
   if (!stamp) s.updatedAt = Date.now();
   writeJSON(stateKey(cur.who), s);
   data.set({ ...cur, S: s });
+  if (!stamp) after.set(cur.S, s);
   if (!stamp) listeners.forEach(f => f());
 }
 /** Clears all data for the open guest or account. For an account the empty state also syncs to the cloud. */

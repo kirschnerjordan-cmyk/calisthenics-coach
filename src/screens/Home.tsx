@@ -81,9 +81,9 @@ function Hero({ day, openDay }: { day: DayInfo; openDay: () => void }) {
   if (day.cardioPlanned && !day.runs.length) return (
     <section className="hero cardio">
       <span className="tag">Today</span>
-      <h2 className="display">Run day</h2>
-      <p>Log it when you are back.</p>
-      <Btn kind="pri" block onClick={() => openCardioLog(day.date)}>Log cardio</Btn>
+      <h2 className="display">Cardio day</h2>
+      <p>Start a live session, or log it when you are back.</p>
+      <Btn kind="pri" block onClick={() => go('/cardio')}>Go to cardio</Btn>
     </section>
   );
   if (!Object.keys(S.sessions).length && !S.cardioDays.length) return (
@@ -121,7 +121,7 @@ export default function Home() {
         ))}
       </nav>
       {week.planned > 0 && <section className="card">
-        <div className="row between"><span>This week</span><b className="num">{week.completed > week.planned ? `${week.completed} sessions · ${week.planned} planned` : `${week.completed} of ${week.planned} sessions`}</b></div>
+        <div className="row between"><span>This week</span><b className="num">{week.completed > week.planned ? `${week.completed} sessions · ${week.planned} planned` : `${week.completed} of ${week.planned} ${week.planned === 1 ? 'session' : 'sessions'}`}</b></div>
         <Bar value={week.completed} max={week.planned} label="Sessions completed this week" />
       </section>}
       <DaySheet date={open} onClose={() => setOpen(null)} />

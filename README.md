@@ -9,6 +9,7 @@ npm install
 npm run dev     # http://localhost:5173
 npm test        # engine tests (tree, plan, week, stats, validation)
 npm run build   # writes the site to calisthenics-coach/
+python3 tests/e2e.py   # clicks every screen as guest and signed in, on fast, slow and offline networks (needs: pip install playwright && playwright install chromium; run after npm run build)
 ```
 
 ## How it is served

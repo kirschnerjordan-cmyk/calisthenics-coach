@@ -30,9 +30,15 @@ function friendly(status: number, body: Record<string, unknown>): string {
   return 'Something went wrong on our side. Try again.';
 }
 
+const TIMEOUT_MS = 15000;
+
 async function call<T>(path: string, init: { method?: string; body?: unknown; token?: string | null; prefer?: string } = {}): Promise<Result<T>> {
+  if (!navigator.onLine) return { ok: false, offline: true, error: 'You’re offline. Check your connection, then try again.' };
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
   try {
     const res = await fetch(API + path, {
+      signal: stop.signal,
       method: init.method || 'POST',
       headers: { apikey: KEY, 'Content-Type': 'application/json', ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}), ...(init.prefer ? { Prefer: init.prefer } : {}) },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -43,7 +49,9 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; to
     if (res.ok) return { ok: true, data: body as T };
     return { ok: false, offline: false, error: friendly(res.status, (body && typeof body === 'object' ? body : {}) as Record<string, unknown>) };
   } catch {
-    return { ok: false, offline: true, error: 'Can’t reach the server. Check your connection, then try again.' };
+    return { ok: false, offline: true, error: stop.signal.aborted ? 'The connection is too slow right now. Try again in a moment.' : 'Can’t reach the server. Check your connection, then try again.' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

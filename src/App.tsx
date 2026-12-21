@@ -47,6 +47,7 @@ function GuestOffer({ onSkip }: { onSkip: () => void }) {
 
 function Screen({ route }: { route: string }) {
   if (route === '/workout') return <Workout />;
+  if (route === '/setup') return <Setup again />;
   if (route === '/skills') return <Skills />;
   if (route.startsWith('/skills/')) return <SkillTree id={decodeURIComponent(route.slice(8))} />;
   if (route === '/cardio') return <CardioScreen />;
@@ -93,7 +94,7 @@ export default function App() {
   else if (!signedIn && !guest) view = <AuthScreen />;
   else if (signedIn && sy.fresh && !fresh && S.updatedAt === 0 && guestHasData()) view = <GuestOffer onSkip={() => setFresh(true)} />;
   else if (signedIn && !S.setupDone) view = <Setup />;
-  else view = <><div key={route} className="page"><Screen route={route} /></div>{route !== '/workout' && <TabBar route={route} />}</>;
+  else view = <><div key={route} className="page"><Screen route={route} /></div>{route !== '/workout' && route !== '/setup' && <TabBar route={route} />}</>;
   return <>{view}<Toasts /></>;
 }
 

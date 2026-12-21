@@ -60,8 +60,8 @@ export default function Progress() {
       <div className="row between"><h2>Body weight</h2>{bw.length > 0 && <Btn small onClick={() => setWeigh(true)}>Add weigh-in</Btn>}</div>
       <section className="card">
         {bw.length ? <>
-          <Chart points={bw.map(b => ({ label: fmtShort(b.date), y: b.kg, tip: `${fmtShort(b.date)} · ${b.kg} kg` }))}
-            summary={bw.length === 1 ? `One weigh-in so far: ${bw[0].kg} kg on ${fmtShort(bw[0].date)}.` : `${bw.length} weigh-ins from ${fmtShort(bw[0].date)} to ${fmtShort(bw[bw.length - 1].date)}. Weight went from ${bw[0].kg} kg to ${bw[bw.length - 1].kg} kg.`} />
+          {bw.length === 1 ? <p className="muted small">Add another weigh-in to see your trend.</p> : <Chart points={bw.map(b => ({ label: fmtShort(b.date), y: b.kg, tip: `${fmtShort(b.date)} · ${b.kg} kg` }))}
+            summary={bw.length === 1 ? `One weigh-in so far: ${bw[0].kg} kg on ${fmtShort(bw[0].date)}.` : `${bw.length} weigh-ins from ${fmtShort(bw[0].date)} to ${fmtShort(bw[bw.length - 1].date)}. Weight went from ${bw[0].kg} kg to ${bw[bw.length - 1].kg} kg.`} />}
           {bw.slice(-3).reverse().map(b => (
             <div key={b.date} className="row between line">
               <span>{fmtShort(b.date)}</span><b className="num grow right">{b.kg} kg</b>

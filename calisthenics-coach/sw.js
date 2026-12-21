@@ -1,6 +1,6 @@
-// Offline support. Pages are fetched fresh when the network is there and served from the cache when it is not.
+// Offline support. Pages are fetched fresh when the network is there and served from the cache when it is not or is very slow.
 // Hashed assets never change, so they are served from the cache first.
-const CACHE = 'goalrep-v3';
+const CACHE = 'goalrep-v4';
 const SHELL = ['./', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
@@ -17,6 +17,10 @@ self.addEventListener('fetch', e => {
   if (url.pathname.includes('/assets/')) {
     e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(keep)));
   } else {
-    e.respondWith(fetch(e.request).then(keep).catch(() => caches.match(e.request).then(hit => hit || caches.match('./'))));
+    // On a slow connection, show the saved copy after 4 seconds; the fresh one still updates the cache for next time.
+    const fresh = fetch(e.request).then(keep);
+    const saved = () => caches.match(e.request).then(hit => hit || caches.match('./'));
+    const slow = new Promise(res => setTimeout(res, 4000)).then(saved).then(hit => hit || fresh);
+    e.respondWith(Promise.race([fresh, slow]).catch(saved));
   }
 });

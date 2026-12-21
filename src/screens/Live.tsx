@@ -59,7 +59,8 @@ export function LiveSheet({ open, onClose, onStop }: { open: boolean; onClose: (
     const r = { act: l.act, km: Math.round(l.km * 100) / 100, sec: elapsedSec(l) };
     put(null); onStop(r);
   };
-  const discard = () => { if (confirm('Discard this session? The time and distance will be lost.')) { put(null); onClose(); } };
+  const [sure, setSure] = useState(false);
+  const discard = () => { put(null); setSure(false); onClose(); };
 
   return (
     <Sheet open={open} onClose={onClose} title={l ? 'Session in progress' : 'Start a live session'}>
@@ -76,7 +77,9 @@ export function LiveSheet({ open, onClose, onStop }: { open: boolean; onClose: (
         <div className="actions col">
           {l.pausedAt ? <Btn kind="pri" block onClick={resume}>Resume</Btn> : <Btn block onClick={pause}>Pause</Btn>}
           <Btn kind="pri" block onClick={stop}>Finish and save</Btn>
-          <Btn kind="danger" block onClick={discard}>Discard</Btn>
+          {sure
+            ? <><p className="note bad" role="alert">The time{l.gps ? ' and distance' : ''} will be lost.</p><Btn kind="danger" block onClick={discard}>Discard session</Btn><Btn kind="ghost" block onClick={() => setSure(false)}>Keep it</Btn></>
+            : <Btn kind="ghost" block onClick={() => setSure(true)}>Discard</Btn>}
         </div>
       </>}
     </Sheet>

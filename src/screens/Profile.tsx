@@ -8,7 +8,7 @@ import { createStore } from '../engine/tiny';
 import { auth, deleteAccount, rpc, signOut } from '../cloud/auth';
 import { flushSync, forgetSync } from '../cloud/sync';
 import { toast } from '../ui/toast';
-import { Btn, Field, Header, Icon, Seg, Sheet, Toggle } from '../ui/kit';
+import { Btn, Field, Header, Icon, Seg, Sheet, Toggle, go } from '../ui/kit';
 import { AboutForm, GoalsForm, ScheduleForm } from './forms';
 import type { Settings } from '../engine/types';
 
@@ -91,7 +91,7 @@ export default function Profile() {
       <Header title="Profile" sub="Your details, goals and settings." />
       <section className="card">
         <div className="row between wrap">
-          <span className="grow"><b>{email || 'Guest'}</b><span className="small muted">{id ? 'Signed in. Your data syncs to your account.' : 'Your data is saved on this device only.'}</span></span>
+          <span className="grow"><b>{email || 'Guest'}</b><span className="small muted">{id ? 'Your data follows you to any device you sign in on.' : 'Sign in to keep your data on every device.'}</span></span>
           {id ? <Btn small onClick={() => void flushSync().then(signOut)}>Sign out</Btn> : <Btn small kind="pri" onClick={() => setGuest(false)}>Sign in</Btn>}
         </div>
       </section>
@@ -119,7 +119,7 @@ export default function Profile() {
           <Btn block onClick={exportData}>Export my data (JSON)</Btn>
           <Btn block onClick={() => file.current?.click()}>Import data (JSON)</Btn>
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => void importData(e)} />
-          {id && <Btn block onClick={() => update(s => { s.setupDone = false; })}>Run setup again</Btn>}
+          <Btn block onClick={() => go('/setup')}>Run setup again</Btn>
           <Btn kind="danger" block onClick={() => setSheet('clear')}>Clear all data</Btn>
           {id && <Btn kind="danger" block onClick={() => setSheet('delete')}>Delete account</Btn>}
         </div>
