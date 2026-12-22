@@ -9,9 +9,14 @@ import { uid } from '../engine/dates';
 import { applyBaseline } from '../engine/baseline';
 import { KINDS, buildSteps, levelsFrom, type Kind } from '../engine/skillbuild';
 import { demoFor, stepDemo } from '../engine/demo';
+import { loadCatalog, type Item } from '../engine/catalog';
+import { Matches, useLookup } from '../ui/Matches';
 import { Btn, Choice, Empty, Field, Header, Icon, Sheet, go } from '../ui/kit';
 import { DemoPlayer, HowToText, Thumb } from '../ui/Demo';
-import type { Skill, State } from '../engine/types';
+import type { Skill, SkillLevel, State } from '../engine/types';
+
+/** Steps typed by hand show a picture only when their name is exactly a move we have. */
+const honest = (levels: SkillLevel[], skill: string): SkillLevel[] => levels.map(l => (l.ex?.length || l.pic !== undefined || demoFor(l.n, null, skill).exact ? l : { ...l, pic: '' }));
 
 // One accent per kind of path, used everywhere that path appears.
 const GROUP: Record<string, 'pull' | 'push' | 'balance' | 'core'> = {
@@ -36,19 +41,35 @@ function NewSkillSheet({ onClose }: { onClose: () => void }) {
   const [kind, setKind] = useState<Kind | null>(null);
   const [edited, setEdited] = useState<string | null>(null);
   const [err, setErr] = useState('');
+  const [picked, setPicked] = useState<Item | 'none' | null>(null);
   const ready = name.trim().length >= 3;
   const built = ready ? buildSteps(name, kind) : null;
   const taken = built && built.from !== 'ask' ? [...skillsByDifficulty(S)].find(k => skillDef(S, k)!.n.toLowerCase() === built.n.toLowerCase()) : undefined;
   const path = built?.from === 'path' ? built.id : taken;
   const levels = built && built.from !== 'ask' ? (path ? skillDef(S, path)!.levels : edited != null ? levelsFrom(edited.split('\n').map(x => x.trim()).filter(Boolean), built.levels) : built.levels) : [];
-  const type = (v: string) => { setName(v); setKind(null); setEdited(null); setErr(''); };
-  const save = (e: React.FormEvent) => {
+  const type = (v: string) => { setName(v); setKind(null); setEdited(null); setPicked(null); setErr(''); };
+  // A name the app has no path for is checked against the exercise list.
+  const unknown = !!built && built.from !== 'known' && built.from !== 'path' && !path;
+  const look = useLookup(unknown ? name : '', false);
+  const [busy, setBusy] = useState(false); // the exercise list can take a while to arrive on a slow connection
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (!ready) { setErr('Type the name of a skill.'); return; }
     if (!built || built.from === 'ask') { setErr('Pick what kind of move it is.'); return; }
     if (path) { update(s => { if (!pathSkills(s).includes(path)) s.skillOrder = [...pathSkills(s), path]; }); onClose(); go(`/skills/${path}`); return; }
     const bad = stepErr(levels.map(l => l.n)); if (bad) { setErr(bad); return; }
-    const skill: Skill & { id: string } = { id: `custom-${uid()}`, n: built.n, diff: 5, levels: structuredClone(levels) };
+    let item: Item | null = null;
+    if (unknown) {
+      setBusy(true);
+      const res = (await loadCatalog())(name, false);
+      setBusy(false);
+      item = res.found || (picked && picked !== 'none' ? picked : null);
+      if (!item && res.options.length && picked !== 'none') { setErr('Pick what you meant above, or choose “None of these”.'); return; }
+    }
+    // Steps about the new move itself show its picture when we have one, and nothing when we don't.
+    const made = built.from === 'type' ? structuredClone(levels).map(l => (l.ex?.length || demoFor(l.n, null).exact ? l : { ...l, pic: item?.fig || '', how: item?.how })) : structuredClone(levels);
+    const skill: Skill & { id: string } = { id: `custom-${uid()}`, n: built.n, diff: 5, levels: honest(made, built.n) };
     update(s => { s.customSkills = [...(s.customSkills || []), skill]; s.skillOrder = [...pathSkills(s), skill.id]; if (s.baseline) applyBaseline(s, s.baseline.a); });
     onClose(); go(`/skills/${skill.id}`);
   };
@@ -56,16 +77,17 @@ function NewSkillSheet({ onClose }: { onClose: () => void }) {
     <Sheet open onClose={onClose} title="New skill">
       <form onSubmit={save} noValidate>
         <Field label="Skill name">{i => <input id={i} className="inp" maxLength={40} autoComplete="off" placeholder="e.g. Dragon flag" value={name} onChange={e => type(e.target.value)} />}</Field>
+        {unknown && <Matches look={look} picked={picked} onPick={p => { setErr(''); if (p === 'none') setPicked(p); else { type(p.n.slice(0, 40)); setPicked(p); } }} />}
         {!ready && <div className="chips recent">{SUGGEST.map(n => <button key={n} type="button" className="chip" onClick={() => type(n)}>{n}</button>)}</div>}
         {built && (built.from === 'ask' || (built.from === 'type' && kind)) && <Choice label="We don’t know this one yet. What kind of move is it?" value={kind ?? undefined} options={KINDS} onChange={k => { setKind(k); setEdited(null); setErr(''); }} />}
         {levels.length > 0 && built && built.from !== 'ask' && <>
           <div className="row between"><h3 className="steps-h">Steps to {path ? skillDef(S, path)!.n : built.n}</h3>{!path && <Btn small onClick={() => setEdited(edited == null ? built.levels.map(l => l.n).join('\n') : null)}>{edited == null ? 'Edit' : 'Undo edits'}</Btn>}</div>
           {built.from === 'type' && <p className="small muted">This one isn’t in our list, so these steps are a starting point for {KINDS.find(k => k[0] === built.kind)![1].toLowerCase()} moves. Edit them to fit.</p>}
           {edited != null && !path && <Field label="Steps, easiest first" hint="one per line">{i => <textarea id={i} className="inp" rows={8} value={edited} onChange={e => { setEdited(e.target.value); setErr(''); }} />}</Field>}
-          <ol className="list steplist">{levels.map((l, i) => <li key={i} className="exrow"><b className="num">{i + 1}</b><span className="grow">{l.n}</span><Thumb id={demoFor(l.n, l.ex?.[0], path ? skillDef(S, path)!.n : built.n, built.from === 'type' ? built.kind : null).id} /></li>)}</ol>
+          <ol className="list steplist">{levels.map((l, i) => <li key={i} className="exrow"><b className="num">{i + 1}</b><span className="grow">{l.n}</span><Thumb id={l.ex?.length || built.from !== 'type' ? demoFor(l.n, l.ex?.[0], path ? skillDef(S, path)!.n : built.n).id : picked && picked !== 'none' ? picked.fig : look?.found?.fig} /></li>)}</ol>
         </>}
         {err && <p className="err" role="alert">{err}</p>}
-        <Btn kind="pri" block type="submit">{path && pathSkills(S).includes(path) ? 'Open this skill' : 'Add skill'}</Btn>
+        <Btn kind="pri" block type="submit" disabled={busy}>{busy ? 'Checking the exercise list…' : path && pathSkills(S).includes(path) ? 'Open this skill' : 'Add skill'}</Btn>
       </form>
     </Sheet>
   );
@@ -85,7 +107,7 @@ function EditSkillSheet({ id, onClose }: { id: string; onClose: () => void }) {
     const bad = { name: !n ? 'Give the skill a name.' : skillsByDifficulty(S).some(k => k !== id && skillDef(S, k)!.n.toLowerCase() === n.toLowerCase()) ? 'You already have a skill with this name.' : undefined, steps: stepErr(list) };
     setErrs(bad);
     if (bad.name || bad.steps) return;
-    update(s => { s.customSkills = s.customSkills.map(c => (c.id === id ? { ...c, n, levels: levelsFrom(list, c.levels) } : c)); });
+    update(s => { s.customSkills = s.customSkills.map(c => (c.id === id ? { ...c, n, levels: honest(levelsFrom(list, c.levels), n) } : c)); });
     onClose();
   };
   return (
@@ -101,7 +123,7 @@ function EditSkillSheet({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 /** The single node component used by every skill path. */
-function NodeRow({ node, demo, onOpen, action }: { node: Node; demo: string; onOpen: () => void; action?: React.ReactNode }) {
+function NodeRow({ node, demo, onOpen, action }: { node: Node; demo: string | null | undefined; onOpen: () => void; action?: React.ReactNode }) {
   const sub = node.status === 'done' ? `Done ${fmtShort(node.date!)}${node.note ? ` · ${node.note}` : ''}`
     : node.target;
   return (
@@ -124,14 +146,15 @@ function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null;
   const [note, setNote] = useState('');
   const S = useS(), tree = skillTree(S, skill);
   if (!node) return null;
-  const demo = stepDemo(S, skill, node.i);
+  const demo = stepDemo(S, skill, node.i), how = skillDef(S, skill)?.levels[node.i]?.how;
   const earlierOpen = tree.nodes.some(n => n.i < node.i && n.status !== 'done' && n.status !== 'skipped');
   const act = (msg: string, fn: (s: State) => void) => { undoable(msg, fn); setNote(''); onClose(); };
   return (
     <Sheet open onClose={onClose} title={node.n}>
-      <DemoPlayer id={demo.id} label={demo.exact ? node.n : undefined} similar={!demo.exact} />
+      {demo ? <DemoPlayer id={demo.id} label={demo.exact ? node.n : undefined} similar={!demo.exact} /> : <p className="note info">We don’t have an animation for this one yet.</p>}
       <p className="target">{node.target}</p>
-      {(node.exId || demo.exact) && <HowToText id={node.exId || demo.id} />}
+      {(node.exId || demo?.exact) && <HowToText id={node.exId || demo!.id} />}
+      {how?.length ? <details open={!demo}><summary>How to do it</summary><ol>{how.map((t, i) => <li key={i}>{t}</li>)}</ol></details> : null}
       {node.status === 'done' ? <>
         <p className="note ok">{node.manual ? `You marked this done on ${fmtShort(node.date!)}.` : `Done from your logged sets on ${fmtShort(node.date!)}.`}</p>
         {node.manual && <Btn block onClick={() => act('Node reset.', s => resetNode(s, skill, node.i))}>Reset this node</Btn>}
@@ -164,7 +187,7 @@ export function SkillTree({ id }: { id: string }) {
     <main className={`screen ${pathClass(id)}`}>
       <Header title={def.n} back={() => go('/skills')} sub="Tap a step to see how to do it, mark it done or skip to it." />
       {!cur && <section className="hero done"><span className="tag">Path complete</span><h2 className="display">Every node is done</h2></section>}
-      <ol className="tree">{tree.nodes.map(n => <NodeRow key={n.i} node={n} demo={stepDemo(S, id, n.i).id} onOpen={() => setOpen(n.i)} action={cur && n.i === cur.i ? (tree.paused
+      <ol className="tree">{tree.nodes.map(n => <NodeRow key={n.i} node={n} demo={stepDemo(S, id, n.i)?.id} onOpen={() => setOpen(n.i)} action={cur && n.i === cur.i ? (tree.paused
         ? <Btn kind="pri" block onClick={() => update(s => setPaused(s, id, false))}>Resume this path</Btn>
         : cur.exId
           ? <Btn kind="pri" block onClick={() => { startNode(id, cur.exId!); go('/workout'); }}>Log it now</Btn>
@@ -185,7 +208,10 @@ export function SkillTree({ id }: { id: string }) {
 }
 
 /** The exercise that stands for a whole path: its hardest step that has a picture. */
-const goalEx = (S: State, k: string) => stepDemo(S, k, skillDef(S, k)!.levels.length - 1).id;
+const goalEx = (S: State, k: string) => {
+  for (let i = skillDef(S, k)!.levels.length - 1; i >= 0; i--) { const d = stepDemo(S, k, i); if (d) return d.id; }
+  return null;
+};
 
 export default function Skills() {
   const S = useS();
@@ -201,7 +227,7 @@ export default function Skills() {
         const t = skillTree(S, k);
         return (
           <button key={k} type="button" className={`card pathcard ${pathClass(k)}`} onClick={() => go(`/skills/${k}`)}>
-            <Thumb id={t.cur ? stepDemo(S, k, t.cur.i).id : goalEx(S, k)} />
+            <Thumb id={t.cur ? stepDemo(S, k, t.cur.i)?.id : goalEx(S, k)} />
             <span className="grow">
               <b>{skillDef(S, k)!.n}</b>{i === 0 && <span className="tagx current">Main goal</span>}
               <span className="small muted">{t.cur ? `${t.paused ? 'Paused at' : 'Next up'}: ${t.cur.n}` : 'Every node is done'}</span>

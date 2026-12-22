@@ -1,35 +1,87 @@
 import { useCallback, useEffect, useState } from 'react';
 import { data, restore, update, useS } from '../engine/store';
-import { ROUTINES, STRETCHES, doseOf, findStretch, minutesOf, routineOf, steps, stretchStreak, type RoutineId } from '../engine/stretch';
+import { ROUTINES, STRETCHES, doseOf, findStretch, minutesOf, routineOf, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
 import { todayStr, uid } from '../engine/dates';
-import { hms } from '../engine/units';
+import { fmtW, hms, wIn, wOut } from '../engine/units';
+import { check, num } from '../engine/validate';
 import { xpOf } from '../engine/xp';
-import { Bar, Btn, Header, Icon, IconBtn, Seg, go, useNow } from '../ui/kit';
+import { Bar, Btn, Field, Header, Icon, IconBtn, Seg, Sheet, go, useNow } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { stretchDemo } from '../engine/demo';
-import { DemoPlayer, Thumb } from '../ui/Demo';
+import { DemoPlayer, PastList, Thumb } from '../ui/Demo';
 import { confetti } from '../ui/confetti';
 import { beep } from './Workout';
 import { RoutineSheet } from './RoutineSheet';
 
-/** Marks today as a stretch day. Returns the XP that earned. */
-export function markStretched(): number {
+/** Marks today as a stretch day and notes each stretch done, for its history. Returns the XP that earned. */
+export function markStretched(done: Step[] = []): number {
   const t = todayStr(), before = xpOf(data.get().S);
-  update(s => { if (!s.stretch.includes(t)) s.stretch = [...s.stretch, t].sort().slice(-400); });
+  update(s => {
+    if (!s.stretch.includes(t)) s.stretch = [...s.stretch, t].sort().slice(-400);
+    const today = new Map<string, StretchDone>();
+    for (const x of done) {
+      const e = today.get(x.s.id) || { date: t, id: x.s.id, sec: x.reps ? undefined : x.sec, reps: x.reps, sets: 0, kg: s.stretchKg[x.s.id] };
+      e.sets++; today.set(x.s.id, e);
+    }
+    s.stretchLog = [...s.stretchLog.filter(e => e.date !== t || !today.has(e.id)), ...today.values()].slice(-600);
+  });
   return xpOf(data.get().S) - before;
 }
 
 /** A stretch's picture, or a plain icon for the person's own when its name doesn't say what it is. */
-export const StretchPic = ({ id, n }: { id: string; n: string }) => { const d = stretchDemo(id, n); return d ? <Thumb id={d.id} /> : <span className="thumb own" aria-hidden="true"><Icon n="stretch" size={24} /></span>; };
+export const StretchPic = ({ id, n, fig }: { id: string; n: string; fig?: string }) => { const d = stretchDemo(id, n, fig); return d ? <Thumb id={d.id} /> : <span className="thumb own" aria-hidden="true"><Icon n="stretch" size={24} /></span>; };
 
 function StretchList({ ids }: { ids: string[] }) {
   const S = useS();
+  const [open, setOpen] = useState<string | null>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const shown = open ? findStretch(open, S.myStretches) : undefined;
   return (
-    <ol className="stretchlist">
-      {ids.map((id, i) => { const s = findStretch(id, S.myStretches); return s && (
-        <li key={`${id}-${i}`}><StretchPic id={id} n={s.n} /><b className="grow">{s.n}</b><span className="muted small num">{doseOf(s)}</span></li>
-      ); })}
-    </ol>
+    <>
+      <ol className="stretchlist">
+        {ids.map((id, i) => { const s = findStretch(id, S.myStretches); return s && (
+          <li key={`${id}-${i}`}><button type="button" className="stretchrow" onClick={() => setOpen(id)}>
+            <StretchPic id={id} n={s.n} fig={s.fig} /><b className="grow">{s.n}</b>
+            <span className="muted small num">{doseOf(s)}{S.stretchKg[id] ? ` · ${fmtW(S.stretchKg[id], S.settings.units)}` : ''}</span><Icon n="chev" size={16} />
+          </button></li>
+        ); })}
+      </ol>
+      {shown && <StretchSheet s={shown} onClose={close} />}
+    </>
+  );
+}
+
+/** One stretch, shown the same way as an exercise: the figure, the how-to, the weight used and the history. */
+function StretchSheet({ s, onClose }: { s: Stretch; onClose: () => void }) {
+  const S = useS();
+  const u = S.settings.units, kg = S.stretchKg[s.id];
+  const [w, setW] = useState(kg ? String(wOut(kg, u)) : '');
+  const [err, setErr] = useState<string | null>(null);
+  const demo = stretchDemo(s.id, s.n, s.fig);
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    const v = w.trim() ? num(w) : 0, inKg = v ? wIn(v, u) : 0;
+    const bad = v === 0 ? null : check('kg', v == null ? null : inKg, u);
+    setErr(bad);
+    if (bad) return;
+    update(x => { if (inKg) x.stretchKg[s.id] = inKg; else delete x.stretchKg[s.id]; });
+    toast(inKg ? 'Weight saved.' : 'Weight removed.');
+  };
+  const rows = S.stretchLog.filter(e => e.id === s.id).slice(-10).reverse()
+    .map(e => ({ date: e.date, text: [`${e.sets} × ${e.reps ? `${e.reps} reps` : `${e.sec} s`}`, e.kg ? fmtW(e.kg, u) : ''].filter(Boolean).join(' · ') }));
+  return (
+    <Sheet open onClose={onClose} title={s.n}>
+      {demo ? <DemoPlayer id={demo.id} label={s.n} /> : <p className="note info">We don’t have an animation for this one yet.</p>}
+      <p className="target">{doseOf(s)}</p>
+      {s.cue && <p>{s.cue}</p>}
+      {s.how?.length ? <details open={!demo}><summary>How to do it</summary><ol>{s.how.map((t, i) => <li key={i}>{t}</li>)}</ol></details> : null}
+      <form onSubmit={save} noValidate>
+        <Field label={`Weight (${u.w})`} hint="leave blank for none" error={err}>{(id, d) => <div className="with-unit">
+          <input id={id} aria-describedby={d} className="inp num" inputMode="decimal" value={w} onChange={e => setW(e.target.value)} /><Btn type="submit">Save weight</Btn>
+        </div>}</Field>
+      </form>
+      <PastList rows={rows} />
+    </Sheet>
   );
 }
 
@@ -38,6 +90,7 @@ export default function StretchHome() {
   const S = useS();
   const [routine, setRoutine] = useState<RoutineId>('full');
   const [edit, setEdit] = useState<string | null>(null); // routine id, or 'new'
+  const [opened, setOpened] = useState<Record<string, boolean>>({}); // which routines are open; they start closed
   const close = useCallback(() => setEdit(null), []);
   const streak = stretchStreak(S), done = S.stretch.includes(todayStr());
   const start = (id: string) => go(`/stretch/${id}`);
@@ -54,9 +107,13 @@ export default function StretchHome() {
         const count = steps(r.id, S.myRoutines, S.myStretches).length;
         return (
           <section key={r.id} className="card routine" aria-label={r.n}>
-            <div className="row between"><div className="grow"><h3>{r.n}</h3><p className="small muted">{count ? `${r.ids.length} ${r.ids.length === 1 ? 'stretch' : 'stretches'} · about ${minutesOf(r.id, S.myRoutines, S.myStretches)} min` : 'No stretches yet'}</p></div>
+            <div className="row between">
+              <button type="button" className="routine-head grow" aria-expanded={!!opened[r.id]} onClick={() => setOpened({ ...opened, [r.id]: !opened[r.id] })}>
+                <span className="caret" aria-hidden="true"><Icon n="chev" size={16} /></span>
+                <span className="grow"><h3>{r.n}</h3><span className="small muted">{count ? `${r.ids.length} ${r.ids.length === 1 ? 'stretch' : 'stretches'} · about ${minutesOf(r.id, S.myRoutines, S.myStretches)} min` : 'No stretches yet'}</span></span>
+              </button>
               <IconBtn n="edit" label={`Edit ${r.n}`} onClick={() => setEdit(r.id)} /><IconBtn n="trash" label={`Delete ${r.n}`} onClick={() => remove(r.id)} /></div>
-            <StretchList ids={r.ids} />
+            <div hidden={!opened[r.id]}><StretchList ids={r.ids} /></div>
             <Btn kind="pri" block disabled={!count} onClick={() => start(r.id)}><Icon n="play" size={16} />Start {r.n}</Btn>
           </section>
         );
@@ -88,7 +145,7 @@ export function StretchRun({ id }: { id: string }) {
   const msLeft = left ?? end - now;
 
   const goTo = (i: number) => {
-    if (i >= list.length) { setGained(markStretched()); confetti(110); setIdx(list.length); return; }
+    if (i >= list.length) { setGained(markStretched(list)); confetti(110); setIdx(list.length); return; }
     setIdx(i); setEnd(Date.now() + list[i].sec * 1000); setLeft(null);
   };
   useEffect(() => {
@@ -100,7 +157,7 @@ export function StretchRun({ id }: { id: string }) {
 
   const exit = () => {
     // Most of the routine counts as a stretch day.
-    if (idx >= list.length / 2) { markStretched(); toast('Stretch saved for today.'); }
+    if (idx >= list.length / 2) { markStretched(list.slice(0, idx)); toast('Stretch saved for today.'); }
     go('/stretch');
   };
 
@@ -117,7 +174,7 @@ export function StretchRun({ id }: { id: string }) {
   );
 
   const next = list[idx + 1];
-  const demo = stretchDemo(step.s.id, step.s.n);
+  const demo = stretchDemo(step.s.id, step.s.n, step.s.fig), kg = S.stretchKg[step.s.id];
   const togglePause = () => { if (left != null) { setEnd(Date.now() + left); setLeft(null); } else setLeft(Math.max(0, end - Date.now())); };
   return (
     <main className="screen runner">
@@ -128,13 +185,13 @@ export function StretchRun({ id }: { id: string }) {
       </div>
       <Bar value={idx} max={list.length} label="Stretches done" />
       <section className="card restcard stretchcard" aria-live="polite">
-        <span className="eyebrow">{[step.side || (step.reps ? 'Reps' : 'Hold'), step.round].filter(Boolean).join(' · ')}</span>
+        <span className="eyebrow">{[step.side || (step.reps ? 'Reps' : 'Hold'), step.round, kg ? fmtW(kg, S.settings.units) : ''].filter(Boolean).join(' · ')}</span>
         <h2 className="display">{step.s.n}</h2>
         {timed ? <>
           <p className="display timer num" role="timer" aria-live="off">{hms(Math.max(0, Math.ceil(msLeft / 1000)))}</p>
           <Bar value={step.sec - msLeft / 1000} max={step.sec} label="Time in this stretch" />
         </> : <p className="display timer num">{step.reps} reps</p>}
-        {demo && <DemoPlayer key={demo.id} id={demo.id} label={demo.exact ? step.s.n : undefined} similar={demo.exact ? undefined : 'stretch'} />}
+        {demo && <DemoPlayer key={demo.id} id={demo.id} label={step.s.n} />}
         {step.s.cue && <p>{step.s.cue}</p>}
         <div className="grid3">
           <Btn onClick={() => goTo(Math.max(0, idx - 1))} disabled={idx === 0}>Back</Btn>

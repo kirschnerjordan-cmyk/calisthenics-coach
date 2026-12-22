@@ -31,11 +31,11 @@ describe('exercise figures', () => {
     expect(demoFor('Zorblax', null, 'Zorblax', 'pull').id).toBe('strict_pullup'); expect(hasDemo(demoFor('', null, '').id)).toBe(true);
     expect(demoFor('Easier version of dragon squat', null, 'Dragon squat')).toEqual({ id: 'x_dragon_squat', exact: false });
     const S = blankState(); S.customSkills = [{ id: 'c', n: 'Close grip pull-up', levels: [{ n: 'Dead hang: 20 s' }, { n: 'First clean close grip pull-up' }] }];
-    expect(stepDemo(S, 'c', 0)).toEqual({ id: 'dead_hang', exact: true }); expect(stepDemo(S, 'c', 1).id).toBe('strict_pullup');
+    expect(stepDemo(S, 'c', 0)).toEqual({ id: 'dead_hang', exact: true }); expect(stepDemo(S, 'c', 1)?.id).toBe('strict_pullup');
   });
-  it('gives your own stretches a figure only when the name says what they are', () => {
-    expect(stretchDemo('neck', 'Neck circles')).toEqual({ id: 'stretch_neck', exact: true }); expect(stretchDemo('my_1', 'Seated hamstring hold')?.id).toBe('stretch_pike');
-    expect(stretchDemo('my_2', 'Sleeper stretch')).toBeNull(); expect(stretchDemo('my_3', 'Band pull apart')).toBeNull(); expect(demoName('stretch_neck')).toBeTruthy();
+  it('gives your own stretches a figure only when the name is exactly a move', () => {
+    expect(stretchDemo('neck', 'Neck circles')).toEqual({ id: 'stretch_neck', exact: true }); expect(stretchDemo('my_1', 'Seated hamstring stretch')?.id).toBe('stretch_seatfold'); expect(stretchDemo('my_1', 'Grandma hamstring thing')).toBeNull();
+    expect(stretchDemo('my_2', 'Sleeper stretch')).toBeNull(); expect(stretchDemo('my_3', 'Band pull apart')).toBeNull(); expect(stretchDemo('my_4', 'Anything', 'stretch_neck')?.id).toBe('stretch_neck'); expect(demoName('stretch_neck')).toBeTruthy();
   });
   it('keeps the exercise of every built-in step', () => {
     const S = blankState();

@@ -3,7 +3,7 @@
 
 export type ExType = 'reps' | 'time' | 'assist' | 'weight' | 'weighted';
 
-import type { Routine, Stretch } from './stretch';
+import type { Routine, Stretch, StretchDone } from './stretch';
 
 export interface Exercise {
   id: string;
@@ -54,7 +54,8 @@ export interface Rx { sets: number; lo: number; hi: number; opt?: number; assist
 export interface SessionItem { exId: string; rest?: number; sets?: number; booster?: boolean }
 export interface Session { n: string; focus?: string; items: SessionItem[]; plan?: boolean; old?: boolean }
 
-export interface SkillLevel { n: string; ex?: string[]; c?: Record<string, number>; note?: string }
+/** `pic` is set on steps of skills people add: the figure to show, or '' for none. `how` is the written how-to. */
+export interface SkillLevel { n: string; ex?: string[]; c?: Record<string, number>; note?: string; pic?: string; how?: string[] }
 export interface Skill { n: string; levels: SkillLevel[]; diff?: number }
 
 /** Skill nodes (per-user status). Done comes from `manual` or from logged sets; `skipped` never counts as progress. */
@@ -125,5 +126,8 @@ export interface State {
   /** Stretches the person added themselves, and the routines they built. */
   myStretches: Stretch[];
   myRoutines: Routine[];
+  /** Weight used for a stretch, in kg, by stretch id. */
+  stretchKg: Record<string, number>;
+  stretchLog: StretchDone[];
   [k: string]: unknown;
 }

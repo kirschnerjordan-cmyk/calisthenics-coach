@@ -68,6 +68,7 @@ g.buildMove=(B,D,id,over)=>{
  if(kinds.has('para'))props.push(['para',1.25,.27]);if(kinds.has('plet'))props.push(['plet',.38,.23]);
  if(kinds.has('flag'))props.push(['pole']);
  const K=n=>keys.find(k=>k.name===n)||last;
+ if(last._wall)props.push(['wall',last._wall]);
  if(pr.has('wall')){sh(K('wallHs'));props.push(['wall',mm(n=>/foot|toe|shin/.test(n))[1][2]+.004]);}
  if(pr.has('benchR')||pr.has('declineBox')||pr.has('pbox')){const k=pr.has('pbox')?keys[0]:last;sh(k);const q=mm(n=>/foot|toe/.test(n));props.push(['box',Math.max(.08,q[0][1]-.002),q[0][2]-.20,q[1][2]+.02,.34]);}
  if(id==='foot_assisted_pullup')props.push(['box',.757,.02,.50,.30]);
@@ -81,7 +82,7 @@ g.buildMove=(B,D,id,over)=>{
  if(pr.has('apm')||pr.has('apd'))props.push(['pad']);if(pr.has('slider'))props.push(['slider']);if(pr.has('anchor'))props.push(['anchor']);if(id==='assisted_oap')props.push(['towel']);
  let bb=[[9,9,9],[-9,-9,-9]],rep={id,min:9,bar:9,reach:0,slide:0};let prevA=null;
  const lift=[];
- const pull=/pullup|chinup|oap$|muscle_up|fl_row|scap_pull|active_hang|dead_hang/.test(id)&&!/^(tuck_fl|fl_)/.test(id);const flatR=/victorian/.test(id);return{keys,ph,hold,props,el:flatR?.35:undefined,az:flatR?.95:pull?(kinds.has('bar1')?2.75:2.3):VIEW[last._kind]??1.1,kind:last._kind};
+ const pull=/pullup|chinup|oap$|muscle_up|fl_row|scap_pull|active_hang|dead_hang/.test(id)&&!/^(tuck_fl|fl_)/.test(id);const flatR=/victorian/.test(id);return{keys,ph,hold,props,el:flatR?.35:undefined,az:flatR?.95:last._view!==undefined?last._view:pull?(kinds.has('bar1')?2.75:2.3):VIEW[last._kind]??1.1,kind:last._kind};
 };
 g.finish=R3;
 })(window);

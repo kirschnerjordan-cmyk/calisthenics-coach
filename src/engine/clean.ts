@@ -47,7 +47,7 @@ export function cleanState(raw: Obj): Obj {
   r.bw = list(r.bw).filter(b => isDate(b.date) && isFinite(+b.kg) && +b.kg > 0 && +b.kg <= 1000).map(b => ({ ...b, kg: +b.kg }));
   r.customSkills = list(r.customSkills).filter(s => typeof s.id === 'string' && !BANNED.has(s.id) && Array.isArray(s.levels)).map(s => ({
     ...s, n: text(s.n, 80) || 'Skill', diff: fin(s.diff) ? s.diff : undefined,
-    levels: list(s.levels).slice(0, 60).map(l => ({ ...l, n: text(l.n, 200) || 'Step', ex: l.ex == null ? undefined : strings(l.ex, 80), c: l.c == null ? undefined : isObj(l.c) ? l.c : undefined, note: l.note == null ? undefined : text(l.note, 300) })),
+    levels: list(s.levels).slice(0, 60).map(l => ({ ...l, n: text(l.n, 200) || 'Step', ex: l.ex == null ? undefined : strings(l.ex, 80), c: l.c == null ? undefined : isObj(l.c) ? l.c : undefined, note: l.note == null ? undefined : text(l.note, 300), pic: l.pic == null ? undefined : text(l.pic, 60), how: l.how == null ? undefined : strings(l.how, 500).slice(0, 8) })),
   })).filter(s => s.levels.length);
   r.customExercises = list(r.customExercises).filter(e => typeof e.id === 'string' && !BANNED.has(e.id)).map(e => ({
     ...e, n: text(e.n, 80) || 'Exercise', t: TYPES.includes(e.t) ? e.t : 'reps',
@@ -56,7 +56,11 @@ export function cleanState(raw: Obj): Obj {
   const between = (x: unknown, lo: number, hi: number) => (fin(+(x as number)) && +(x as number) >= lo ? Math.min(hi, Math.round(+(x as number))) : undefined);
   r.myStretches = list(r.myStretches).filter(s => typeof s.id === 'string' && s.id.startsWith('my_') && s.id.length <= 60).slice(0, 200).map(s => ({
     id: s.id, n: text(s.n, 60) || 'Stretch', cue: text(s.cue, 500), sec: between(s.sec, 5, 600) || 30, reps: between(s.reps, 1, 100), rounds: between(s.rounds, 1, 10), sides: s.sides === true,
+    fig: s.fig == null ? undefined : text(s.fig, 60), how: s.how == null ? undefined : strings(s.how, 500).slice(0, 8),
   }));
+  r.stretchKg = dict(r.stretchKg, v => fin(v) && v > 0 && v <= 500);
+  r.stretchLog = list(r.stretchLog).filter(x => isDate(x.date) && typeof x.id === 'string' && x.id.length <= 60 && !BANNED.has(x.id)).slice(-600)
+    .map(x => ({ date: x.date, id: x.id, sec: between(x.sec, 1, 3600), reps: between(x.reps, 1, 1000), sets: between(x.sets, 1, 100) || 1, kg: fin(x.kg) && x.kg > 0 && x.kg <= 500 ? x.kg : undefined }));
   r.myRoutines = list(r.myRoutines).filter(x => typeof x.id === 'string' && x.id.startsWith('r_') && x.id.length <= 60).slice(0, 50)
     .map(x => ({ id: x.id, n: text(x.n, 60) || 'My routine', ids: strings(x.ids, 60).slice(0, 50) }));
   r.machines = list(r.machines).filter(m => typeof m.id === 'string');

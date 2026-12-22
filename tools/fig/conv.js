@@ -8,7 +8,7 @@ const under=(H,x=.2)=>({...GRIP,p:[x,H,0],d:[0,1,-.1],n:[0,-.1,-1]});
 const top=(H,x=.27)=>({...GRIP,p:[x,H,0],d:[0,.12,1],n:[0,-1,.12]});           // pressing down on a straight bar
 const para=(H,x=.27,z=0)=>({...GRIP,p:[x,H,z],d:[-.12,-.55,.83],n:[-.75,-.55,-.36]});
 const flat=(x=.2,z=0,y=.052,d=[-.05,0,1])=>({p:[x,y,z],off:0,d,n:[0,-1,0],curl:[8,-6,-6],thumb:FLATT});
-g.HANDS={over,under,top,para,flat,GRIP,FLATT};
+g.HANDS={over,under,top,para,flat,FLAT:flat,GRIP,FLATT};
 g.conv=(name,p,C)=>{ // C: {c:kind, s:facing, ...}
  const s=C.s||1;if(!p)p={j:{w:[60,71],e:[60,64],s:[60,56],h:[60,62],p:[60,33],k:[60,20],f:[60,8]},pr:[]};const j=p.j,v=(a,b)=>[s*(b[0]-a[0]),-(b[1]-a[1])];
  const t=v(j.p,j.s),phi=C.pitch??wrap(A(t[0],t[1]),C.wrap??-150);

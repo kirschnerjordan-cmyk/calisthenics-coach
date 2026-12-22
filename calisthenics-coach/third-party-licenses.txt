@@ -221,3 +221,11 @@ given a skeleton and joints, recoloured, and posed.
 
 Head, hands, feet and the underlying skin come from the MakeHuman base
 mesh and rig, released under CC0 1.0 (public domain).
+
+
+======================================================================
+Free Exercise DB (exercise names and instructions; no photos)
+https://github.com/yuhonas/free-exercise-db
+======================================================================
+
+Released into the public domain under The Unlicense.

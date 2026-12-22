@@ -3,6 +3,10 @@ import demos from '../data/demos.json';
 import { demoName, hasDemo } from '../engine/demo';
 import { exOf } from '../engine/library';
 import { useS } from '../engine/store';
+import { doneSets } from '../engine/training';
+import { fmtShort } from '../engine/dates';
+import { fmtW } from '../engine/units';
+import type { SetLog } from '../engine/types';
 import { Icon, IconBtn, Sheet } from './kit';
 
 export { hasDemo };
@@ -18,7 +22,7 @@ const MUS = demos.mus as Record<string, string>;
 
 const BASE = import.meta.env.BASE_URL + 'fig/';
 /** Change this when anything in public/fig changes, so phones fetch the new files. */
-const VER = '2';
+const VER = '3';
 const pic = (kind: 'stills' | 'thumbs' | 'maps', id: string) => `${BASE}${kind}/${id}.webp?v=${VER}`;
 
 interface Handle { detach(): void; view(v: string): void; pause(p: boolean): void; slow(s: number): void; zoom(f: number): void }
@@ -142,11 +146,29 @@ export function HowToText({ id, open }: { id: string; open?: boolean }) {
     </details>
   );
 }
+/** The last times an exercise or stretch was done. */
+export function PastList({ rows }: { rows: { date: string; text: string }[] }) {
+  return (
+    <section aria-label="History">
+      <h3>History</h3>
+      {rows.length ? rows.map((r, i) => <div key={i} className="row between line"><span>{fmtShort(r.date)}</span><span className="small muted num right grow">{r.text}</span></div>)
+        : <p className="small muted">Nothing logged yet.</p>}
+    </section>
+  );
+}
 /** The full how-to for one exercise: the figure, the steps and the mistakes. */
 export function HowToSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
   const S = useS();
   if (!id) return null;
-  return <Sheet open onClose={onClose} title={exOf(S, id).n}>{hasDemo(id) && <DemoPlayer id={id} />}<HowToText id={id} open /></Sheet>;
+  const past = S.logs.flatMap(l => l.entries.filter(e => e.exId === id && doneSets(e).length).map(e => ({ date: l.date, sets: doneSets(e) })))
+    .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10);
+  const one = (s: SetLog) => [s.sec ? `${s.sec} s` : s.reps != null && s.reps !== '' ? `${s.reps} reps` : 'done', s.kg ? fmtW(+s.kg, S.settings.units) : '', s.assistKg ? `${fmtW(+s.assistKg, S.settings.units)} help` : ''].filter(Boolean).join(' · ');
+  return (
+    <Sheet open onClose={onClose} title={exOf(S, id).n}>
+      {hasDemo(id) && <DemoPlayer id={id} />}<HowToText id={id} open />
+      <PastList rows={past.map(p => ({ date: p.date, text: p.sets.map(one).join(', ') }))} />
+    </Sheet>
+  );
 }
 /** A list row for an exercise: picture, name and target. Tapping it opens the how-to. */
 export function ExRow({ id, sub, onOpen }: { id: string; sub: string; onOpen: () => void }) {

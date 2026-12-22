@@ -125,7 +125,7 @@ select.inp { appearance: none; background-image: linear-gradient(45deg, transpar
 .pw .iconbtn[aria-pressed=true] { color: var(--acc-text); }
 
 .seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
-.seg button { flex: 1 0 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: var(--small); font-weight: 700; white-space: nowrap; }
+.seg button { flex: 1 1 0; min-width: max-content; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: var(--small); font-weight: 700; white-space: nowrap; }
 .seg button.on { background: var(--surface2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
 form > .seg { margin-bottom: 16px; }
 .card > .seg { margin: 8px 0; }
@@ -573,3 +573,12 @@ em.dot-cal { background: #3ddc97; } em.dot-cardio { background: #ff8a3d; } em.do
 /* long names someone types never push the page sideways */
 .grow { overflow-wrap: anywhere; }
 .sheet h2 { overflow-wrap: anywhere; }
+
+/* stretches: tappable rows, collapsible routines, name matches */
+.stretchrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.stretchlist:not(.edit) li > .stretchrow { flex: 1; }
+.routine-head { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 52px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.routine-head .caret { display: grid; transition: transform .15s; }
+.routine-head[aria-expanded="true"] .caret { transform: rotate(90deg); }
+.matches { margin: -4px 0 16px; display: flex; flex-direction: column; gap: 8px; }
+.matches .note { margin: 0; }

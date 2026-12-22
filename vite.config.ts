@@ -20,7 +20,8 @@ const publish = {
     const source = ['@fontsource-variable/archivo', 'react', 'react-dom', 'scheduler']
       .map(p => `${'='.repeat(70)}\n${p}\n${'='.repeat(70)}\n\n${readFileSync(`node_modules/${p}/LICENSE`, 'utf8').trim()}\n`).join('\n\n');
     const fig = `${'='.repeat(70)}\nthree.js 0.160 (exercise figures)\n${'='.repeat(70)}\n\n${readFileSync('public/fig/three-LICENSE.txt', 'utf8').trim()}\n\n\n${readFileSync('public/fig/BODY-LICENSE.txt', 'utf8').trim()}\n`;
-    this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source: `${source}\n\n${fig}` });
+    const list = `${'='.repeat(70)}\nFree Exercise DB (exercise names and instructions; no photos)\nhttps://github.com/yuhonas/free-exercise-db\n${'='.repeat(70)}\n\nReleased into the public domain under The Unlicense.\n`;
+    this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source: `${source}\n\n${fig}\n\n${list}` });
   },
 };
 

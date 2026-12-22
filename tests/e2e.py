@@ -275,8 +275,13 @@ def _(t):
     t.p.reload(); t.see('Shoulder rehab'); t.click('Start Shoulder rehab'); t.see('1 of 4'); t.see('Sleeper stretch'); t.see('Lie on the sore side.')
     t.click('Next', True); t.see('Cat-cow'); t.click('Next', True); t.see('10 reps'); t.see('Round 1 of 2'); expect(t.b('Pause', True)).to_have_count(0)
     t.click('Next', True); t.see('Round 2 of 2'); t.click('Finish'); t.see('+25 XP'); t.click('Back to Home'); t.see('Stretched today')
-    t.p.get_by_role('link', name='Stretch').click(); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); t.click('Save routine'); t.see('Sleeper hold')
+    t.p.get_by_role('link', name='Stretch').click(); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); expect(t.b('Save routine')).to_be_visible(timeout=90000); t.click('Save routine'); expect(t.p.get_by_role('region', name='Shoulder rehab')).to_contain_text('Sleeper hold', timeout=30000)
     t.click('Delete Shoulder rehab'); t.see('Routine deleted.'); t.click('Undo'); t.see('Shoulder rehab'); assert not t.overflow()
+    head = t.p.get_by_role('region', name='Shoulder rehab').locator('.routine-head'); expect(t.p.get_by_role('region', name='Shoulder rehab').locator('.stretchlist')).to_be_hidden()
+    head.click(); t.p.get_by_role('region', name='Shoulder rehab').locator('.stretchrow').first.click(); t.see('History'); t.see('We don’t have an animation for this one yet.')
+    t.fill('Weight', '2'); t.click('Save weight'); t.see('Weight saved.'); t.close_sheet()
+    t.click('New routine'); t.click('Add your own stretch'); t.fill('Stretch name', 'buterfly strech'); t.see('Did you mean:'); t.click('Add to routine'); t.see('Pick what you meant below')
+    t.click('Butterfly stretch'); t.see('Found:'); t.click('Add to routine'); t.click('Add your own stretch'); t.fill('Stretch name', 'Zorblax wobble'); t.see('saved without a picture'); t.fill('Weight', '5'); t.click('Add to routine'); t.click('Save routine')
 
 @test('home: the streak opens the history, the level opens the rules')
 def _(t):
@@ -298,6 +303,7 @@ def _(t):
     t.sheet().get_by_role('radio', name='Core').click(); t.see('Steps to Zorblax')
     t.fill('Skill name', 'Ring sit hold'); t.see('Steps to Ring sit hold'); t.click('Edit', True); t.fill('Steps, easiest first', 'one'); t.click('Add skill'); t.see('at least two steps')
     t.fill('Steps, easiest first', 'Tuck hold\nOne leg\nFull'); t.click('Add skill')
+    expect(t.p.locator('ol.tree')).to_be_visible(timeout=60000)
     t.see('Ring sit hold'); t.see('Current')
     t.p.locator('.tree .node > button').nth(2).click(); t.fill('Level or reps note', '3 reps'); t.click('Skip to this node'); t.see('Skipped ahead')
     t.p.locator('.tree .node > button').nth(0).click(); t.click('Unskip this node')
@@ -419,9 +425,10 @@ def _(t):
     expect(t.p.locator('.demo-map img')).to_be_visible(); assert 1 <= t.p.locator('.demo-mus li').count() <= 4, 'only the main muscles should show'
     t.click('Exit'); t.open('/skills/muscleup'); assert t.p.locator('.node').count() == t.p.locator('.node .thumb').count()
     t.p.locator('.node > button').first.click(); expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); t.close_sheet()
-    # a skill nobody has heard of still gets a figure on every step, and says when it is only similar
-    t.open('/skills'); t.click('New skill'); t.fill('Skill name', 'Typhoon pull-up'); t.click('Add skill'); expect(t.p.locator('ol.tree')).to_be_visible(); assert t.p.locator('.node').count() == t.p.locator('.node .thumb').count()
-    t.p.locator('.node > button').last.click(); t.see('This is the closest match: Strict pull-ups'); expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); t.close_sheet()
+    # a skill nobody has heard of: offered what it might be, and left without a picture if none fits
+    t.open('/skills'); t.click('New skill'); t.fill('Skill name', 'Typhoon pull-up'); t.see('Did you mean:'); t.click('None of these'); t.see('saved without a picture'); t.click('Add skill'); expect(t.p.locator('ol.tree')).to_be_visible()
+    assert 0 < t.p.locator('.node .thumb img').count() < t.p.locator('.node').count(), 'known steps keep pictures, the unknown move has none'
+    t.p.locator('.node > button').last.click(); t.see('Mark done'); expect(t.p.locator('.sheet .demo')).to_have_count(0); t.close_sheet()
     bad = t.p.evaluate("Promise.all([...document.images].map(i => fetch(i.src).then(r => r.ok ? null : i.src))).then(x => x.filter(Boolean))"); assert not bad, bad
 
 @test('visuals: a broken connection keeps the picture and offers a retry')

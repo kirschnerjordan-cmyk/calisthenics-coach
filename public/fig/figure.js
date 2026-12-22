@@ -56,7 +56,7 @@ class Body{
   pose(P){
     const q=this.q,p=this.p,ix=this.ix,ax=V(1,0,0),rx=a=>Q().setFromAxisAngle(ax,a*D2R);
     q[0].copy(rx(P.pitch||0));if(P.roll)q[0].premultiply(Q().setFromAxisAngle(V(0,0,1),P.roll*D2R));if(P.yaw)q[0].premultiply(Q().setFromAxisAngle(V(0,1,0),P.yaw*D2R));p[0].set(...P.root);
-    const sp=P.spine||[0,0,0,0,0];['spine1','spine2','chest','neck','head'].forEach((k,j)=>{const i=this.place(k);q[i].copy(q[this.par[i]]).multiply(rx(sp[j]));if(P.tilt&&j>2)q[i].multiply(Q().setFromAxisAngle(V(0,0,1),-P.tilt*.5*D2R));});
+    const sp=P.spine||[0,0,0,0,0];['spine1','spine2','chest','neck','head'].forEach((k,j)=>{const i=this.place(k);q[i].copy(q[this.par[i]]).multiply(rx(sp[j]));if(P.spine_side&&j<3)q[i].multiply(Q().setFromAxisAngle(V(0,0,1),P.spine_side/3*D2R));if(P.tilt&&j>2)q[i].multiply(Q().setFromAxisAngle(V(0,0,1),-P.tilt*.5*D2R));});
     for(const s of 'LR'){this.arm(s,P);this.leg(s,P);}
   }
   arm(s,P){

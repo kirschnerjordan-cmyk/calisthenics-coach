@@ -22,7 +22,12 @@ const ALSO: Record<string, string[]> = {
   strict_pullup: ['pull up', 'pullup'], chinup: ['chin up'], pushup: ['push up', 'press up', 'burpee'], bar_dip: ['dip'], bw_squat: ['squat', 'air squat', 'jump squat', 'box jump', 'wall sit'], split_squat: ['lunge', 'step up', 'bulgarian'], pistol_squat: ['pistol'],
   tuck_fl_row: ['row', 'inverted row', 'australian pull up', 'body row'], full_fl: ['front lever'], full_bl: ['back lever'], full_planche: ['planche'], hs_balance: ['handstand'], whspu: ['handstand push up'], full_lsit: ['l sit'], v_sit: ['v sit'], human_flag: ['human flag', 'flag'],
   muscle_up: ['muscle up'], v_up: ['sit up', 'crunch', 'jackknife'], hollow_hold: ['hollow body'], plank: ['plank'], side_plank: ['side plank'], hanging_leg_raise: ['leg raise'], hanging_knee_raise: ['knee raise'], dead_hang: ['hang', 'grip'], sl_glute_bridge: ['hip thrust', 'glute bridge'], nordic_curl: ['nordic', 'hamstring curl'],
-  stretch_hipflex: ['hip flexor stretch', 'kneeling hip flexor stretch'], stretch_pike: ['pike fold', 'standing pike fold', 'forward fold', 'pike stretch'], stretch_squat: ['deep squat', 'squat hold'], stretch_chest: ['chest stretch', 'doorway stretch'], stretch_catcow: ['cat cow'], stretch_child: ['child pose'], stretch_wrists: ['wrist stretch'],
+  stretch_hipflex: ['hip flexor stretch', 'kneeling hip flexor stretch', 'kneeling hip flexor'],
+  stretch_quad: ['quad stretch', 'quadricep stretch'], stretch_triceps: ['overhead triceps', 'triceps stretch'], stretch_side: ['side bend stretch', 'standing lateral stretch'],
+  stretch_calf: ['calf stretch', 'calf stretch hands against wall', 'standing gastrocnemius calf stretch'], stretch_behind: ['chest opener'], stretch_upperback: ['upper back stretch'],
+  stretch_seatfold: ['seated floor hamstring stretch', 'seated forward fold'], stretch_butterfly: ['butterfly'], stretch_kneeschest: ['hug knees to chest'], stretch_figure4: ['figure four stretch', 'figure 4 stretch'],
+  stretch_lyingham: ['lying hamstring'], stretch_cobra: ['cobra', 'cobra pose'], stretch_puppy: ['puppy pose'], stretch_frog: ['frog stretch pose'], stretch_pigeon: ['pigeon stretch'], stretch_prayer: ['prayer stretch'],
+  stretch_arms: ['arm circles'], stretch_neck: ['neck circles', 'side neck stretch'], stretch_cross: ['cross body shoulder stretch', 'shoulder stretch'], stretch_pike: ['pike fold', 'standing pike fold', 'forward fold', 'pike stretch'], stretch_squat: ['deep squat', 'squat hold'], stretch_chest: ['chest stretch', 'doorway stretch'], stretch_catcow: ['cat cow'], stretch_child: ['child pose', 'childs pose'], stretch_wrists: ['wrist stretch'],
   sissy_squat: ['sissy squat', 'assisted sissy squats'], straddle_compression: ['pancake'], crow_pose: ['crow', 'frog stand'], elbow_lever: ['elbow lever'], pike_pushup: ['pike push up'], ab_wheel_knees: ['ab wheel', 'rollout'],
   wide_pushup: ['wide push up', 'wide grip push up'], diamond_pushup: ['diamond push up', 'close grip push up', 'triangle push up'], decline_pushup: ['decline push up', 'feet elevated push up'], clap_pushup: ['clap push up', 'clapping push up', 'plyo push up'], archer_pushup: ['archer push up'], one_arm_pushup: ['one arm push up', 'single arm push up'],
   one_arm_pullup: ['one arm pull up', 'single arm pull up'], weighted_pullup: ['weighted pull up'], negative_pullup: ['negative pull up'], c2b_pullup: ['chest to bar'], bench_dip: ['bench dip', 'chair dip', 'tricep dip'], oahs: ['one arm handstand'], hs_walk: ['handstand walk'], straddle_press: ['press to handstand', 'handstand press'],
@@ -55,21 +60,22 @@ export function demoFor(step: string, exId?: string | null, skill = '', kind?: K
 }
 
 /** The figure for one step of a skill, whether it came with the app or was added by hand. */
-export function stepDemo(S: State, skillId: string, i: number): DemoPick {
+export function stepDemo(S: State, skillId: string, i: number): DemoPick | null {
   const d = skillDef(S, skillId), l = d?.levels[i];
+  if (l && !l.ex?.length && l.pic !== undefined) return hasDemo(l.pic) ? { id: l.pic, exact: true } : null;
   return demoFor(l?.n || d?.n || '', l?.ex?.[0], d?.n);
 }
 
-/** Body parts people name their own stretches after. */
-const PARTS: [RegExp, string][] = [
-  [/neck/, 'neck'], [/wrist|forearm/, 'wrists'], [/chest|\bpec|doorway/, 'chest'], [/cross body|rear delt/, 'cross'], [/hip flexor|couch|quad|half kneel/, 'hipflex'],
-  [/hamstring|toe touch|forward fold/, 'pike'], [/cat|cow/, 'catcow'], [/child|\blat\b/, 'child'], [/squat|ankle|groin/, 'squat'], [/arm circle/, 'arms'],
-];
-/** The figure for a stretch. A person's own stretch only gets one when its name says what it is: a wrong picture could hurt someone in rehab. */
-export function stretchDemo(id: string, name: string): DemoPick | null {
+/** Figures that show a held stretch. A stretch is never given a strength move's figure. */
+const HELD = /^(stretch_|x_half_split|x_split|straddle_compression|pike_compression|german_hang|dead_hang|active_hang)/;
+/** The figure that shows exactly this move, or null. */
+export function figureFor(name: string, stretch: boolean): string | null {
+  const d = byName(name);
+  return d?.exact && (!stretch || HELD.test(d.id)) ? d.id : null;
+}
+/** The figure for a stretch. Nothing similar is ever shown: a wrong picture could hurt someone in rehab. */
+export function stretchDemo(id: string, name: string, fig?: string): DemoPick | null {
   if (hasDemo(`stretch_${id}`)) return { id: `stretch_${id}`, exact: true };
-  const own = byName(name), n = clean(name).join(' ');
-  if (own && (own.id.startsWith('stretch_') || own.id.startsWith('x_') || own.exact)) return own;
-  const part = PARTS.find(([re]) => re.test(n));
-  return part ? { id: `stretch_${part[1]}`, exact: false } : null;
+  const found = fig === undefined ? figureFor(name, true) : fig;
+  return hasDemo(found) ? { id: found, exact: true } : null;
 }
