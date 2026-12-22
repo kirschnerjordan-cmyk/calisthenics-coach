@@ -24,6 +24,15 @@ type Prefill = { act: CardioType; km: number; sec: number };
 type Part = 'dist' | 'time' | 'pace';
 const EFFORT: [Effort, string][] = [['easy', 'Easy'], ['moderate', 'Moderate'], ['hard', 'Hard']];
 
+/** Digits fill in from the right with the colon fixed: 5 → 0:05, 50 → 0:50, 500 → 5:00. Minutes have no cap; seconds stop at 59. */
+export function maskTime(raw: string): string {
+  const d = raw.replace(/\D/g, '');
+  if (!d) return '';
+  const s = Math.min(59, +d.slice(-2));
+  const m = d.length > 2 ? d.slice(0, -2) : '0';
+  return `${+m}:${String(s).padStart(2, '0')}`;
+}
+
 /** Every activity as a chip, so nothing is hidden behind a scroll. */
 export function ActivityPicker({ value, onChange }: { value: CardioType; onChange: (v: CardioType) => void }) {
   return <Choice label="Activity" value={value} options={CARDIO.map(c => [c.id, c.n] as [string, string])} onChange={onChange} />;
@@ -90,7 +99,7 @@ function LogSheet({ edit, date, pre, onClose }: { edit: Cardio | null; date: str
   };
   const box = (p: Part, label: string, placeholder: string, error?: string | null) => (
     <Field label={label} hint={p === calc ? 'calculated' : a.dist === 'opt' && p === 'dist' ? 'optional' : undefined} error={error}>{(id, d) =>
-      <input id={id} aria-describedby={d} className={`inp num${p === calc ? ' calc' : ''}`} inputMode={p === 'time' ? 'numeric' : 'decimal'} placeholder={p === calc ? '—' : placeholder} value={shown[p]} onChange={e => type(p, e.target.value)} />}</Field>
+      <input id={id} aria-describedby={d} className={`inp num${p === calc ? ' calc' : ''}`} inputMode={p === 'time' ? 'numeric' : 'decimal'} placeholder={p === calc ? '—' : placeholder} value={shown[p]} onChange={e => type(p, p === 'time' ? maskTime(e.target.value) : e.target.value)} />}</Field>
   );
   return (
     <Sheet open onClose={onClose} title={edit ? 'Edit cardio session' : 'Log cardio'}>
