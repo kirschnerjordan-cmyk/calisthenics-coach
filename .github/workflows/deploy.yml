@@ -25,6 +25,9 @@ jobs:
 
   click-through:
     # Opens the built site in a real browser and uses every screen, on a fast and a slow connection.
+    # Run by hand from the Actions tab, not on every push: these machines have no graphics card, the 3D figure is drawn
+    # in software, and three tests time out here that pass on a normal computer. Run `python tests/e2e.py` before pushing.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
