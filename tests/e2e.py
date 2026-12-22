@@ -681,28 +681,31 @@ def _(t):
 @test('sweep: click every button on every screen', nets=('fast',))
 def _(t):
     t.guest(); problems = []
+    def settle():
+        # A sheet or a started workout can appear a moment after the click on a slow machine. Leave both before going on,
+        # or everything after it looks unclickable.
+        for _ in range(8):
+            if t.sheet().count(): t.p.keyboard.press('Escape'); t.p.wait_for_timeout(250); continue
+            if t.p.get_by_text('Leave this workout?').count() == 0 and t.b('Exit').count():
+                t.click('Exit'); t.p.wait_for_timeout(250)
+                if t.b('Exit without saving').count(): t.click('Exit without saving'); t.p.wait_for_timeout(250)
+                continue
+            break
     for route in ['/', '/skills', '/skills/pullup', '/skills/handstand', '/cardio', '/progress', '/profile']:
         t.p.goto(BASE + '#' + route); t.p.wait_for_timeout(300)
         n = t.p.locator('main button:visible').count()
         for i in range(n):
-            t.p.goto(BASE + '#' + route); t.p.wait_for_timeout(150)
+            settle(); t.p.goto(BASE + '#' + route); t.p.wait_for_timeout(150); settle()
             btns = t.p.locator('main button:visible')
             if i >= btns.count(): break
             b = btns.nth(i); label = (b.get_attribute('aria-label') or b.inner_text() or '?').strip()[:30]
             if re.search('Clear all|Delete|Sign in|Import', label): continue
-            try: b.click(timeout=6000)
-            except Exception:
-                # A slow machine can still be laying the page out. One more try, from a settled page, before calling it broken.
-                try: t.p.wait_for_timeout(1500); b.scroll_into_view_if_needed(timeout=5000); b.click(timeout=15000)
-                except Exception: problems.append(f'{route} "{label}": not clickable'); continue
-            t.p.wait_for_timeout(150)
+            try: b.click(timeout=10000)
+            except Exception: problems.append(f'{route} "{label}": not clickable'); continue
+            t.p.wait_for_timeout(500)
             if not t.p.locator('#root main, #root .sheet').count(): problems.append(f'{route} "{label}": blank screen')
             if t.overflow(): problems.append(f'{route} "{label}": sideways scroll')
-            if t.sheet().count():
-                t.p.keyboard.press('Escape')
-            if t.p.get_by_text('Leave this workout?').count() == 0 and t.b('Exit').count():
-                t.click('Exit');
-                if t.b('Exit without saving').count(): t.click('Exit without saving')
+            settle()
     assert not problems, '; '.join(problems[:8])
 
 with sync_playwright() as pw:
