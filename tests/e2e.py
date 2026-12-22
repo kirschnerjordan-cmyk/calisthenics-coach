@@ -48,8 +48,8 @@ class FakeSupabase:
         if path.startswith('/auth/v1/signup'):
             if body.get('email') in self.users: return ok({'error_code': 'user_already_exists'}, 422)
             if not body.get('email', '').endswith('@approved.dev'): return ok({'error_code': 'unexpected_failure', 'msg': 'Database error saving new user'}, 500)
-            self.users[body['email']] = (body['password'], 'u-new')
-            return ok({'access_token': jwt('u-new'), 'refresh_token': 'r', 'expires_in': 3600, 'user': {'email': body['email']}})
+            uid = 'u-' + body['email'].split('@')[0]; self.users[body['email']] = (body['password'], uid)
+            return ok({'access_token': jwt(uid), 'refresh_token': 'r', 'expires_in': 3600, 'user': {'email': body['email']}})
         if path.startswith('/auth/v1/recover'): return ok({})
         if path.startswith('/auth/v1/logout'): return route.fulfill(status=204, body='')
         if path.startswith('/auth/v1/user'): return ok({'email': 'jordan@test.dev'})
@@ -126,7 +126,11 @@ def _(t):
     eye = t.b('Show password'); eye.click(); expect(t.p.locator('#root input[type=text]').last).to_be_visible(); t.b('Hide password').click()
     t.click('Forgot password?'); t.see('Reset your password'); t.fill('Email', 'jordan@test.dev'); t.click('Email me a reset link'); t.see('a reset link is on its way')
     t.click('Back to sign in'); t.click('Create account'); t.see('Create your account'); t.see('at least 8 characters')
-    t.fill('Email', 'stranger@x.com'); t.p.locator('input[type=password]').fill('password123'); t.b('Create account', True).last.click(); t.see('invite-only right now')
+    t.fill('Email', 'stranger@x.com'); t.p.locator('input[type=password]').fill('password123'); t.b('Create account', True).last.click(); t.see('too easy to guess'); t.see('Tick both boxes')
+    t.p.locator('input[type=password]').fill('copper-lamp-42'); t.b('Create account', True).last.click(); t.see('Tick both boxes')
+    assert not any(c[1] == '/auth/v1/signup' for c in t.fake.calls), 'sign-up was sent without consent'
+    for box in t.p.locator('.check input').all(): box.check()
+    t.b('Create account', True).last.click(); t.see('invite-only right now')
     t.fill('Email', 'jordan@test.dev'); t.b('Create account', True).last.click(); t.see('already has an account')
     t.click('Back to sign in'); t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('wrongpass1'); t.b('Sign in', True).last.click(); t.see('don’t match')
     assert not t.overflow(), 'page scrolls sideways'
@@ -365,6 +369,103 @@ def _(t):
     t.p.get_by_role('link', name='Profile').click(); t.click('Sign in')
     t.fill('Email', 'new@approved.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click()
     t.see('Keep your guest data?'); t.click('Keep my guest data'); t.see('Step 1 of 5')
+
+# ---------- Security and legal ----------
+@test('legal: pages open without signing in, from sign-in and from Profile', nets=('fast', 'slow'))
+def _(t):
+    t.open()
+    for name, title in [('Privacy', 'Privacy policy'), ('Health data', 'Consumer health data'), ('Terms', 'Terms of use'), ('Licenses', 'Open-source licenses')]:
+        t.p.locator('.legal-links').get_by_role('link', name=name, exact=True).click(); expect(t.p.get_by_role('heading', name=title)).to_be_visible()
+        assert not t.overflow(), name + ' scrolls sideways'
+        t.click('Back'); t.see('Master your')
+    t.click('Try as a guest'); t.p.get_by_role('link', name='Profile').click(); t.p.locator('.legal-links').get_by_role('link', name='Privacy').click(); t.see('Who else handles it')
+    assert 'SIL OPEN FONT LICENSE' in t.p.evaluate("fetch('./third-party-licenses.txt').then(r => r.text())")
+
+@test('security: a crafted link cannot sign you in to a stranger’s account')
+def _(t):
+    link = f'access_token={jwt("u-attacker")}&refresh_token=r&expires_in=3600&type='
+    t.open(link + 'magiclink'); t.see('Your email is confirmed'); assert t.p.evaluate("localStorage.getItem('calicoach-session-v1')") is None
+    t.p.goto('about:blank'); t.open(link + 'recovery'); t.see('Choose a new password'); t.see('For the account')
+    t.p.reload(); t.see('Choose a new password')
+    t.p.locator('input[type=password]').fill('12345678'); t.click('Save password'); t.see('too easy to guess')
+    t.click('Cancel'); t.see('Master your')
+    t.signin(); t.see('Hi, Jordan'); before = t.p.evaluate("localStorage.getItem('calicoach-session-v1')")
+    t.p.goto('about:blank'); t.open(link + 'signup'); t.see('Hi, Jordan'); assert t.p.evaluate("localStorage.getItem('calicoach-session-v1')") == before, 'session was replaced'
+
+@test('security: scripts in names, notes and imports never run')
+def _(t):
+    x = '<img src=x onerror="window.pwned=1"><script>window.pwned=1</script>'
+    t.guest(); t.p.get_by_role('link', name='Profile').click()
+    save = {'profile': {'name': x, 'weightKg': 70}, 'bw': [{'date': '2026-12-20', 'kg': 70}], 'logs': [{'id': 'a', 'date': '2026-12-20', 'title': x, 'kind': x, 'entries': [{'exId': x, 'sets': [{'done': True, 'reps': 5}]}]}],
+        'running': {'runs': [{'id': 'r', 'date': '2026-12-20', 'km': 3, 'sec': 900, 'act': x, 'note': x}]}, 'customSkills': [{'id': 'evil', 'n': x, 'levels': [{'n': x, 'note': x}]}], 'skillOrder': ['evil', '__proto__', 'constructor'], 'skills': {'evil': {}}}
+    t.p.locator('input[type=file]').set_input_files({'name': 'x.json', 'mimeType': 'application/json', 'buffer': json.dumps(save).encode()}); t.see('Data imported.')
+    for tab in ['Home', 'Skills', 'Cardio', 'Progress', 'Profile']: t.p.get_by_role('link', name=tab).click(); t.p.wait_for_timeout(250); expect(t.p.locator('main')).to_be_visible(); assert not t.overflow(), tab + ' scrolls sideways'
+    t.open('/skills/evil'); expect(t.p.locator('ol.tree')).to_be_visible()
+    assert t.p.evaluate('window.pwned') is None, 'injected script ran'
+
+@test('security: the page blocks outside code and connections')
+def _(t):
+    t.open()
+    assert t.p.evaluate("fetch('https://example.com/').then(() => 'sent', () => 'blocked')") == 'blocked'
+    t.p.evaluate("(() => { const s = document.createElement('script'); s.textContent = 'window.pwned = 1'; document.body.append(s); })()")
+    assert t.p.evaluate('window.pwned') is None
+    assert any('Content Security Policy' in e for e in t.errors); t.errors.clear()
+
+@test('security: malformed links do not crash the app')
+def _(t):
+    t.guest()
+    for h in ['/skills/%', '/skills/%E0%A4%A', '/skills/__proto__', '/skills/constructor', '/nope', '/skills/' + 'a' * 5000, '//', '/privacy/../x']:
+        t.p.goto('about:blank'); t.open(h); expect(t.p.locator('#root main').first).to_be_visible(); assert not t.p.get_by_text('This screen hit a problem').count(), h
+    t.errors[:] = [e for e in t.errors if 'about:blank' not in e]
+
+@test('data: a full device warns instead of losing changes silently')
+def _(t):
+    t.guest(); t.p.evaluate("(() => { let s = 'x'.repeat(1 << 20); for (let i = 0; s.length; i++) { try { localStorage.setItem('fill' + i, s); } catch { s = s.slice(0, s.length >> 1); } } })()")
+    t.p.get_by_role('link', name='Progress').click(); t.click('Add weigh-in'); t.fill('Body weight (kg)', '70'); t.click('Save weigh-in'); t.see('out of storage')
+
+@test('data: ten years of training loads, and an oversized save is not sent')
+def _(t):
+    t.signin(); t.see('Hi, Jordan'); base = dict(t.fake.rows['u-jordan'])
+    d0 = datetime.date(2017, 1, 1); sets = [{'done': True, 'reps': 5, 'sec': 30}] * 3
+    logs = [{'id': f'l{i}', 'date': str(d0 + datetime.timedelta(i)), 'kind': 'A', 'title': 'Session', 'durSec': 700, 'entries': [{'exId': e, 'sets': sets} for e in ('dead_hang', 'strict_pullup', 'hollow_hold')]} for i in range(3600)]
+    t.fake.rows['u-jordan'] = {**base, 'updatedAt': 99, 'logs': logs}; t.p.reload(); t.see('Hi, Jordan')
+    t0 = time.time()
+    for tab in ['Skills', 'Cardio', 'Progress', 'Profile']: t.p.get_by_role('link', name=tab).click(); expect(t.p.locator('h1')).to_be_visible(); t.p.wait_for_timeout(50)
+    assert time.time() - t0 < 8, 'too slow with ten years of data'
+    puts = len([c for c in t.fake.calls if c == ('POST', '/rest/v1/user_state')])
+    t.p.locator('input[type=file]').set_input_files({'name': 'big.json', 'mimeType': 'application/json', 'buffer': json.dumps({**base, 'logs': [{**l, 'title': 'x' * 200} for l in logs]}).encode()})
+    t.see('too large to sync'); assert len([c for c in t.fake.calls if c == ('POST', '/rest/v1/user_state')]) == puts
+
+@test('privacy: signing out removes the account’s data from the device')
+def _(t):
+    t.signin(); t.see('Hi, Jordan'); expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=20000)
+    t.p.get_by_role('link', name='Progress').click(); t.click('Add weigh-in'); t.fill('Body weight (kg)', '77'); t.click('Save weigh-in')
+    t.p.get_by_role('link', name='Profile').click(); expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=20000); t.click('Sign out'); t.see('Master your'); t.p.wait_for_timeout(500)
+    left = t.p.evaluate("Object.keys(localStorage).filter(k => k.includes('u-jordan') || k.includes('session'))"); assert not left, f'left behind: {left}'
+    assert t.fake.rows['u-jordan']['bw'][-1]['kg'] == 77
+    t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Progress').click(); t.see('77 kg')
+
+@test('load: 100 people create accounts through the app at once')
+def _(t):
+    t.open(); t.fake.delay = 0
+    pages = []
+    for i in range(100):
+        # each person is a separate browser profile sharing one server
+        ctx = t.p.context.browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); ctx.route(API + '/**', t.fake.handle)
+        p = ctx.new_page(); p.goto(BASE); p.get_by_role('button', name='Create account').click()
+        p.get_by_label(re.compile('^Email')).fill(f'person{i}@approved.dev'); p.locator('input[type=password]').fill(f'copper-lamp-{i}')
+        for box in p.locator('.check input').all(): box.check()
+        pages.append((ctx, p))
+    for _, p in pages: p.evaluate("document.querySelector('form').requestSubmit()")
+    for _, p in pages: expect(p.get_by_text('Step 1 of 5')).to_be_visible(timeout=60000)
+    ids = {p.evaluate("JSON.parse(atob(JSON.parse(localStorage['calicoach-session-v1']).access_token.split('.')[1])).sub") for _, p in pages}
+    for i, (_, p) in enumerate(pages):
+        p.get_by_label(re.compile('^Name')).fill(f'Person {i}'); p.get_by_label(re.compile('^Body weight')).fill(str(50 + i)); p.get_by_role('button', name='Next', exact=True).click()
+    deadline = time.time() + 60
+    while time.time() < deadline and sum(1 for k in ids if k in t.fake.rows) < 100: pages[0][1].wait_for_timeout(300)
+    names = {t.fake.rows[k]['profile']['name'] for k in ids if k in t.fake.rows}
+    for ctx, _ in pages: ctx.close()
+    assert len(ids) == 100 and len(names) == 100, f'{len(ids)} accounts, {len(names)} distinct saves'
 
 # ---------- Offline app shell ----------
 @test('offline: reload the app with no connection', sw=True)

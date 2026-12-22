@@ -1,4 +1,5 @@
 import { blankState, exOf, sampleState } from './library';
+import { cleanState } from './clean';
 import { computePRs, doneSets, progress, setVal, syncPlan } from './training';
 import { createStore, readJSON, writeJSON } from './tiny';
 import { todayStr, uid } from './dates';
@@ -15,11 +16,11 @@ const activeKey = (who: string | null) => `calicoach-active-${who || 'guest'}`;
 /** Fills in anything missing, so saves from earlier versions load. Guests get the sample plan; accounts never do. */
 export function normalize(raw: unknown, sample: boolean): State {
   const d = sample ? sampleState() : blankState();
-  const r = raw as Record<string, any> | null;
-  if (!r || typeof r !== 'object' || !Array.isArray(r.logs)) { syncPlan(d); return d; }
+  if (!raw || typeof raw !== 'object' || !Array.isArray((raw as Record<string, unknown>).logs)) { syncPlan(d); return d; }
+  const r = cleanState(raw as Record<string, any>);
   const S: State = { ...d, ...r, v: 2 };
   S.updatedAt = +r.updatedAt || 0;
-  S.profile = { name: String(r.profile?.name || ''), heightCm: +r.profile?.heightCm > 0 ? +r.profile.heightCm : null, weightKg: +r.profile?.weightKg > 0 ? +r.profile.weightKg : 70 };
+  S.profile = { name: String(r.profile?.name || '').slice(0, 40), heightCm: +r.profile?.heightCm > 0 ? +r.profile.heightCm : null, weightKg: +r.profile?.weightKg > 0 ? +r.profile.weightKg : 70 };
   const theme = r.settings?.theme;
   S.settings = { theme: theme === 'light' || theme === 'dark' ? theme : 'system', sound: r.settings?.sound !== false, vibrate: r.settings?.vibrate !== false };
   S.running = { goalKm: r.running?.goalKm, goal1kSec: r.running?.goal1kSec, runs: (r.running?.runs || []).map((x: Record<string, unknown>) => { const { shape: _s, chunks: _c, ...rest } = x; return rest; }) };
@@ -39,6 +40,11 @@ export function normalize(raw: unknown, sample: boolean): State {
   if (!sample && r.setupDone === undefined) S.setupDone = !!(r.plan || r.logs.length);
   syncPlan(S);
   return S;
+}
+
+/** Saves on this device and says so plainly when the browser is out of space. */
+function save(who: string | null, s: State) {
+  if (!writeJSON(stateKey(who), s)) toast('This device is out of storage, so the last change may be lost when you close the app. Export your data from Profile, then free up space.', { error: true });
 }
 
 function loadState(who: string | null): State {
@@ -78,7 +84,7 @@ export function update(fn: (s: State) => void): State {
   const cur = data.get(), prev = cur.S;
   const s = structuredClone(prev);
   fn(s); s.updatedAt = Date.now(); syncPlan(s);
-  writeJSON(stateKey(cur.who), s);
+  save(cur.who, s);
   data.set({ ...cur, S: s });
   after.set(prev, s);
   listeners.forEach(f => f());
@@ -95,7 +101,7 @@ export function replace(raw: unknown, stamp: boolean) {
   const cur = data.get();
   const s = normalize(raw, !cur.who);
   if (!stamp) s.updatedAt = Date.now();
-  writeJSON(stateKey(cur.who), s);
+  save(cur.who, s);
   data.set({ ...cur, S: s });
   if (!stamp) after.set(cur.S, s);
   if (!stamp) listeners.forEach(f => f());

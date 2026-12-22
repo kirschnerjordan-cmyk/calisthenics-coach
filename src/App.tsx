@@ -11,6 +11,8 @@ import Progress from './screens/Progress';
 import Profile from './screens/Profile';
 import Workout from './screens/Workout';
 import StretchScreen from './screens/Stretch';
+import { LegalScreen, isLegal } from './screens/Legal';
+import { Boundary } from './ui/Boundary';
 import { Btn, Icon, Skeleton, Toasts, useRoute } from './ui/kit';
 
 const TABS = [
@@ -46,12 +48,15 @@ function GuestOffer({ onSkip }: { onSkip: () => void }) {
   );
 }
 
+/** The last part of a route. A malformed link must not crash the app. */
+const tail = (s: string) => { try { return decodeURIComponent(s); } catch { return ''; } };
+
 function Screen({ route }: { route: string }) {
   if (route === '/workout') return <Workout />;
   if (route === '/setup') return <Setup again />;
   if (route === '/stretch') return <StretchScreen />;
   if (route === '/skills') return <Skills />;
-  if (route.startsWith('/skills/')) return <SkillTree id={decodeURIComponent(route.slice(8))} />;
+  if (route.startsWith('/skills/')) return <SkillTree id={tail(route.slice(8))} />;
   if (route === '/cardio') return <CardioScreen />;
   if (route === '/progress') return <Progress />;
   if (route === '/profile') return <Profile />;
@@ -91,12 +96,13 @@ export default function App() {
   }, [S.settings.theme]);
 
   let view;
-  if (a.status === 'boot' || (signedIn && !a.recovery && (who !== a.id || !sy.ready))) view = <Skeleton />;
+  if (isLegal(route)) view = <LegalScreen key={route} route={route} />;
+  else if (a.status === 'boot' || (signedIn && !a.recovery && (who !== a.id || !sy.ready))) view = <Skeleton />;
   else if (signedIn && a.recovery) view = <NewPassword />;
   else if (!signedIn && !guest) view = <AuthScreen />;
   else if (signedIn && sy.fresh && !fresh && S.updatedAt === 0 && guestHasData()) view = <GuestOffer onSkip={() => setFresh(true)} />;
   else if (signedIn && !S.setupDone) view = <Setup />;
   else view = <><div key={route} className="page"><Screen route={route} /></div>{!['/workout', '/setup', '/stretch'].includes(route) && <TabBar route={route} />}</>;
-  return <>{view}<Toasts /></>;
+  return <><Boundary key={route}>{view}</Boundary><Toasts /></>;
 }
 

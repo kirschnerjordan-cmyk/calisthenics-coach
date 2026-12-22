@@ -1,0 +1,78 @@
+import { isDate, uid } from './dates';
+
+// Repairs saved or imported data before the app uses it. A damaged or hostile file must never be able to
+// crash a screen, so anything with the wrong shape is dropped or replaced with a safe value.
+
+type Obj = Record<string, any>;
+const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
+const text = (x: unknown, max: number) => (typeof x === 'string' || typeof x === 'number' ? String(x).slice(0, max) : '');
+const fin = (x: unknown): x is number => typeof x === 'number' && isFinite(x);
+const list = (x: unknown): Obj[] => (Array.isArray(x) ? x.filter(isObj) : []);
+const strings = (x: unknown, max = 200) => (Array.isArray(x) ? x.filter(v => typeof v === 'string').map(v => v.slice(0, max)) : []);
+/** Names every object already has (like `constructor`), which must never be used as an id. */
+const BANNED = { has: (k: string) => k in {} || k === 'prototype' };
+/** Copies an object, keeping only safe keys whose value passes `ok`. */
+const dict = (x: unknown, ok: (v: any) => boolean): Obj => {
+  const out: Obj = {};
+  if (isObj(x)) for (const k of Object.keys(x)) if (!BANNED.has(k) && k.length <= 80 && ok(x[k])) out[k] = x[k];
+  return out;
+};
+const TYPES = ['reps', 'time', 'assist', 'weight', 'weighted'];
+const days = (x: unknown) => (Array.isArray(x) ? [...new Set(x.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))] : undefined);
+const SET_KEYS = ['reps', 'sec', 'kg', 'assistKg'];
+
+const cleanSet = (s: Obj): Obj => {
+  const o: Obj = { ...s };
+  for (const k of SET_KEYS) if (o[k] != null && !(isFinite(+o[k]) && +o[k] >= 0 && +o[k] <= 1e5)) delete o[k];
+  return o;
+};
+
+export function cleanState(raw: Obj): Obj {
+  const r: Obj = dict(raw, () => true);
+  // An empty value must not replace a working default.
+  for (const k of ['rx', 'sessions', 'schedule', 'overrides', 'skills']) if (!isObj(r[k])) delete r[k];
+  if (!Array.isArray(r.skillOrder)) delete r.skillOrder;
+  r.logs = list(r.logs).filter(l => isDate(l.date) && Array.isArray(l.entries)).map(l => ({
+    ...l, id: text(l.id, 60) || uid(), title: l.title == null ? undefined : text(l.title, 200), kind: l.kind == null ? undefined : text(l.kind, 80),
+    durSec: fin(l.durSec) && l.durSec >= 0 ? l.durSec : undefined,
+    entries: list(l.entries).filter(e => typeof e.exId === 'string' && !BANNED.has(e.exId) && Array.isArray(e.sets)).map(e => ({ ...e, sets: list(e.sets).map(cleanSet) })),
+  }));
+  const run = isObj(r.running) ? r.running : {};
+  r.running = {
+    ...run, goalKm: fin(run.goalKm) && run.goalKm > 0 ? run.goalKm : undefined, goal1kSec: fin(run.goal1kSec) && run.goal1kSec > 0 ? run.goal1kSec : undefined,
+    runs: list(run.runs).filter(c => isDate(c.date) && isFinite(+c.km) && +c.km >= 0 && +c.km <= 1000).map(c => ({
+      ...c, id: text(c.id, 60) || uid(), km: +c.km, sec: c.sec != null && isFinite(+c.sec) && +c.sec > 0 ? +c.sec : null, act: c.act == null ? undefined : text(c.act, 40), note: c.note == null ? undefined : text(c.note, 500),
+    })),
+  };
+  r.bw = list(r.bw).filter(b => isDate(b.date) && isFinite(+b.kg) && +b.kg > 0 && +b.kg <= 1000).map(b => ({ ...b, kg: +b.kg }));
+  r.customSkills = list(r.customSkills).filter(s => typeof s.id === 'string' && !BANNED.has(s.id) && Array.isArray(s.levels)).map(s => ({
+    ...s, n: text(s.n, 80) || 'Skill', diff: fin(s.diff) ? s.diff : undefined,
+    levels: list(s.levels).slice(0, 60).map(l => ({ ...l, n: text(l.n, 200) || 'Step', ex: l.ex == null ? undefined : strings(l.ex, 80), c: l.c == null ? undefined : isObj(l.c) ? l.c : undefined, note: l.note == null ? undefined : text(l.note, 300) })),
+  })).filter(s => s.levels.length);
+  r.customExercises = list(r.customExercises).filter(e => typeof e.id === 'string' && !BANNED.has(e.id)).map(e => ({
+    ...e, n: text(e.n, 80) || 'Exercise', t: TYPES.includes(e.t) ? e.t : 'reps',
+    ...Object.fromEntries(['i', 'x', 'h', 'opts'].filter(k => e[k] != null).map(k => [k, strings(e[k], 500)])),
+  }));
+  r.machines = list(r.machines).filter(m => typeof m.id === 'string');
+  if (r.sessions != null) {
+    const s = dict(r.sessions, v => isObj(v) && Array.isArray(v.items));
+    for (const k of Object.keys(s)) s[k] = { ...s[k], n: text(s[k].n, 200) || 'Workout', focus: s[k].focus == null ? undefined : text(s[k].focus, 400), items: list(s[k].items).filter(i => typeof i.exId === 'string' && !BANNED.has(i.exId)) };
+    r.sessions = s;
+  }
+  if (r.rx != null) r.rx = dict(r.rx, v => isObj(v) && fin(v.sets) && v.sets >= 1 && v.sets <= 50 && fin(v.lo) && fin(v.hi));
+  if (r.schedule != null) r.schedule = dict(r.schedule, isObj);
+  if (r.overrides != null) r.overrides = dict(r.overrides, isObj);
+  if (r.skills != null) {
+    const k = dict(r.skills, isObj);
+    for (const id of Object.keys(k)) k[id] = { ...k[id], manual: dict(k[id].manual, v => isObj(v)), skipped: k[id].skipped == null ? undefined : Array.isArray(k[id].skipped) ? k[id].skipped.filter(Number.isInteger) : undefined, resetAt: typeof k[id].resetAt === 'string' ? k[id].resetAt : null };
+    r.skills = k;
+  }
+  r.calDays = days(r.calDays); r.cardioDays = days(r.cardioDays);
+  if (r.skillOrder != null) r.skillOrder = strings(r.skillOrder, 80).filter(k => !BANNED.has(k));
+  if (r.programStart != null && !isDate(r.programStart)) r.programStart = null;
+  if (r.planGen != null && !fin(r.planGen)) delete r.planGen;
+  // A clock far in the future would make every later edit look old, so it is pulled back to now.
+  const at = +r.updatedAt;
+  r.updatedAt = isFinite(at) && at > 0 ? Math.min(at, Date.now() + 86400000) : 0;
+  return r;
+}

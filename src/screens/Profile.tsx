@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { data, replace, resetAll, restore, setGuest, update, useS, wipeAccount } from '../engine/store';
 import { skillDef } from '../engine/library';
 import { pathSkills } from '../engine/training';
-import { todayStr } from '../engine/dates';
 import { parseImport } from '../engine/validate';
+import { downloadState } from '../engine/export';
+import { LegalLinks } from './Legal';
 import { createStore } from '../engine/tiny';
 import { auth, deleteAccount, rpc, signOut } from '../cloud/auth';
-import { flushSync, forgetSync } from '../cloud/sync';
+import { flushSync, forgetSync, sync } from '../cloud/sync';
 import { toast } from '../ui/toast';
 import { Btn, Field, Header, Icon, Seg, Sheet, Toggle, go } from '../ui/kit';
 import { AboutForm, GoalsForm, ScheduleForm } from './forms';
@@ -69,11 +70,14 @@ export default function Profile() {
   const set = (patch: Partial<Settings>) => update(s => { Object.assign(s.settings, patch); });
   const paths = pathSkills(S);
 
-  const exportData = () => {
-    const blob = new Blob([JSON.stringify({ app: 'calisthenics-coach', v: 2, exportedAt: new Date().toISOString(), data: S }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `goalrep-${todayStr()}.json`; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  const exportData = () => downloadState(S);
+  /** Signs out and, once everything is safely in the cloud, removes this account's copy so the next person on the device can't see it. */
+  const leave = async () => {
+    await flushSync();
+    const safe = sync.get().state === 'saved' && !data.get().active;
+    await signOut();
+    if (safe) { wipeAccount(id!); forgetSync(id!); }
+    else toast('Signed out. Some of your data was not in the cloud yet, so a copy stays on this device until you sign in again.');
   };
   const importData = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = '';
@@ -92,7 +96,7 @@ export default function Profile() {
       <section className="card">
         <div className="row between wrap">
           <span className="grow"><b>{email || 'Guest'}</b><span className="small muted">{id ? 'Your data follows you to any device you sign in on.' : 'Sign in to keep your data on every device.'}</span></span>
-          {id ? <Btn small onClick={() => void flushSync().then(signOut)}>Sign out</Btn> : <Btn small kind="pri" onClick={() => setGuest(false)}>Sign in</Btn>}
+          {id ? <Btn small onClick={() => void leave()}>Sign out</Btn> : <Btn small kind="pri" onClick={() => setGuest(false)}>Sign in</Btn>}
         </div>
       </section>
 
@@ -125,7 +129,7 @@ export default function Profile() {
         </div>
         <details>
           <summary>What is stored, and where</summary>
-          <p className="small muted">Your profile, schedule, workouts, cardio sessions, skill progress and weigh-ins are saved in this browser. When you are signed in, the same data is also kept in one private row of a Supabase database that only your account can read, so it follows you between devices. Guest data never leaves this device. There are no ads, analytics or trackers.</p>
+          <p className="small muted">Your profile, schedule, workouts, cardio sessions, skill progress and weigh-ins are saved in this browser. When you are signed in, the same data is also kept in one private row of a Supabase database that only your account can read, so it follows you between devices. Guest data never leaves this device. There are no ads, analytics or trackers. The <a href="#/privacy">privacy policy</a> has the details.</p>
         </details>
       </section>
 
@@ -134,6 +138,7 @@ export default function Profile() {
         <span className="grow"><b>Coach Max</b><span className="small muted">Reserved for the AI coach chat. Not built yet.</span></span>
       </section>
       <AdminCard />
+      <LegalLinks />
 
       <Sheet open={sheet === 'about'} onClose={close} title="About you"><AboutForm submit="Save" onDone={close} /></Sheet>
       <Sheet open={sheet === 'goals'} onClose={close} title="Goals"><GoalsForm submit="Save" onDone={close} /></Sheet>

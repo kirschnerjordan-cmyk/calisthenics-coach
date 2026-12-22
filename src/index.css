@@ -305,3 +305,14 @@ details ol, details ul { list-style: revert; padding-left: 24px; display: flex; 
 .stretchcard h2 { margin: 0; }
 .stretchcard p:not(.timer) { margin: 0; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+/* ---------- legal pages, consent and links ---------- */
+.legal { gap: 12px; }
+.legal h2 { margin-top: 12px; }
+.legal ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; list-style: disc; }
+.legal a, .note a, .check a, .auth-guest p a, details p a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+.legal-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.agree { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.check { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; font-size: var(--small); line-height: 1.5; cursor: pointer; }
+.check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--acc); }

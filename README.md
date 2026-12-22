@@ -30,12 +30,27 @@ The repository, the live path and the saved-data keys (`calicoach-*`) keep their
 - `src/screens` – Sign-in, Setup, Home, Workout (runner), Skills (tree), Cardio, Progress, Profile.
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
 - `public` – icons, web app manifest, service worker.
+- `src/screens/Legal.tsx` – privacy policy, consumer health data policy, terms and licenses. Set `CONTACT` there, and change `LEGAL_VERSION` in `src/cloud/auth.ts` when the wording changes in a way that matters.
 - `supabase` – SQL for the database (one private row per user, approved-email sign-up, admin card, account deletion).
 
 ## Not built yet
 
 Coach Max (the AI chat) has a marked placeholder card on Profile. No chat UI or API calls exist.
 
-## Privacy
+## Security
 
-Data is stored in the browser, and for signed-in users in one row only their account can read. No analytics or trackers.
+- Row-level security: each account reads and writes only its own row. Saves are capped at 3 MB in the database and 2 MB in the app.
+- New accounts must confirm their email. Admin rights need a listed address with a confirmation link that was really sent.
+- The built page carries a Content Security Policy (`vite.config.ts`): only this site's own code runs, and it only talks to its own database.
+- Saved and imported data is repaired by `src/engine/clean.ts` before use, and fuzz-tested.
+- Signing out removes the account's data from the device once it is safely in the cloud.
+
+## Before opening sign-ups to the public
+
+1. Replace `CONTACT` in `src/screens/Legal.tsx` with an email address, and have the legal pages reviewed.
+2. Supabase > Authentication: set up custom SMTP (the built-in sender only emails the project's own team), add the site address to the redirect URLs, turn on CAPTCHA, and set the minimum password length to 8.
+3. Remove the approved-email trigger on `auth.users`.
+
+## Copyright
+
+Copyright 2026 Goalrep. All rights reserved. The code is public so GitHub Pages can serve it; no license to reuse it is given. Open-source parts keep their own licenses, listed in `third-party-licenses.txt` on the site.

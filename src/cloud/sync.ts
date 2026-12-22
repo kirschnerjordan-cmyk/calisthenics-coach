@@ -11,6 +11,10 @@ export type SyncState = 'local' | 'syncing' | 'saved' | 'offline' | 'error';
 /** `ready` turns true once the first sync attempt for the signed-in account has finished. */
 export const sync = createStore<{ state: SyncState; ready: boolean; fresh: boolean }>({ state: 'local', ready: false, fresh: false });
 
+/** The largest save the cloud accepts: many years of training. The database has its own hard limit above this. */
+export const MAX_SAVE = 2_000_000;
+let warnedBig = false;
+
 const baseKey = (id: string) => `calicoach-base-${id}`;
 let busy = false, again = false, timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -41,6 +45,11 @@ export async function syncNow(): Promise<void> {
     }
   }
   if (!dirty) return done('saved', !remote);
+  if (new Blob([JSON.stringify(local)]).size > MAX_SAVE) {
+    if (!warnedBig) toast('Your data is too large to sync. It is still saved on this device. Export a copy from Profile, then delete old entries.', { error: true });
+    warnedBig = true;
+    return done('error');
+  }
   const push = await api('/rest/v1/user_state', { prefer: 'resolution=merge-duplicates', body: { user_id: id, data: local, updated_at: new Date(local.updatedAt).toISOString() } });
   if (!push.ok) return done(push.offline ? 'offline' : 'error');
   writeJSON(baseKey(id), local.updatedAt);

@@ -1,0 +1,133 @@
+import type { ReactNode } from 'react';
+import { LEGAL_VERSION } from '../cloud/auth';
+import { fmt } from '../engine/dates';
+import { IconBtn, go } from '../ui/kit';
+
+// The legal pages. They open without signing in. When the wording changes in a way that matters,
+// change LEGAL_VERSION in cloud/auth.ts too: it is stored with each new account's agreement.
+
+/** Where people can reach whoever runs the app. Replace with an email address before opening sign-ups to the public. */
+const CONTACT = { href: 'https://github.com/kirschnerjordan-cmyk/calisthenics-coach/issues', text: 'the Goalrep contact page on GitHub' };
+const Contact = () => <><a href={CONTACT.href} target="_blank" rel="noopener noreferrer">{CONTACT.text}</a> (it is public, so leave out personal details)</>;
+
+const PAGES: Record<string, { title: string; body: ReactNode }> = {
+  '/privacy': {
+    title: 'Privacy policy',
+    body: <>
+      <p>Goalrep is a free training tracker run by an individual in the United States. This page says what the app stores, where, and what you can do about it. The short version: your data is used to run your tracker and nothing else. It is never sold, and there are no ads, analytics or trackers.</p>
+      <h2>What is stored</h2>
+      <ul>
+        <li><b>As a guest:</b> everything you enter stays in your browser on your device. We never receive it.</li>
+        <li><b>With an account:</b> your email address, a scrambled (hashed) form of your password, when you signed up and signed in, and your agreement to these terms.</li>
+        <li><b>Your training data, with an account:</b> the name you enter, height, body weight, goals, schedule, workouts, stretches, cardio sessions, skill progress, notes and app settings.</li>
+        <li><b>Location:</b> only if you turn on GPS for a live cardio session. It is used on your device to measure distance. Your latest position is kept on the device while the session runs and removed when it ends. Only the total distance is saved.</li>
+        <li><b>Technical data:</b> the companies that host the app see your IP address and browser type when you connect, as every website does, and keep short-term logs for security.</li>
+      </ul>
+      <h2>Why it is used</h2>
+      <p>To show your tracker, keep it in sync between your devices, sign you in, send account emails you ask for, and keep the service secure. For people in the EEA and UK, the legal bases are your consent for body and training data, our agreement with you for running the account, and our legitimate interest in keeping the service secure.</p>
+      <h2>Who else handles it</h2>
+      <ul>
+        <li><b>Supabase</b> stores accounts and synced data on servers in the United States.</li>
+        <li><b>GitHub Pages</b> delivers the app’s files.</li>
+      </ul>
+      <p>They process data to provide their service to us. We don’t share your data with anyone else, unless the law requires it.</p>
+      <h2>Storage in your browser</h2>
+      <p>The app uses your browser’s storage to keep your data, your sign-in and your settings, and to work offline. It sets no advertising or tracking cookies.</p>
+      <h2>How long it is kept</h2>
+      <p>Until you delete it. Deleting your account in Profile removes your account and synced data from the live database right away. Copies in our providers’ backups and logs, if any, expire on their own schedule.</p>
+      <h2>Your choices</h2>
+      <ul>
+        <li><b>See or take your data:</b> Profile, then Export my data.</li>
+        <li><b>Correct it:</b> edit it in the app.</li>
+        <li><b>Delete it or withdraw consent:</b> Profile, then Clear all data or Delete account.</li>
+        <li><b>Ask us or object:</b> contact us as below. We won’t treat you differently for using these rights. If you are in the EEA or UK you can also complain to your data protection authority.</li>
+      </ul>
+      <p>These choices are open to everyone, wherever you live.</p>
+      <h2>Age</h2>
+      <p>Goalrep is not for children under 13, or under the older minimum age for online services where you live. If you believe a child has made an account, tell us and we will delete it.</p>
+      <h2>Security</h2>
+      <p>Data travels over encrypted connections, and database rules let each account read only its own data. No service is perfectly secure. If a breach affects your data, we will tell you and the authorities as the law requires.</p>
+      <h2>Changes and contact</h2>
+      <p>If this policy changes in a way that matters, the app will say so before the change applies to data you already gave. Questions and requests: <Contact />.</p>
+      <p><a href="#/health-data">Consumer health data policy</a> · <a href="#/terms">Terms of use</a></p>
+    </>,
+  },
+  '/health-data': {
+    title: 'Consumer health data',
+    body: <>
+      <p>Some laws, including Washington’s My Health My Data Act, give extra protection to data about your body and health. This page covers that data and adds to the <a href="#/privacy">privacy policy</a>.</p>
+      <h2>What we collect, and from where</h2>
+      <p>Body weight, height, workouts, stretches, cardio sessions, skill progress, training goals and any notes you write. It all comes from what you enter, or from your device’s GPS if you turn that on, in which case only the distance is saved.</p>
+      <h2>Why</h2>
+      <p>To show your progress, plan your sessions and sync them between your devices. We ask for your consent before you create an account. Guests’ data stays on their device.</p>
+      <h2>Who receives it</h2>
+      <p>Supabase, which stores all of the data listed above for us. We share it with no one else, have no affiliates, and never sell it.</p>
+      <h2>Your rights</h2>
+      <ul>
+        <li><b>Confirm and see it:</b> it is all in the app, and Profile, then Export my data gives you a full copy.</li>
+        <li><b>Withdraw consent and delete it:</b> Profile, then Delete account.</li>
+        <li><b>Ask or appeal:</b> contact us through <Contact />. If we turn down a request you can appeal the same way. If the appeal is turned down, you can complain to your state’s attorney general. In Washington that is at <a href="https://www.atg.wa.gov/file-complaint" target="_blank" rel="noopener noreferrer">atg.wa.gov/file-complaint</a>.</li>
+      </ul>
+    </>,
+  },
+  '/terms': {
+    title: 'Terms of use',
+    body: <>
+      <p>By using Goalrep you agree to these terms. If you don’t agree, please don’t use the app.</p>
+      <h2>Train safely: this is not medical advice</h2>
+      <p>Goalrep gives general fitness information. It is not medical advice, a diagnosis or a personal training service, and nobody reviews your plan. Calisthenics, stretching and cardio can cause serious injury. <b>Talk to a doctor before you start</b> if you have a heart condition, high blood pressure, an injury, are pregnant or recently gave birth, take medication that affects exercise, or haven’t trained in a while.</p>
+      <p><b>Stop right away</b> if you feel chest pain, dizziness, faintness, unusual shortness of breath or sharp pain, and get medical help. In an emergency, call your local emergency number. Check that bars, rings and other equipment are secure and can hold you, and don’t use the app while driving or where looking at a screen is unsafe. You choose what to attempt, and you do it at your own risk.</p>
+      <h2>Who can use it</h2>
+      <p>You must be at least 13, or the older minimum age for online services where you live. If you are under 18, a parent or guardian must agree to these terms for you.</p>
+      <h2>Your account and data</h2>
+      <p>Keep your password private and use your own email address. Your data belongs to you. You let us store and process it only to run the app for you. Keep your own export of anything you can’t afford to lose.</p>
+      <h2>Fair use</h2>
+      <p>Don’t try to break into the app or other people’s accounts, overload it, use it to break the law, or copy and resell it. We may limit or close accounts that do.</p>
+      <h2>Ownership</h2>
+      <p>The Goalrep name, logo, design and text belong to Goalrep’s owner. Open-source parts belong to their authors and are listed under <a href="#/licenses">Open-source licenses</a>.</p>
+      <h2>The service</h2>
+      <p>Goalrep is free and provided “as is” and “as available”, without warranties of any kind, as far as the law allows. It may change, have errors, be unavailable or end. If it ends, we will try to give you time to export your data.</p>
+      <h2>Liability</h2>
+      <p>As far as the law allows, Goalrep’s owner is not liable for injuries, lost data or indirect losses from using the app. Nothing here limits liability that can’t legally be limited, or takes away rights you have as a consumer where you live.</p>
+      <h2>Law, changes and contact</h2>
+      <p>These terms follow the laws of the State of New York, USA, along with any consumer protections of the place where you live. If they change in a way that matters, the app will say so. Questions: <Contact />.</p>
+      <p><a href="#/privacy">Privacy policy</a></p>
+    </>,
+  },
+  '/licenses': {
+    title: 'Open-source licenses',
+    body: <>
+      <p>Goalrep is built with these projects, used under licenses that allow it. The <a href="./third-party-licenses.txt" target="_blank" rel="noopener noreferrer">full license texts</a> ship with the app.</p>
+      <ul>
+        <li><b>Archivo</b>, the typeface. Copyright 2020 The Archivo Project Authors. SIL Open Font License 1.1, which allows free use in websites and apps, commercial ones included.</li>
+        <li><b>React, React DOM and Scheduler.</b> Copyright Meta Platforms, Inc. and affiliates. MIT License.</li>
+      </ul>
+      <p>The icons, logo and charts were drawn for this app. It uses no stock photos, music or sound files.</p>
+    </>,
+  },
+};
+
+export const isLegal = (route: string) => route in PAGES;
+
+export function LegalScreen({ route }: { route: string }) {
+  const { title, body } = PAGES[route];
+  return (
+    <main className="screen legal">
+      <header className="hdr">
+        <div className="hdr-top"><IconBtn n="back" label="Back" onClick={() => (history.length > 1 ? history.back() : go('/'))} /></div>
+        <h1 className="display">{title}</h1>
+        <p className="small muted">Last updated {fmt(LEGAL_VERSION, { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+      </header>
+      {body}
+    </main>
+  );
+}
+
+/** The links that must be reachable from the sign-in screen and Profile. */
+export function LegalLinks() {
+  return (
+    <nav className="legal-links small" aria-label="Legal">
+      <a href="#/privacy">Privacy</a><a href="#/health-data">Health data</a><a href="#/terms">Terms</a><a href="#/licenses">Licenses</a>
+    </nav>
+  );
+}

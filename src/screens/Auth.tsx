@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { auth, sendReset, setPassword, signIn, signOut, signUp } from '../cloud/auth';
+import { auth, sendReset, setPassword, signIn, signOut, signUp, weakPassword } from '../cloud/auth';
 import { setGuest } from '../engine/store';
 import { Btn, Field, Icon } from '../ui/kit';
 import { Logo } from '../ui/Logo';
+import { LegalLinks } from './Legal';
 
 const validEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
 
@@ -15,6 +16,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <p className="sub">Short calisthenics sessions, a skill tree and cardio in one tracker.</p>
       </div>
       <div className="auth-card">{children}</div>
+      <LegalLinks />
     </main>
   );
 }
@@ -36,7 +38,9 @@ export function AuthScreen() {
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
-  const [errs, setErrs] = useState<{ email?: string; pw?: string; form?: string }>({});
+  const [errs, setErrs] = useState<{ email?: string; pw?: string; agree?: string; form?: string }>({});
+  const [terms, setTerms] = useState(false);
+  const [health, setHealth] = useState(false);
   const [sent, setSent] = useState('');
 
   const swap = (m: typeof mode) => { setMode(m); setErrs({}); setSent(''); };
@@ -44,9 +48,10 @@ export function AuthScreen() {
     e.preventDefault();
     const bad: typeof errs = {};
     if (!validEmail(email)) bad.email = 'Enter a valid email address.';
-    if (mode !== 'forgot' && pw.length < 8) bad.pw = 'Passwords have at least 8 characters.';
+    if (mode === 'in' && pw.length < 8) bad.pw = 'Passwords have at least 8 characters.';
+    if (mode === 'up') { bad.pw = weakPassword(pw, email.trim()) || undefined; if (!terms || !health) bad.agree = 'Tick both boxes to create an account.'; }
     setErrs(bad);
-    if (bad.email || bad.pw) return;
+    if (bad.email || bad.pw || bad.agree) return;
     setBusy(true);
     const addr = email.trim();
     if (mode === 'forgot') {
@@ -71,6 +76,11 @@ export function AuthScreen() {
         {sent ? <p className="note ok" role="status">{sent}</p> : <>
           <Field label="Email" error={errs.email}>{(id, d) => <input id={id} aria-describedby={d} className="inp" type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} />}</Field>
           {mode !== 'forgot' && <Field label="Password" error={errs.pw} hint={mode === 'up' ? 'at least 8 characters' : undefined}>{(id, d) => <Password id={id} describedBy={d} value={pw} onChange={setPw} isNew={mode === 'up'} />}</Field>}
+          {mode === 'up' && <div className="agree">
+            <label className="check"><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} /><span>I am 13 or older (or the minimum age where I live) and agree to the <a href="#/terms" target="_blank" rel="noopener">Terms</a> and <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a>.</span></label>
+            <label className="check"><input type="checkbox" checked={health} onChange={e => setHealth(e.target.checked)} /><span>I agree that Goalrep may store my <a href="#/health-data" target="_blank" rel="noopener">body and training data</a> to run my tracker.</span></label>
+            {errs.agree && !(terms && health) && <p className="err" role="alert">{errs.agree}</p>}
+          </div>}
           {errs.form && <p className="note bad" role="alert">{errs.form}</p>}
           <Btn kind="pri" block type="submit" disabled={busy}>{busy ? 'One moment…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Email me a reset link'}</Btn>
         </>}
@@ -83,7 +93,7 @@ export function AuthScreen() {
       </form>
       <div className="auth-guest">
         <Btn block onClick={() => setGuest(true)}>Try as a guest</Btn>
-        <p className="small muted">Accounts are invite-only for now. Guest data stays on this device.</p>
+        <p className="small muted">Accounts are invite-only for now. Guest data stays on this device. By continuing you agree to the <a href="#/terms">Terms</a>.</p>
       </div>
     </Shell>
   );
@@ -91,12 +101,14 @@ export function AuthScreen() {
 
 /** Shown after opening a password-reset link. */
 export function NewPassword() {
+  const { email } = auth.use();
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (pw.length < 8) { setErr('Passwords have at least 8 characters.'); return; }
+    const weak = weakPassword(pw, email || '');
+    if (weak) { setErr(weak); return; }
     setBusy(true);
     const r = await setPassword(pw);
     if (!r.ok) setErr(r.error);
@@ -106,8 +118,9 @@ export function NewPassword() {
     <Shell>
       <form onSubmit={submit} noValidate>
         <h2>Choose a new password</h2>
+        <p className="small muted">{email ? <>For the account <b>{email}</b>. If that isn’t yours, choose Cancel.</> : 'Checking your link…'}</p>
         <Field label="New password" error={err} hint="at least 8 characters">{(id, d) => <Password id={id} describedBy={d} value={pw} onChange={setPw} isNew />}</Field>
-        <Btn kind="pri" block type="submit" disabled={busy}>{busy ? 'One moment…' : 'Save password'}</Btn>
+        <Btn kind="pri" block type="submit" disabled={busy || !email}>{busy ? 'One moment…' : 'Save password'}</Btn>
         <div className="auth-links"><button type="button" className="link" onClick={() => void signOut()}>Cancel</button></div>
       </form>
     </Shell>

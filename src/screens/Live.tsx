@@ -67,7 +67,7 @@ export function LiveSheet({ open, onClose, onStop }: { open: boolean; onClose: (
       {!l ? <>
         <Seg label="Activity" value={act} onChange={setAct} options={CARDIO.map(c => [c.id, c.n])} />
         <Toggle label="Track distance with GPS" on={gps} onChange={setGps} />
-        <p className="small muted">GPS works best outdoors with the screen on. Without it, you type the distance in when you finish. Keep this page open while you move.</p>
+        <p className="small muted">GPS works best outdoors with the screen on, and your location never leaves this device. Without it, you type the distance in when you finish. Keep this page open while you move.</p>
         <Btn kind="pri" block onClick={start}>Start</Btn>
       </> : <>
         <p className="display num" role="timer" aria-live="off" style={{ textAlign: 'center', fontSize: 48, margin: '8px 0' }}>{hms(elapsedSec(l, now))}</p>

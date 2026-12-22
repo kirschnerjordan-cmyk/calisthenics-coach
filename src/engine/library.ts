@@ -34,12 +34,12 @@ export function blankState(): State {
 const UNKNOWN: Exercise = { id: '?', n: 'Unknown exercise', t: 'reps' };
 
 export function exOf(S: State, id: string): Exercise {
-  return EX[id] || (S.customExercises || []).find(x => x.id === id) || { ...UNKNOWN, id, n: id };
+  return (Object.hasOwn(EX, id) && EX[id]) || (S.customExercises || []).find(x => x.id === id) || { ...UNKNOWN, id, n: id };
 }
 export const isTimeEx = (S: State, id: string) => exOf(S, id).t === 'time';
 
 export function skillDef(S: State, k: string): (Skill & { id: string }) | null {
-  if (SKILLS[k]) return { ...SKILLS[k], id: k };
+  if (Object.hasOwn(SKILLS, k)) return { ...SKILLS[k], id: k };
   const c = (S.customSkills || []).find(x => x.id === k);
   return c || null;
 }

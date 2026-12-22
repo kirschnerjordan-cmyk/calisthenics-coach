@@ -6,7 +6,10 @@ const API = 'https://bucbkcqgsazuvujamvga.supabase.co';
 const KEY = 'sb_publishable_NkVIKi-ITHr3LbM61byd1w_idOFBYas';
 const SESSION_KEY = 'calicoach-session-v1';
 
-interface Tokens { access_token: string; refresh_token: string; expires_at: number; email: string | null }
+/** Version of the Terms and Privacy Policy that a new account agrees to. Change it together with the text in Legal.tsx. */
+export const LEGAL_VERSION = '2026-12-22';
+
+interface Tokens { access_token: string; refresh_token: string; expires_at: number; email: string | null; recovery?: boolean }
 export interface Auth { status: 'boot' | 'out' | 'in'; id: string | null; email: string | null; recovery: boolean; notice: string }
 
 const userId = (t: Tokens | null): string | null => {
@@ -20,6 +23,7 @@ export type Result<T = unknown> = { ok: true; data: T } | { ok: false; error: st
 /** Turns any server or network failure into a short, friendly sentence. Raw error text never reaches the screen. */
 function friendly(status: number, body: Record<string, unknown>): string {
   const raw = `${body.error_code || ''} ${body.code || ''} ${body.msg || ''} ${body.message || ''} ${body.error_description || ''}`.toLowerCase();
+  if (/not authorized|email_address_not_authorized|error sending/.test(raw)) return 'We couldn’t send a confirmation email to that address. Nothing was created. Try again later, or carry on as a guest.';
   if (/invalid login|invalid_credentials/.test(raw)) return 'That email and password don’t match.';
   if (/not approved|database error|unexpected_failure/.test(raw)) return 'Accounts are invite-only right now, and that email isn’t on the list yet. You can still try everything as a guest.';
   if (/already registered|user_already_exists/.test(raw)) return 'That email already has an account. Sign in instead.';
@@ -55,8 +59,8 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; to
   }
 }
 
-function store(t: { access_token: string; refresh_token: string; expires_at?: number; expires_in?: number; user?: { email?: string } }, recovery = false) {
-  const tok: Tokens = { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at || Math.floor(Date.now() / 1000) + (t.expires_in || 3600), email: t.user?.email || tokens()?.email || null };
+function store(t: { access_token: string; refresh_token: string; expires_at?: number; expires_in?: number; user?: { email?: string } }, recovery = !!tokens()?.recovery) {
+  const tok: Tokens = { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at || Math.floor(Date.now() / 1000) + (t.expires_in || 3600), email: t.user?.email || tokens()?.email || null, recovery };
   writeJSON(SESSION_KEY, tok);
   auth.set({ status: 'in', id: userId(tok), email: tok.email, recovery, notice: '' });
 }
@@ -85,9 +89,18 @@ export function bootAuth() {
   const hash = new URLSearchParams(location.hash.replace(/^#\/?/, ''));
   if (hash.get('access_token') && hash.get('refresh_token')) {
     history.replaceState(null, '', location.pathname + location.search);
-    store({ access_token: hash.get('access_token')!, refresh_token: hash.get('refresh_token')!, expires_in: +(hash.get('expires_in') || 3600) }, hash.get('type') === 'recovery');
-    void api<{ email?: string }>('/auth/v1/user', { method: 'GET' }).then(r => { if (r.ok && r.data.email) { writeJSON(SESSION_KEY, { ...tokens(), email: r.data.email }); auth.set({ ...auth.get(), email: r.data.email }); } });
-    return;
+    // Only a password-reset link may open a session, and only as far as the "new password" screen, which names the account.
+    // Anything else could be a link crafted to sign someone into a stranger's account, so it never signs in by itself.
+    if (hash.get('type') === 'recovery') {
+      writeJSON(SESSION_KEY, null);
+      store({ access_token: hash.get('access_token')!, refresh_token: hash.get('refresh_token')!, expires_in: +(hash.get('expires_in') || 3600) }, true);
+      void api<{ email?: string }>('/auth/v1/user', { method: 'GET' }).then(r => {
+        if (r.ok && r.data.email) { writeJSON(SESSION_KEY, { ...tokens(), email: r.data.email }); auth.set({ ...auth.get(), email: r.data.email }); }
+        else clear(r.ok || !r.offline ? 'That link has expired or was already used. Ask for a new one.' : 'We couldn’t check that link. Connect to the internet and open it again.');
+      });
+      return;
+    }
+    if (!tokens()) { clear('Your email is confirmed. Sign in to get started.'); return; }
   }
   if (hash.get('error_code')) {
     history.replaceState(null, '', location.pathname + location.search);
@@ -96,7 +109,7 @@ export function bootAuth() {
   }
   const t = tokens();
   if (!t || !userId(t)) { clear(); return; }
-  auth.set({ status: 'in', id: userId(t), email: t.email, recovery: false, notice: '' });
+  auth.set({ status: 'in', id: userId(t), email: t.email, recovery: !!t.recovery, notice: '' });
 }
 
 /** A signed-in request to the auth or data API. */
@@ -107,13 +120,23 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 }
 export const rpc = <T,>(name: string) => api<T>(`/rest/v1/rpc/${name}`, { body: {} });
 
+const here = () => encodeURIComponent(location.origin + location.pathname);
+const COMMON = /^(password|passw0rd|qwerty|letmein|welcome|iloveyou|admin|abc|goalrep|12345678|11111111)[\d!.@#]*$/i;
+/** Catches the passwords attackers try first. Returns a message, or null when the password is acceptable. */
+export function weakPassword(pw: string, email: string): string | null {
+  if (pw.length < 8) return 'Passwords have at least 8 characters.';
+  const local = email.split('@')[0].toLowerCase();
+  if (COMMON.test(pw) || new Set(pw).size < 4 || (local.length > 3 && pw.toLowerCase().includes(local))) return 'That password is too easy to guess. Try a few unrelated words.';
+  return null;
+}
+
 export async function signIn(email: string, password: string): Promise<Result> {
   const r = await call<Parameters<typeof store>[0]>('/auth/v1/token?grant_type=password', { body: { email, password } });
   if (r.ok) store(r.data);
   return r;
 }
 export async function signUp(email: string, password: string): Promise<Result<{ confirm: boolean }>> {
-  const r = await call<Partial<Parameters<typeof store>[0]>>('/auth/v1/signup', { body: { email, password } });
+  const r = await call<Partial<Parameters<typeof store>[0]>>('/auth/v1/signup?redirect_to=' + here(), { body: { email, password, data: { legal_version: LEGAL_VERSION, agreed_terms_and_age: true, agreed_health_data: true, agreed_at: new Date().toISOString() } } });
   if (!r.ok) return r;
   if (r.data.access_token && r.data.refresh_token) { store(r.data as Parameters<typeof store>[0]); return { ok: true, data: { confirm: false } }; }
   const again = await signIn(email, password);
@@ -127,10 +150,10 @@ export async function signOut() {
   if (t) await call('/auth/v1/logout', { token: t.access_token, body: {} });
 }
 export const sendReset = (email: string) =>
-  call('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { body: { email } });
+  call('/auth/v1/recover?redirect_to=' + here(), { body: { email } });
 export async function setPassword(password: string): Promise<Result> {
   const r = await api('/auth/v1/user', { method: 'PUT', body: { password } });
-  if (r.ok) auth.set({ ...auth.get(), recovery: false });
+  if (r.ok) { writeJSON(SESSION_KEY, { ...tokens(), recovery: false }); auth.set({ ...auth.get(), recovery: false }); }
   return r;
 }
 /** Deletes the account and every row that belongs to it, then signs out. */

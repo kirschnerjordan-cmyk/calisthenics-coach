@@ -6,6 +6,9 @@ import { bootAuth } from './cloud/auth';
 import { initSync } from './cloud/sync';
 import { installOffer } from './screens/Profile';
 
+// On the public site, refuse to run inside someone else's page, where a hidden overlay could trick people into tapping things.
+const framed = window.top !== window.self && location.hostname.endsWith('github.io');
+
 bootAuth();
 initSync();
 
@@ -15,4 +18,6 @@ if ('serviceWorker' in navigator && window.top === window.self && (location.prot
   window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* offline support is optional */ }); });
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(framed
+  ? <main className="screen setup"><h1 className="display">Goalrep</h1><p><a href={location.href} target="_top">Open Goalrep in its own page</a></p></main>
+  : <StrictMode><App /></StrictMode>);
