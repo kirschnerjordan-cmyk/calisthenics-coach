@@ -24,13 +24,14 @@ type Prefill = { act: CardioType; km: number; sec: number };
 type Part = 'dist' | 'time' | 'pace';
 const EFFORT: [Effort, string][] = [['easy', 'Easy'], ['moderate', 'Moderate'], ['hard', 'Hard']];
 
-/** Digits fill in from the right with the colon fixed: 5 → 0:05, 50 → 0:50, 500 → 5:00. Minutes have no cap; seconds stop at 59. */
+/** Digits fill in from the right with the colon fixed: 5 → 0:05, 500 → 5:00, 10000 → 1:00:00. Last two digits are seconds, the two before are minutes, anything left is hours. */
 export function maskTime(raw: string): string {
   const d = raw.replace(/\D/g, '');
   if (!d) return '';
-  const s = Math.min(59, +d.slice(-2));
-  const m = d.length > 2 ? d.slice(0, -2) : '0';
-  return `${+m}:${String(s).padStart(2, '0')}`;
+  const total = (d.length > 4 ? +d.slice(0, -4) * 3600 : 0) + (d.length > 2 ? +d.slice(-4, -2) : 0) * 60 + Math.min(59, +d.slice(-2));
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+  const ss = String(s).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
 /** Every activity as a chip, so nothing is hidden behind a scroll. */
