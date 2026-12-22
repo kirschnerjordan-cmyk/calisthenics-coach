@@ -19,9 +19,14 @@ const ALSO: Record<string, string[]> = {
   x_wipers: ['windshield wipers', 'windscreen wipers', 'full wipers'], x_wipers_bent: ['bent knee wipers'], x_headstand: ['headstand', 'head stand'], x_headstand_tuck: ['tucked headstand'],
   x_wall_walk: ['wall walk', 'wall climb'], x_dragon_squat: ['dragon squat'], x_superman: ['superman push up', 'flying push up', 'aztec push up', 'hands and feet leave the floor'], x_split: ['front split', 'splits'], x_split_blocks: ['split on blocks'], x_half_split: ['half split', 'hamstring stretch'],
   x_iron_cross: ['iron cross', 'ring cross'], x_cross_easy: ['band assisted cross', 'slow cross negatives'], x_victorian: ['victorian', 'victorian cross'], x_victorian_easy: ['band assisted victorian'],
-  strict_pullup: ['pull up', 'pullup'], chinup: ['chin up'], pushup: ['push up', 'press up', 'burpee'], bar_dip: ['dip'], bw_squat: ['squat', 'air squat', 'jump squat', 'box jump', 'wall sit'], split_squat: ['lunge', 'step up', 'bulgarian'], pistol_squat: ['pistol'],
+  strict_pullup: ['pull up', 'pullup'], chinup: ['chin up'], pushup: ['push up', 'press up', 'burpee'], bar_dip: ['dip'], bw_squat: ['squat', 'air squat', 'jump squat', 'box jump'], split_squat: ['lunge', 'step up', 'bulgarian'], pistol_squat: ['pistol'],
   tuck_fl_row: ['row', 'inverted row', 'australian pull up', 'body row'], full_fl: ['front lever'], full_bl: ['back lever'], full_planche: ['planche'], hs_balance: ['handstand'], whspu: ['handstand push up'], full_lsit: ['l sit'], v_sit: ['v sit'], human_flag: ['human flag', 'flag'],
-  muscle_up: ['muscle up'], v_up: ['sit up', 'crunch', 'jackknife'], hollow_hold: ['hollow body'], plank: ['plank'], side_plank: ['side plank'], hanging_leg_raise: ['leg raise'], hanging_knee_raise: ['knee raise'], dead_hang: ['hang', 'grip'], sl_glute_bridge: ['hip thrust', 'glute bridge'], nordic_curl: ['nordic', 'hamstring curl'],
+  muscle_up: ['muscle up'], v_up: ['sit up', 'crunch', 'jackknife'], hollow_hold: ['hollow body'], plank: ['plank'], side_plank: ['side plank'], hanging_leg_raise: ['leg raise'], hanging_knee_raise: ['knee raise'], dead_hang: ['hang', 'grip'], sl_glute_bridge: ['one leg glute bridge', 'single leg bridge'], nordic_curl: ['nordic', 'hamstring curl'],
+  x_slr: ['slr', 'supine straight leg raise', 'lying straight leg raise', 'single straight leg raise'], x_nerve_slider: ['sciatic nerve slider', 'sciatic nerve glide', 'sciatic nerve floss', 'sciatic nerve flossing', 'supine nerve glide', 'supine sciatic nerve glide'],
+  x_glute_bridge: ['supine bridge', 'hip bridge', 'floor bridge', 'supine glute bridge', 'butt lift bridge', 'double leg bridge', 'hip thrust'], x_bird_dog: ['birddog', 'quadruped bird dog'],
+  x_sl_rdl: ['single leg romanian deadlift', 'one leg rdl', 'one leg romanian deadlift', 'single leg deadlift'], x_sl_rdl_3way: ['single leg romanian deadlift 3 way', 'single leg deadlift 3 way'], x_rdl: ['rdl', 'dumbbell rdl', 'dumbbell romanian deadlift'],
+  x_goblet_squat: ['kettlebell goblet squat', 'dumbbell goblet squat'], x_calf_raise: ['standing calf raise', 'heel raise', 'standing heel raise'], x_wall_sit: ['wall squat hold'], x_dead_bug: ['deadbug'],
+  x_side_leg_raise: ['side leg raise', 'side lying hip abduction'], x_clamshell: ['clam shell', 'clam'],
   stretch_hipflex: ['hip flexor stretch', 'kneeling hip flexor stretch', 'kneeling hip flexor'],
   stretch_quad: ['quad stretch', 'quadricep stretch'], stretch_triceps: ['overhead triceps', 'triceps stretch'], stretch_side: ['side bend stretch', 'standing lateral stretch'],
   stretch_calf: ['calf stretch', 'calf stretch hands against wall', 'standing gastrocnemius calf stretch'], stretch_behind: ['chest opener'], stretch_upperback: ['upper back stretch'],
@@ -34,17 +39,22 @@ const ALSO: Record<string, string[]> = {
 };
 const BY_KIND: Record<Kind, string> = { pull: 'strict_pullup', push: 'pushup', core: 'hollow_hold', legs: 'bw_squat', balance: 'hs_balance', stretch: 'stretch_pike' };
 
+/** Names above that only find the closest figure. They never count as the same move when a person types them. */
+const LOOSE = 'burpee,jump squat,box jump,step up,bulgarian,row,inverted row,australian pull up,body row,sit up,crunch,hip thrust,hamstring curl,grip,leg raise,knee raise,hands and feet leave the floor';
+
 const clean = (n: string) => words(n).filter(w => !/^\d+$/.test(w));
 const NAMES: { id: string; w: string[] }[] = Object.keys(DEMOS).flatMap(id => [DEMOS[id].n || EX[id]?.n, ...(ALSO[id] || [])].filter((n): n is string => !!n).map(n => ({ id, w: clean(n) }))).filter(x => x.w.length);
 
+const SAME_BUT_LOOSE = new Set(LOOSE.split(',').map(n => clean(n).join(' ')));
+
 /** The move whose whole name appears in the text; the longest name wins. */
-function byName(text: string): DemoPick | null {
+function byName(text: string): (DemoPick & { loose: boolean }) | null {
   const has = new Set(clean(text));
   let best: { id: string; w: string[] } | null = null;
   for (const x of NAMES) if (x.w.every(w => has.has(w)) && (!best || x.w.length > best.w.length)) best = x;
   if (!best) return null;
   const w = best.w;
-  return { id: best.id, exact: [...has].every(t => w.includes(t) || EXTRA.has(t) || t.length < 2) };
+  return { id: best.id, exact: [...has].every(t => w.includes(t) || EXTRA.has(t) || t.length < 2), loose: SAME_BUT_LOOSE.has(w.join(' ')) };
 }
 
 /** The figure for a step. Always finds one; `exact` is false when it shows a similar move instead of this one. */
@@ -52,10 +62,10 @@ export function demoFor(step: string, exId?: string | null, skill = '', kind?: K
   if (hasDemo(exId)) return { id: exId, exact: true };
   const own = byName(step), whole = skill ? byName(skill) : null;
   const simpler = /\b(easier|easy version|halfway)\b/i.test(step) && !/easier/i.test(demoName(own?.id || ''));
-  if (own?.exact) return simpler ? { ...own, exact: false } : own;
+  if (own?.exact) return { id: own.id, exact: !simpler };
   // "First clean dragon squat" and "Easier version of the move" are about the skill itself
   const pick = own && whole ? (words(step).length > 2 && !whole.exact ? own : whole.exact ? { ...whole, exact: !simpler } : own) : own || whole;
-  if (pick) return pick;
+  if (pick) return { id: pick.id, exact: pick.exact };
   return { id: BY_KIND[kind || guessKind(step) || guessKind(skill) || 'core'], exact: false };
 }
 
@@ -66,16 +76,15 @@ export function stepDemo(S: State, skillId: string, i: number): DemoPick | null 
   return demoFor(l?.n || d?.n || '', l?.ex?.[0], d?.n);
 }
 
-/** Figures that show a held stretch. A stretch is never given a strength move's figure. */
-const HELD = /^(stretch_|x_half_split|x_split|straddle_compression|pike_compression|german_hang|dead_hang|active_hang)/;
-/** The figure that shows exactly this move, or null. */
-export function figureFor(name: string, stretch: boolean): string | null {
+/** The figure that shows exactly this move, or null. Routines hold strength and rehab moves as well as stretches, so any figure counts. */
+export function figureFor(name: string): string | null {
   const d = byName(name);
-  return d?.exact && (!stretch || HELD.test(d.id)) ? d.id : null;
+  return d?.exact && !d.loose ? d.id : null;
 }
-/** The figure for a stretch. Nothing similar is ever shown: a wrong picture could hurt someone in rehab. */
+/** The figure for a stretch. Nothing similar is ever shown: a wrong picture could hurt someone in rehab. The name is always
+ *  checked again, so a move saved before its figure existed gets the picture as soon as there is one. */
 export function stretchDemo(id: string, name: string, fig?: string): DemoPick | null {
   if (hasDemo(`stretch_${id}`)) return { id: `stretch_${id}`, exact: true };
-  const found = fig === undefined ? figureFor(name, true) : fig;
-  return hasDemo(found) ? { id: found, exact: true } : null;
+  const found = hasDemo(fig) ? fig : figureFor(name);
+  return found ? { id: found, exact: true } : null;
 }

@@ -8,6 +8,7 @@ import { xpOf } from '../engine/xp';
 import { Bar, Btn, Field, Header, Icon, IconBtn, Seg, Sheet, go, useNow } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { stretchDemo } from '../engine/demo';
+import { useLookup } from '../ui/Matches';
 import { DemoPlayer, PastList, Thumb } from '../ui/Demo';
 import { confetti } from '../ui/confetti';
 import { beep } from './Workout';
@@ -58,6 +59,9 @@ function StretchSheet({ s, onClose }: { s: Stretch; onClose: () => void }) {
   const [w, setW] = useState(kg ? String(wOut(kg, u)) : '');
   const [err, setErr] = useState<string | null>(null);
   const demo = stretchDemo(s.id, s.n, s.fig);
+  // Moves added before the exercise list existed have no steps saved, so they are looked up by name.
+  const look = useLookup(s.id.startsWith('my_') && !s.how?.length ? s.n : '', true);
+  const how = s.how?.length ? s.how : look?.found?.how;
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     const v = w.trim() ? num(w) : 0, inKg = v ? wIn(v, u) : 0;
@@ -74,7 +78,7 @@ function StretchSheet({ s, onClose }: { s: Stretch; onClose: () => void }) {
       {demo ? <DemoPlayer id={demo.id} label={s.n} /> : <p className="note info">We don’t have an animation for this one yet.</p>}
       <p className="target">{doseOf(s)}</p>
       {s.cue && <p>{s.cue}</p>}
-      {s.how?.length ? <details open={!demo}><summary>How to do it</summary><ol>{s.how.map((t, i) => <li key={i}>{t}</li>)}</ol></details> : null}
+      {how?.length ? <details open={!s.cue}><summary>How to do it</summary><ol>{how.map((t, i) => <li key={i}>{t}</li>)}</ol></details> : null}
       <form onSubmit={save} noValidate>
         <Field label={`Weight (${u.w})`} hint="leave blank for none" error={err}>{(id, d) => <div className="with-unit">
           <input id={id} aria-describedby={d} className="inp num" inputMode="decimal" value={w} onChange={e => setW(e.target.value)} /><Btn type="submit">Save weight</Btn>

@@ -4,6 +4,15 @@ const {over,under,top,para,flat,GRIP,FLATT}=g.HANDS,BAR=2.32,PB=1.25,LB=1.32,PL=
 const free=(o={})=>({free:1,off:0,d:[0,-.7,.7],n:[-1,0,0],curl:[14,18,12],pole:[.6,-1,-.35],...o});
 const S=-1; // body faces the left of the old drawing
 const hand=(p,o={})=>({free:1,off:0,p,d:[0,-.7,.7],n:[-1,0,0],curl:[14,18,12],pole:[.6,-1,-.35],...o});
+// shared by the rehab moves
+const PLANT=()=>({ankle:[.11,.085,.50],pole:[0,1,.2],foot:0});
+const SIDES=J=>{const h=s=>({...flat(.27,J.at('uarm',s)[2]+.47,.05),pole:[.8,-.6,0]});return{L:h('L'),R:h('R')};};
+const THIGH=J=>{const k=J.at('shin','L'),h=dx=>hand([dx,k[1]-.17,k[2]+.03],{n:[-1,0,0],pole:[1,-.3,0],curl:[45,55,35]});return{L:h(.14),R:h(-.04)};};
+const ONE={ankle:[.02,.082,0],pole:[.1,0,1],foot:0,out:3};
+const reach=(c,f)=>J=>{const h=(s,x)=>{const S=J.at('uarm',s),dx=x-S[0];return hand([x,S[1]-Math.sqrt(.485**2-dx*dx-f*f),S[2]+f],{n:[-1,0,0],pole:[.6,.2,-1]});};return{L:h('L',c+.12),R:h('R',.12-c)};};
+const DBS=f=>J=>{const h=s=>{const S=J.at('uarm',s);return{...GRIP,off:0,p:[S[0]+.03,S[1]-.45,S[2]+f],d:[0,-1,.05],n:[0,-.05,-1],pole:[.6,.2,-1]};};return{L:h('L'),R:h('R')};};
+const UP=(J,s)=>hand([.17,J.at('uarm',s)[1]+.49,J.at('uarm',s)[2]+.02],{pole:[1,-.3,.2],curl:[8,8,6]});
+const LYING=J=>{const L=J.at('uarm','L'),R=J.at('uarm','R');return{L:{p:[L[0]+.03,.075,L[2]+.46],off:0,d:[.1,0,1],n:[0,1,0],pole:[.4,.6,0],curl:[14,18,12]},R:{p:[R[0]+.12,.055,L[2]+.27],off:0,d:[0,0,1],n:[0,-1,0],pole:[-.2,1,.4],curl:[4,4,4],thumb:FLATT}};};
 const T=g.POSE_TABLE={
  // held stretches, described joint by joint (kind 'raw')
  st_quad:{k:'raw',view:-1.3,L:{hip:2,knee:3},R:{hip:-6,knee:150,foot:50,add:-4},
@@ -39,6 +48,31 @@ const T=g.POSE_TABLE={
   hands:J=>{const h=(s)=>({...g.HANDS.FLAT(.27,J.at('uarm',s)[2]+.08),pole:[.3,0,-1]});return{L:h('L'),R:h('R')};}},
  st_prayer:{k:'raw',view:.4,L:{hip:2,knee:3},
   hands:J=>{const h=(s)=>({p:[.028,J.at('uarm',s)[1]-.24,J.at('uarm',s)[2]+.24],off:0,d:[0,1,.05],n:[-1,0,0],pole:[1,-.6,.1],curl:[2,2,2]});return{L:h('L'),R:h('R')};}},
+ // rehab and gym moves, also joint by joint
+ slrLow:{k:'raw',view:1.35,pitch:-90,sp:[0,0,0,4,4],L:{hip:5,knee:2,add:-3,foot:-6},R:PLANT,floor:'torso',hands:SIDES},
+ slrHigh:{k:'raw',view:1.35,pitch:-90,sp:[0,0,0,4,4],L:{hip:48,knee:2,add:-3,foot:-6},R:PLANT,floor:'torso',hands:SIDES},
+ nerveBent:{k:'raw',view:1.35,pitch:-90,sp:[0,0,2,8,6],L:{hip:98,knee:92,add:-3,foot:0},R:PLANT,floor:'torso',hands:THIGH},
+ nerveOut:{k:'raw',view:1.35,pitch:-90,sp:[0,0,2,3,2],L:{hip:98,knee:14,add:-3,foot:-6},R:PLANT,floor:'torso',hands:THIGH},
+ bridge2Down:{k:'raw',view:1.35,pitch:-90,sp:[0,0,0,5,5],L:PLANT(),floor:'torso',sz:-.47,hands:SIDES},bridge2Up:{k:'raw',view:1.35,pitch:-116,sp:[0,0,12,16,12],L:PLANT(),floor:'chest',sz:-.47,hands:SIDES},
+ dogDown:{k:'raw',view:1.35,pitch:86,sp:[0,0,0,-6,-8],L:{hip:86,knee:90,add:0,foot:70},R:{ankle:[.10,.07,-.43],pole:[0,-1,.6],foot:168},root:[0,.51,0],
+  hands:J=>{const h=s=>({...g.HANDS.FLAT(.17,J.at('uarm',s)[2]+.03),pole:[.5,.2,-1]});return{L:h('L'),R:h('R')};}},
+ dogOut:{k:'raw',view:1.35,pitch:86,sp:[0,0,0,-6,-8],L:{hip:-2,knee:3,add:-2,foot:14},R:{ankle:[.10,.07,-.43],pole:[0,-1,.6],foot:168},root:[0,.51,0],
+  hands:J=>({L:{...g.HANDS.FLAT(.17,J.at('uarm','L')[2]+.03),pole:[.5,.2,-1]},R:{p:[.15,J.at('uarm','R')[1]+.05,J.at('uarm','R')[2]+.49],off:0,d:[0,0,1],n:[-1,0,0],pole:[.6,-1,-.2],curl:[4,4,4]}})},
+ slStand:{k:'raw',view:.95,pitch:4,L:ONE,R:{hip:20,knee:48,add:-2,foot:8},root:[-.05,.915,-.01],hands:reach(0,.10)},
+ slMid:{k:'raw',view:.95,pitch:80,sp:[-2,-3,-3,-8,-8],L:ONE,R:{hip:0,knee:8,add:-3,foot:8},root:[-.05,.87,-.13],hands:reach(0,.03)},
+ slOut:{k:'raw',view:.95,pitch:80,sp:[-2,-3,-3,-8,-8],L:ONE,R:{hip:0,knee:8,add:-3,foot:8},root:[-.05,.87,-.13],hands:reach(.24,.03)},
+ slIn:{k:'raw',view:.95,pitch:80,sp:[-2,-3,-3,-8,-8],L:ONE,R:{hip:0,knee:8,add:-3,foot:8},root:[-.05,.87,-.13],hands:reach(-.24,.03)},
+ rdlTop:{k:'raw',view:1.05,db:1,L:{ankle:[.11,.082,0],pole:[.1,0,1],out:5},root:[0,.925,-.01],hands:DBS(.10)},
+ rdlLow:{k:'raw',view:1.05,db:1,pitch:72,sp:[-3,-4,-4,-10,-10],L:{ankle:[.11,.082,0],pole:[.1,0,1],out:5},root:[0,.86,-.20],hands:DBS(.0)},
+ gobTop:{k:'stand',wide:.17,out:18,gob:1},gobLow:{k:'stand',pitch:28,hip:118,knee:128,wide:.17,out:18,gob:1,sp:[0,-2,-4,-8,-8]},
+ calfUp:{k:'stand',heel:1},
+ wallSit:{k:'raw',view:1.05,L:{ankle:[.12,.082,0],pole:[.05,.2,1],out:4},root:[0,.50,-.43],wall:-.63,hands:J=>{const h=s=>hand([.15,J.at('shin',s)[1]+.085,J.at('shin',s)[2]-.14],{n:[0,-1,0],pole:[1,-.2,-.6]});return{L:h('L'),R:h('R')};}},
+ bugIn:{k:'raw',view:1.3,pitch:-90,sp:[2,2,2,5,5],L:{hip:90,knee:90,add:-2,foot:0},floor:'torso',hands:J=>({L:UP(J,'L'),R:UP(J,'R')})},
+ bugOut:{k:'raw',view:1.3,pitch:-90,sp:[2,2,2,5,5],L:{hip:12,knee:4,add:-2,foot:8},R:{hip:90,knee:90,add:-2,foot:0},floor:'torso',hands:J=>({L:UP(J,'L'),R:hand([.17,J.at('uarm','R')[1]+.14,J.at('uarm','R')[2]-.47],{pole:[.6,.4,.6]})})},
+ sideLow:{k:'raw',view:2.6,roll:-90,L:{hip:22,knee:40,add:-3,foot:10},R:{hip:-2,knee:2,add:-15,foot:0},floor:'side',hands:LYING},
+ sideHigh:{k:'raw',view:2.6,roll:-90,L:{hip:22,knee:40,add:-3,foot:10},R:{hip:-4,knee:2,add:30,foot:0},floor:'side',hands:LYING},
+ clamShut:{k:'raw',view:.75,roll:-90,L:{hip:48,knee:92,add:-2,foot:10},R:{hip:48,knee:92,add:-19,foot:10,turn:0},floor:'side',hands:LYING},
+ clamOpen:{k:'raw',view:.75,roll:-90,L:{hip:48,knee:92,add:-2,foot:10},R:{hip:48,knee:92,add:-19,foot:10,turn:48},floor:'side',hands:LYING},
  // hanging
  hang:{k:'bar'},scapUp:{k:'bar',r:.97,sh:{el:-9},sp:[0,-1,-2,0,2]},
  pullTop:{k:'bar',P:{pitch:9,spine:[-4,-6,-8,-4,-3],sh:{el:-6,pro:-10},leg:{hip:10,knee:20,foot:38,add:-5}},ang:226,r:.545,pole:[.55,-.9,-.05]},
@@ -211,6 +245,7 @@ g.solvePose=(B,D,name,m={})=>{
   else if(t.onKnee){B.pose(P);const K=kn('L');for(const s of'LR')P['hand'+s]=free({p:[s==='L'?.13:-.03,K.y+.105,K.z-.09],n:[0,-1,0],pole:[1,.1,-.6]});}
   else{const x=t.hx??.27,d=t.up?[1,.05]:/^(armsFront|standBox)$/.test(name)?[1,.0]:/armsUp|overhead/.test(name)?[.02,1]:[.05,-1];
    for(const s of'LR')freeArm(s,d,/armsUp|overhead/.test(name)?.975:.965,x,{n:t.n||[-1,0,0],pole:/armsUp|overhead/.test(name)?[.6,-.2,-.6]:[.6,-1,-.35]});}
+  if(t.gob){P._gob=1;for(let i=0;i<3;i++){B.pose(P);const S=B.Ss.L;for(const s of'LR')P['hand'+s]={off:0,p:[.062,S.y-.13,S.z+.22],d:[0,.95,.3],n:[-1,0,0],pole:[.55,-1,-.1],curl:[14,14,10]};}}
   if(t.db){P._db=1;for(const s of'LR'){const p=P['hand'+s].p;P['hand'+s]={...GRIP,p:[.2,p[1]+.06,p[2]+.03],d:[0,1,.05],n:[0,-.05,1],pole:[.7,-.2,-.5]};}}
   if(t.tilt)P.tilt=t.tilt;B.pose(P);break;}
  case 'sit':{both(flat(.27,0));P.root=[0,.3,0];P.legL.add=P.legR.add=m.straddle?34:-4;P.legL.hip=P.legR.hip=t.hip;if(m.tuck){P.legL.knee=P.legR.knee=62;P.legL.hip=P.legR.hip=name==='seatComp'?120:132;}
@@ -242,15 +277,16 @@ g.solvePose=(B,D,name,m={})=>{
   P.handL={off:0,p:[0,.052,.26],d:[0,0,1],n:[0,-1,0],pole:[0,-1,-.3],curl:[8,6,6],thumb:FLATT};P.handR=free({p:[0,1,0]});
   for(let i=0;i<40;i++){B.pose(P);const S=B.Ss.L;P.root[1]+=(.045+B.side.L.l1*.985)-S.y;P.handL.p=[S.x,.052,S.z+B.side.L.l2];const f=fkA('L');P.roll+=(f.y-.075)*30;}
   B.pose(P);const S=B.Ss.R;P.handR=free({p:[-S.x+.0,S.y+.50,S.z],n:[0,0,1],pole:[.3,-1,-.4]});B.pose(P);break;}
- case 'raw':{P.pitch=t.pitch||0;P.spine=(t.sp||[0,0,0,0,0]).slice();P.sh={el:0,pro:0,...(t.sh||{})};P.root=(t.root||[0,1,0]).slice();P._view=t.view;
+ case 'raw':{P.pitch=t.pitch||0;P.spine=(t.sp||[0,0,0,0,0]).slice();P.sh={el:0,pro:0,...(t.sh||{})};P.root=(t.root||[0,1,0]).slice();P._view=t.view;if(t.roll)P.roll=t.roll;P._dbs=t.db;
   const leg=o=>o.ankle?{toe:0,foot:0,...o,ankle:o.ankle.slice(),pole:o.pole.slice()}:{hip:2,knee:3,add:-3,foot:0,toe:0,...o};
   const J={at:(bone,s,off=[0,0,0])=>{const v=B.p[B.ix[bone+(B.ix[bone+s]!==undefined?s:'')]],sg=s==='L'?1:-1;return[v.x*sg+off[0],v.y+off[1],v.z+off[2]];}};
   P.legL=leg(t.L);P.legR=leg(typeof t.R==='function'?t.L:(t.R||t.L));both(free({p:[.3,.6,0]}));if(t.bend){P.spine_side=t.bend;}
   if(typeof t.R==='function'){B.pose(P);P.legR=leg(t.R(J));}
-  if(t.floor){dropTo(.004,t.floor==='torso'?n=>/chest|spine|pelvis/.test(n):n=>/thigh|shin|pelvis/.test(n));if(typeof t.R==='function'){P.legR=leg(t.R(J));B.pose(P);}}
-  else if(!t.root){for(let i=0;i<3;i++){B.pose(P);const a=fkA('L');P.root[1]+=.082-a.y;}}
+  if(t.floor){dropTo(.004,t.floor==='torso'?n=>/chest|spine|pelvis/.test(n):t.floor==='chest'?n=>/chest|shl|clav/.test(n):t.floor==='side'?n=>/chest|spine|pelvis|thighL|shinL|shl|uarmL/.test(n):n=>/thigh|shin|pelvis/.test(n));if(typeof t.R==='function'){P.legR=leg(t.R(J));B.pose(P);}}
+  if(t.sz)for(let i=0;i<3;i++){B.pose(P);P.root[2]+=t.sz-B.Ss.L.z;dropTo(.004,t.floor==='chest'?n=>/chest|shl|clav/.test(n):n=>/chest|spine|pelvis/.test(n));}
+  if(!t.floor&&!t.root){for(let i=0;i<3;i++){B.pose(P);const a=fkA('L');P.root[1]+=.082-a.y;}}
   if(!t.floor&&!t.root){B.pose(P);const a=fkA('L'),x=Math.abs(a.x);P.legL={ankle:[x,.082,a.z],pole:[.12,0,1],foot:0,toe:0,out:5};P.legR=t.R?P.legR:{...P.legL};}
-  B.pose(P);const h=t.hands(J);P.handL=h.L;P.handR=h.R;B.pose(P);if(t.wall)P._wall=t.wall;break;}
+  B.pose(P);const h=t.hands(J);P.handL=h.L;P.handR=h.R;B.pose(P);if(t.floor==='side')for(let i=0;i<2;i++){dropTo(.004,n=>!/^(hand|farm|f\d)/.test(n));const h=t.hands(J);P.handL=h.L;P.handR=h.R;B.pose(P);}if(t.wall)P._wall=t.wall;break;}
  case 'flag':{const v=name==='vflag';P.pitch=0;P.roll=v?166:90;for(const s of'LR')P['leg'+s]={...L,hip:t.hip||0,knee:t.knee||2,add:t.add||-5,foot:36};P.root=[v?.62:1.0,v?1.75:1.4,0];
   const lo=v?.62:.88,hi=v?1.30:1.92;P.handL={...GRIP,p:[0,hi,0],d:[-.75,0,.65],n:[-.65,0,-.75],pole:[.3,-.3,-1]};P.handR={...GRIP,p:[0,lo,0],d:[.75,0,.65],n:[.65,0,-.75],pole:[.3,-.3,-1]};
   const tl=v?.70:.975,tr=v?.90:.97;const er=()=>{B.pose(P);return (B.rs.L-tl)**2+(B.rs.R-tr)**2;};let h=.08;for(let i=0;i<160;i++){let e=er(),ok=0;for(const[k,q]of[[0,h],[0,-h],[1,h],[1,-h]]){P.root[k]+=q;const e2=er();if(e2<e){e=e2;ok=1;}else P.root[k]-=q;}if(!ok)h*=.5;}B.pose(P);break;}

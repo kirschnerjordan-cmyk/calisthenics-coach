@@ -27,6 +27,13 @@ const PT: [string, 0 | 1, string, string, string[]?][] = [
   ['Shoulder dislocates', 0, 'shoulders', 'Hold a stick or band wide and take it slowly over your head and behind you with straight arms.', ['shoulder pass through']],
   ['Pendulum exercise', 0, 'shoulders', 'Lean on a table and let the arm hang. Move your body so the arm swings in small circles.', ['codman pendulum']],
   ['Clamshell', 0, 'abductors', 'Lie on your side with knees bent, feet together. Open the top knee without rolling back.', ['clam shell']],
+  ['Straight leg raise', 0, 'quadriceps', 'Lie on your back with one knee bent. Tighten the thigh of the straight leg and lift it until your thighs are level, then lower slowly.'],
+  ['Supine sciatic nerve slider', 0, 'hamstrings', 'On your back, hold behind one thigh. Straighten the knee as you let your head go back, then bend it as you tuck your chin. Move smoothly and ease off if it tingles.', ['sciatic nerve slider', 'sciatic nerve glide', 'sciatic nerve floss']],
+  ['Glute bridge', 0, 'glutes', 'Lie on your back, knees bent, feet flat. Squeeze your glutes and lift the hips until shoulders, hips and knees line up.', ['supine bridge', 'hip bridge', 'floor bridge']],
+  ['Single leg RDL', 0, 'hamstrings', 'Stand on one leg with a soft knee. Push the hips back and let the other leg rise behind you, back flat, then stand up.', ['single leg romanian deadlift', 'single leg deadlift']],
+  ['Single leg RDL, 3 way', 0, 'hamstrings', 'Hinge on one leg and reach to the outside, the middle and the inside, keeping the hips level.', ['single leg deadlift 3 way', 'single leg romanian deadlift 3 way']],
+  ['Side-lying leg raise', 0, 'abductors', 'Lie on your side, top leg straight and in line with your body. Lift it without rolling back, then lower slowly.', ['side lying hip abduction']],
+  ['Wall sit', 0, 'quadriceps', 'Slide down a wall until your thighs are level and hold, knees over ankles.'],
   ['Bird dog', 0, 'lower back', 'On hands and knees, reach one arm and the opposite leg long, then switch.'],
   ['Dead bug', 0, 'abdominals', 'Lie on your back, arms up and knees bent. Lower the opposite arm and leg while the back stays flat.'],
   ['External rotation', 0, 'shoulders', 'Elbow bent at your side, rotate the forearm outward against a band or light weight.', ['band external rotation', 'shoulder external rotation']],
@@ -47,7 +54,7 @@ function index(rows: { item: Item; also?: string[] }[]): Entry[] {
 }
 const own = index([
   ...[...STRETCHES, ...MORE_STRETCHES].map(s => ({ item: { n: s.n, stretch: true, muscle: '', how: [s.cue], fig: `stretch_${s.id}` } })),
-  ...PT.map(([n, st, muscle, how, also]) => ({ item: { n, stretch: !!st, muscle, how: [how], fig: figureFor(n, !!st) }, also })),
+  ...PT.map(([n, st, muscle, how, also]) => ({ item: { n, stretch: !!st, muscle, how: [how], fig: figureFor(n) }, also })),
 ]);
 
 let all: Entry[] | null = null;
@@ -56,7 +63,7 @@ export async function loadCatalog(): Promise<(name: string, stretch: boolean) =>
   if (!all) {
     try {
       const rows = (await import('../data/catalog.json')).default as unknown as [string, number, string, string[]][];
-      all = [...own, ...index(rows.map(([n, st, muscle, how]) => ({ item: { n, stretch: !!st, muscle, how, fig: figureFor(n, !!st) } })))];
+      all = [...own, ...index(rows.map(([n, st, muscle, how]) => ({ item: { n, stretch: !!st, muscle, how, fig: figureFor(n) } })))];
     } catch { return (name, stretch) => lookup(own, name, stretch); }
   }
   return (name, stretch) => lookup(all!, name, stretch);
@@ -93,9 +100,8 @@ function lookup(entries: Entry[], name: string, stretch: boolean): Lookup {
   const flat = q.join('');
   const scored = new Map<Item, number>();
   for (const e of entries) {
-    if (stretch && !e.item.stretch && e.item.how.length > 1) continue; // strength lifts are not offered for a stretch
     const shared = q.filter(w => e.t.some(t => near(w, t))).length;
-    const score = Math.max((2 * shared) / (q.length + e.t.length), dice(flat, e.t.join('')) - 0.05) + (e.item.fig ? 0.02 : 0);
+    const score = Math.max((2 * shared) / (q.length + e.t.length), dice(flat, e.t.join('')) - 0.05) + (e.item.fig ? 0.02 : 0) + (stretch && e.item.stretch ? 0.02 : 0);
     if (score >= 0.55 && score > (scored.get(e.item) || 0)) scored.set(e.item, score);
   }
   return { found: null, options: [...scored].sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]) };

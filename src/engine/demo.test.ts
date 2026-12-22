@@ -35,7 +35,12 @@ describe('exercise figures', () => {
   });
   it('gives your own stretches a figure only when the name is exactly a move', () => {
     expect(stretchDemo('neck', 'Neck circles')).toEqual({ id: 'stretch_neck', exact: true }); expect(stretchDemo('my_1', 'Seated hamstring stretch')?.id).toBe('stretch_seatfold'); expect(stretchDemo('my_1', 'Grandma hamstring thing')).toBeNull();
-    expect(stretchDemo('my_2', 'Sleeper stretch')).toBeNull(); expect(stretchDemo('my_3', 'Band pull apart')).toBeNull(); expect(stretchDemo('my_4', 'Anything', 'stretch_neck')?.id).toBe('stretch_neck'); expect(demoName('stretch_neck')).toBeTruthy();
+    expect(stretchDemo('my_2', 'Sleeper stretch')).toBeNull(); expect(stretchDemo('my_3', 'Band pull apart')).toBeNull();
+    // a real routine from a physio, typed by hand, some saved with an empty picture before the figures existed
+    const mine: [string, string][] = [['Straight leg raises', 'x_slr'], ['Supine Sciatic Nerve Slider', 'x_nerve_slider'], ['Supine bridge', 'x_glute_bridge'], ['Bird dog', 'x_bird_dog'], ['Single leg RDL - 3 way', 'x_sl_rdl_3way'], ['Goblet squat', 'x_goblet_squat'], ['Single leg RDL', 'x_sl_rdl'], ['Clamshells', 'x_clamshell'], ['Dead bug', 'x_dead_bug'], ['Calf raises', 'x_calf_raise'], ['Side leg raises', 'x_side_leg_raise'], ['Wall sit', 'x_wall_sit'], ['Plank', 'plank']];
+    for (const [n, id] of mine) { expect(stretchDemo('my_x', n)?.id, n).toBe(id); expect(stretchDemo('my_x', n, '')?.id, n).toBe(id); }
+    for (const n of ['Crunch', 'Step up', 'Side bridge', 'Banded row']) expect(stretchDemo('my_x', n), n).toBeNull();
+    expect(stretchDemo('my_4', 'Anything', 'stretch_neck')?.id).toBe('stretch_neck'); expect(demoName('stretch_neck')).toBeTruthy();
   });
   it('keeps the exercise of every built-in step', () => {
     const S = blankState();

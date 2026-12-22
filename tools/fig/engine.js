@@ -123,7 +123,9 @@ class Body{
       q[f].copy(rx(L.foot||0));if(P.roll||P.yaw){q[f].premultiply(Q().setFromAxisAngle(V(0,0,1),(L.froll||0)*D2R)).premultiply(Q().setFromAxisAngle(V(0,1,0),(P.yaw||0)*D2R));}if(L.out)q[f].premultiply(Q().setFromAxisAngle(V(0,1,0),sg*L.out*D2R));
     }else{
       const ad=Q().setFromAxisAngle(V(0,0,1),sg*(L.add??-4)*D2R);
-      q[t].copy(q[0]).multiply(rx(-L.hip)).multiply(ad);this.place('shin'+s);q[k].copy(q[t]).multiply(rx(L.knee));this.place('foot'+s);q[f].copy(q[k]).multiply(rx(L.foot||0));
+      q[t].copy(q[0]).multiply(rx(-L.hip)).multiply(ad);if(L.turn){ // opens the knee while the foot stays where it is (clamshell)
+        const u=o.K.clone().sub(o.H).applyQuaternion(q[t]).add(o.A.clone().sub(o.K).applyQuaternion(q[t].clone().multiply(rx(L.knee)))).normalize();q[t].premultiply(Q().setFromAxisAngle(u,-sg*L.turn*D2R));}
+      this.place('shin'+s);q[k].copy(q[t]).multiply(rx(L.knee));this.place('foot'+s);q[f].copy(q[k]).multiply(rx(L.foot||0));
     }
     this.place('toe'+s);q[e].copy(q[f]).multiply(rx(L.toe||0));
   }

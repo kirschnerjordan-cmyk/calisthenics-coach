@@ -124,7 +124,9 @@ class Body{
       q[f].copy(rx(L.foot||0));if(P.roll||P.yaw){q[f].premultiply(Q().setFromAxisAngle(V(0,0,1),(L.froll||0)*D2R)).premultiply(Q().setFromAxisAngle(V(0,1,0),(P.yaw||0)*D2R));}if(L.out)q[f].premultiply(Q().setFromAxisAngle(V(0,1,0),sg*L.out*D2R));
     }else{
       const ad=Q().setFromAxisAngle(V(0,0,1),sg*(L.add??-4)*D2R);
-      q[t].copy(q[0]).multiply(rx(-L.hip)).multiply(ad);this.place('shin'+s);q[k].copy(q[t]).multiply(rx(L.knee));this.place('foot'+s);q[f].copy(q[k]).multiply(rx(L.foot||0));
+      q[t].copy(q[0]).multiply(rx(-L.hip)).multiply(ad);if(L.turn){ // opens the knee while the foot stays where it is (clamshell)
+        const u=o.K.clone().sub(o.H).applyQuaternion(q[t]).add(o.A.clone().sub(o.K).applyQuaternion(q[t].clone().multiply(rx(L.knee)))).normalize();q[t].premultiply(Q().setFromAxisAngle(u,-sg*L.turn*D2R));}
+      this.place('shin'+s);q[k].copy(q[t]).multiply(rx(L.knee));this.place('foot'+s);q[f].copy(q[k]).multiply(rx(L.foot||0));
     }
     this.place('toe'+s);q[e].copy(q[f]).multiply(rx(L.toe||0));
   }
@@ -252,6 +254,7 @@ class Stage{
    if(k==='bench'){const[y,z0,z1,hw]=a;box(0,y-.035,(z0+z1)/2,hw*2,.07,z1-z0,pad);for(const z of[z0+.12,z1-.12])for(const s of[-1,1])cy([s*hw*.7,0,z],[s*hw*.7,y-.07,z],.018,st);}
    if(k==='wheel'){const w=cyl(.115,dk);const h=cyl(.014,ch);add(w);add(h);this.dyn.push(()=>{const l=hand('L'),r=hand('R'),m=l.clone().add(r).multiplyScalar(.5);m.y=.115;span(h,V(-.25,m.y,m.z),V(.25,m.y,m.z));span(w,V(-.03,m.y,m.z),V(.03,m.y,m.z));});}
    if(k==='db')for(const s of'LR'){const h=add(cyl(.014,ch)),p=[add(cyl(.045,dk)),add(cyl(.045,dk))];this.dyn.push(()=>{const c=hand(s),q=B.q[B.ix['hand'+s]],x=B.side[s].d0.clone().cross(B.side[s].n0).normalize().applyQuaternion(q);c.addScaledVector(B.side[s].n0.clone().applyQuaternion(q),.03);const e=t=>c.clone().addScaledVector(x,t);span(h,e(-.12),e(.12));span(p[0],e(-.13),e(-.07));span(p[1],e(.07),e(.13));});}
+   if(k==='goblet'){const h=add(cyl(.016,ch)),p=[add(cyl(.055,dk)),add(cyl(.055,dk))];this.dyn.push(()=>{const m=hand('L').add(hand('R')).multiplyScalar(.5),e=y=>V(m.x,m.y+y,m.z);span(p[0],e(-.045),e(.03));span(h,e(-.17),e(-.045));span(p[1],e(-.245),e(-.17));});}
    if(k==='belt'){const c=[-1,1].map(()=>add(cyl(.006,ch))),pl=add(cyl(.13,dk)),hb=add(cyl(.02,ch));this.dyn.push(()=>{const p=B.p[0],q=B.q[0],w=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(p);const lo=w(0,-.05,.12);lo.y-=.36;lo.z+=.03;c.forEach((o,i)=>span(o,w((i?1:-1)*.13,.02,.10),lo));const m=lo.clone();m.y-=.11;span(pl,m.clone().add(V(-.02,0,0)),m.clone().add(V(.02,0,0)));span(hb,m.clone().add(V(-.03,0,0)),m.clone().add(V(.03,0,0)));});}
    if(k==='cable'){const[y,z]=a;cy([0,0,z],[0,y+.1,z],.04,st);cy([-.35,.02,z],[.35,.02,z],.03,st);const pu=add(cyl(.05,dk));span(pu,V(-.02,y,z-.06),V(.02,y,z-.06));const l=add(cyl(.004,ch)),b=add(cyl(.014,ch));this.dyn.push(()=>{const L=hand('L'),R=hand('R'),m=L.clone().add(R).multiplyScalar(.5);const q=B.q[B.ix.handL],n=B.side.L.n0.clone().applyQuaternion(q);n.x=0;m.addScaledVector(n,.03);span(b,V(-.32,m.y,m.z),V(.32,m.y,m.z));span(l,m,V(0,y,z-.06));});}
    if(k==='pad'){const p=box(0,0,0,.5,.07,.42,pad),c=add(cyl(.03,st)),ar=add(new TH.Mesh(new TH.ConeGeometry(.035,.08,20),blue)),as=add(cyl(.011,blue));this.dyn.push(()=>{const l=B.p[B.ix.shinL],r=B.p[B.ix.shinR],y=Math.min(l.y,r.y)-.095,z=(l.z+r.z)/2-.06;p.position.set(0,y,z);span(c,V(0,0,z),V(0,y-.03,z));ar.position.set(.36,y+.16,z);span(as,V(.36,y-.06,z),V(.36,y+.12,z));});}
