@@ -107,7 +107,7 @@ class T:
     # helpers
     def b(self, name, exact=False): return self.p.get_by_role('button', name=name, exact=exact)
     def click(self, name, exact=False): self.b(name, exact).first.click()
-    def see(self, text): expect(self.p.get_by_text(text).first).to_be_visible()
+    def see(self, text): expect(self.p.get_by_text(text).first).to_be_visible(timeout=15000)  # slow test machines draw the 3D figure in software
     def gone(self, text): expect(self.p.get_by_text(text)).to_have_count(0)
     def fill(self, label, v): self.p.get_by_label(re.compile('^' + re.escape(label))).first.fill(v)
     def sheet(self): return self.p.get_by_role('dialog')
@@ -691,7 +691,10 @@ def _(t):
             b = btns.nth(i); label = (b.get_attribute('aria-label') or b.inner_text() or '?').strip()[:30]
             if re.search('Clear all|Delete|Sign in|Import', label): continue
             try: b.click(timeout=6000)
-            except Exception as e: problems.append(f'{route} "{label}": not clickable'); continue
+            except Exception:
+                # A slow machine can still be laying the page out. One more try, from a settled page, before calling it broken.
+                try: t.p.wait_for_timeout(1500); b.scroll_into_view_if_needed(timeout=5000); b.click(timeout=15000)
+                except Exception: problems.append(f'{route} "{label}": not clickable'); continue
             t.p.wait_for_timeout(150)
             if not t.p.locator('#root main, #root .sheet').count(): problems.append(f'{route} "{label}": blank screen')
             if t.overflow(): problems.append(f'{route} "{label}": sideways scroll')
@@ -722,3 +725,4 @@ with sync_playwright() as pw:
 srv.shutdown()
 fails = [r for r in RESULTS if not r[1]]
 print(f'\n{len(RESULTS)-len(fails)} passed, {len(fails)} failed')
+sys.exit(1 if fails else 0)  # a failed test must fail the check that ran it
