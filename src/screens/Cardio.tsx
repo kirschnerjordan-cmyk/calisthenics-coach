@@ -16,6 +16,8 @@ import type { Cardio, CardioType } from '../engine/types';
 const intent = createStore<string | null>(null);
 export function openCardioLog(date: string) { intent.set(date); go('/cardio'); }
 
+const EMOJI: Record<CardioType, string> = { run: '🏃', walk: '🚶', bike: '🚴', swim: '🏊' };
+
 type Prefill = { act: CardioType; km: number; sec: number };
 function LogSheet({ edit, date, pre, onClose }: { edit: Cardio | null; date: string; pre?: Prefill; onClose: () => void }) {
   const [act, setAct] = useState<CardioType>((edit && CARDIO.some(c => c.id === edit.act) ? edit.act : pre?.act || 'run') as CardioType);
@@ -89,6 +91,7 @@ export default function CardioScreen() {
   const want = intent.use();
   const [sheet, setSheet] = useState<{ edit: Cardio | null; date: string; pre?: Prefill } | null>(null);
   const [liveOpen, setLiveOpen] = useState(false);
+  const [pick, setPick] = useState<CardioType>();
   const running = live.use();
   const [goals, setGoals] = useState(false);
   const [type, setType] = useState<'all' | CardioType>('all');
@@ -104,8 +107,11 @@ export default function CardioScreen() {
   return (
     <main className="screen acc-cardio">
       <Header title="Cardio" sub="Runs, walks, rides and swims." />
+      {!running && <div className="acts" role="group" aria-label="Start by activity">
+        {CARDIO.map(c => <button key={c.id} type="button" className={`act ${c.id}`} aria-label={`Set up a live ${c.n.toLowerCase()}`} onClick={() => { setPick(c.id); setLiveOpen(true); }}><i aria-hidden="true">{EMOJI[c.id]}</i>{c.n}</button>)}
+      </div>}
       <div className="actions">
-        <Btn kind="pri" block onClick={() => setLiveOpen(true)}><Icon n="play" />{running ? `In progress · ${hms(elapsedSec(running))}` : 'Start live session'}</Btn>
+        <Btn kind="pri" block onClick={() => { setPick(undefined); setLiveOpen(true); }}><Icon n="play" />{running ? `In progress · ${hms(elapsedSec(running))}` : 'Start live session'}</Btn>
         <Btn block onClick={log}><Icon n="plus" />Log a past session</Btn>
       </div>
       <Goals onEdit={() => setGoals(true)} />
@@ -131,7 +137,7 @@ export default function CardioScreen() {
         </ul>
       </>}
       {sheet && <LogSheet key={sheet.edit?.id || 'new'} edit={sheet.edit} date={sheet.date} pre={sheet.pre} onClose={() => setSheet(null)} />}
-      <LiveSheet open={liveOpen} onClose={() => setLiveOpen(false)} onStop={r => { setLiveOpen(false); setSheet({ edit: null, date: todayStr(), pre: r }); }} />
+      <LiveSheet open={liveOpen} initial={pick} onClose={() => setLiveOpen(false)} onStop={r => { setLiveOpen(false); setSheet({ edit: null, date: todayStr(), pre: r }); }} />
       <Sheet open={goals} onClose={() => setGoals(false)} title="Running goals">
         <RunGoalsForm submit="Save goals" onDone={() => setGoals(false)} />
       </Sheet>

@@ -4,6 +4,7 @@ import { exOf } from '../engine/library';
 import { doneSets, rxText } from '../engine/training';
 import { check, num } from '../engine/validate';
 import { hms } from '../engine/units';
+import { confetti } from '../ui/confetti';
 import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
 import type { State } from '../engine/types';
 
@@ -125,6 +126,7 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
 }
 
 function Done({ sum }: { sum: Summary }) {
+  useEffect(() => { if (!sum.partial) confetti(sum.pbs.length ? 240 : 140); }, [sum]);
   return (
     <main className="screen runner">
       <p className="eyebrow">{sum.partial ? 'Progress saved' : 'Workout complete'}</p>

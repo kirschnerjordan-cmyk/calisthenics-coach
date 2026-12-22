@@ -22,7 +22,7 @@ export function normalize(raw: unknown, sample: boolean): State {
   S.updatedAt = +r.updatedAt || 0;
   S.profile = { name: String(r.profile?.name || '').slice(0, 40), heightCm: +r.profile?.heightCm > 0 ? +r.profile.heightCm : null, weightKg: +r.profile?.weightKg > 0 ? +r.profile.weightKg : 70 };
   const theme = r.settings?.theme;
-  S.settings = { theme: theme === 'light' || theme === 'dark' ? theme : 'system', sound: r.settings?.sound !== false, vibrate: r.settings?.vibrate !== false };
+  S.settings = { look: 2, theme: theme === 'light' || theme === 'dark' ? theme : theme === 'system' && r.settings?.look === 2 ? 'system' : 'dark', sound: r.settings?.sound !== false, vibrate: r.settings?.vibrate !== false };
   S.running = { goalKm: r.running?.goalKm, goal1kSec: r.running?.goal1kSec, runs: (r.running?.runs || []).map((x: Record<string, unknown>) => { const { shape: _s, chunks: _c, ...rest } = x; return rest; }) };
   S.bw = Array.isArray(r.bw) ? r.bw : [];
   S.overrides = r.overrides || {};

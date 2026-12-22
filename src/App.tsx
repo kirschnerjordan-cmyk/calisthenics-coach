@@ -95,6 +95,9 @@ export default function App() {
     return () => mq.removeEventListener('change', apply);
   }, [S.settings.theme]);
 
+  // Each tab has its own pair of colours.
+  useEffect(() => { document.body.dataset.tab = route.split('/')[1] || 'home'; }, [route]);
+
   let view;
   if (isLegal(route)) view = <LegalScreen key={route} route={route} />;
   else if (a.status === 'boot' || (signedIn && !a.recovery && (who !== a.id || !sy.ready))) view = <Skeleton />;

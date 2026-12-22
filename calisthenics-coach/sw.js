@@ -1,6 +1,6 @@
 // Offline support. Pages are fetched fresh when the network is there and served from the cache when it is not or is very slow.
 // Hashed assets never change, so they are served from the cache first.
-const CACHE = 'goalrep-v5';
+const CACHE = 'goalrep-v6';
 const SHELL = ['./', './manifest.webmanifest', './icon.svg', './third-party-licenses.txt'];
 
 self.addEventListener('install', e => {

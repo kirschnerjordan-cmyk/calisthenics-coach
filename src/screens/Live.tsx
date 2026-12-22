@@ -21,9 +21,10 @@ function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }
 }
 
 /** Opens the start sheet, runs the clock, and hands the result to the log form on stop. */
-export function LiveSheet({ open, onClose, onStop }: { open: boolean; onClose: () => void; onStop: (r: { act: CardioType; km: number; sec: number }) => void }) {
+export function LiveSheet({ open, initial, onClose, onStop }: { open: boolean; initial?: CardioType; onClose: () => void; onStop: (r: { act: CardioType; km: number; sec: number }) => void }) {
   const l = live.use();
-  const [act, setAct] = useState<CardioType>('run');
+  const [act, setAct] = useState<CardioType>(initial || 'run');
+  useEffect(() => { if (open && initial) setAct(initial); }, [open, initial]);
   const [gps, setGps] = useState(false);
   const [err, setErr] = useState('');
   const now = useNow(!!l && !l.pausedAt, 500);

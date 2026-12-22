@@ -78,7 +78,8 @@ export interface Cardio {
   needsReview?: boolean;
 }
 
-export interface Settings { theme: 'system' | 'light' | 'dark'; sound: boolean; vibrate: boolean }
+/** `look` marks settings written since black became the default, so a later choice of "System" is kept. */
+export interface Settings { theme: 'system' | 'light' | 'dark'; sound: boolean; vibrate: boolean; look?: number }
 
 export interface State {
   v: number;

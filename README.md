@@ -19,7 +19,7 @@ GitHub Pages serves this branch as it is. `npm run build` writes the finished si
 
 ## Brand
 
-Name: Goalrep. Tagline: "Set the goal. Count the reps." The logo is a rainbow-bordered tile with a progress ring and check, drawn in `src/ui/Logo.tsx` and `public/icon.svg`. Accent colours: green #3ddc97, cyan #4cc9f0, pink #ff5e7e, amber #ffb020, violet #a78bfa on #0b0d10. The home-screen PNG icons are embedded in `index.html` and `public/manifest.webmanifest` as data URIs.
+Name: Goalrep. Tagline: "Set the goal. Count the reps." The logo is a rainbow-bordered tile with a progress ring and check, drawn in `src/ui/Logo.tsx` and `public/icon.svg`. Black (#0b0d10) by default, with a pair of rainbow colours per tab: lime #c6ff3d, cyan #3de7ff, magenta #ff3dcb, orange #ff8a3d, violet #a78bff, yellow #ffe03d. The home-screen PNG icons are embedded in `index.html` and `public/manifest.webmanifest` as data URIs.
 
 The repository, the live path and the saved-data keys (`calicoach-*`) keep their old names so existing links and data keep working.
 
