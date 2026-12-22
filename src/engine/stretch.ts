@@ -45,15 +45,53 @@ export const MORE_STRETCHES: Stretch[] = [
   { id: 'prayer', n: 'Prayer wrist stretch', cue: 'Palms together at your chest, lower the hands while the palms stay pressed.', sec: 30 },
 ];
 
+/** Gentle moves that wake a muscle up, counted in reps. They show the rehab figures. */
+export const WAKERS: Stretch[] = [
+  { id: 'bridge', n: 'Glute bridge', cue: 'On your back, feet flat. Squeeze the glutes and lift the hips, ribs down. Lower slowly.', sec: 30, reps: 12, rounds: 2, fig: 'x_glute_bridge' },
+  { id: 'birddog', n: 'Bird dog', cue: 'On hands and knees. Reach one arm and the opposite leg long, hips level. Pause, then switch.', sec: 30, reps: 8, sides: true, fig: 'x_bird_dog' },
+  { id: 'clamshell', n: 'Clamshell', cue: 'On your side, knees bent, feet together. Open the top knee without rolling the hips back.', sec: 30, reps: 12, sides: true, fig: 'x_clamshell' },
+];
+
+/** Body areas a person can pick, and the stretches for each, most useful first. The app builds the routine from these. */
+export const AREAS: { id: string; n: string; ids: string[] }[] = [
+  { id: 'neck', n: 'Neck', ids: ['neck', 'upperback', 'cross'] },
+  { id: 'shoulders', n: 'Shoulders', ids: ['arms', 'cross', 'chest', 'triceps'] },
+  { id: 'chest', n: 'Chest', ids: ['chest', 'behind', 'puppy'] },
+  { id: 'upperback', n: 'Upper back', ids: ['catcow', 'upperback', 'child', 'side'] },
+  { id: 'wrists', n: 'Arms and wrists', ids: ['wrists', 'prayer', 'triceps'] },
+  { id: 'lowerback', n: 'Lower back', ids: ['catcow', 'child', 'kneeschest', 'birddog'] },
+  { id: 'hips', n: 'Hips', ids: ['hipflex', 'pigeon', 'squat', 'clamshell'] },
+  { id: 'glutes', n: 'Glutes', ids: ['figure4', 'pigeon', 'bridge', 'kneeschest'] },
+  { id: 'hams', n: 'Hamstrings', ids: ['lyingham', 'seatfold', 'pike'] },
+  { id: 'quads', n: 'Quads', ids: ['quad', 'hipflex', 'cobra'] },
+  { id: 'inner', n: 'Inner thighs', ids: ['butterfly', 'frog', 'squat'] },
+  { id: 'calves', n: 'Calves', ids: ['calf', 'pike', 'squat'] },
+];
+const AREA_MAX = 8;
+/**
+ * The routine for the areas a person picked. One area gets all of its stretches. Several share the room: each area's first
+ * choice, then its second, and so on, so no area is left out and no stretch appears twice.
+ */
+export function areaRoutine(picked: string[]): { n: string; ids: string[] } | undefined {
+  const areas = AREAS.filter(a => picked.includes(a.id));
+  if (!areas.length) return undefined;
+  const ids: string[] = [];
+  for (let i = 0; i < 4; i++) for (const a of areas) { const id = a.ids[i]; if (id && !ids.includes(id) && ids.length < AREA_MAX) ids.push(id); }
+  const names = areas.map(a => a.n);
+  return { n: `${names.length > 2 ? `${names.length} areas` : names.join(' and ')} stretch`, ids };
+}
+/** A picked-areas routine has no saved copy: its route names the areas, as in "for-glutes-hams". */
+export const areaRouteId = (picked: string[]) => `for-${AREAS.filter(a => picked.includes(a.id)).map(a => a.id).join('-')}`;
+
 export type RoutineId = 'full' | 'quick';
 export const ROUTINES: Record<RoutineId, { n: string; ids: string[] }> = {
   full: { n: 'Full stretch', ids: STRETCHES.map(s => s.id) },
   quick: { n: 'Quick stretch', ids: ['wrists', 'catcow', 'hipflex', 'pike', 'squat'] },
 };
 
-export const findStretch = (id: string, own: Stretch[] = []) => STRETCHES.find(x => x.id === id) || MORE_STRETCHES.find(x => x.id === id) || own.find(x => x.id === id);
+export const findStretch = (id: string, own: Stretch[] = []) => STRETCHES.find(x => x.id === id) || MORE_STRETCHES.find(x => x.id === id) || WAKERS.find(x => x.id === id) || own.find(x => x.id === id);
 export const routineOf = (id: string, mine: Routine[] = []): { n: string; ids: string[] } | undefined =>
-  (Object.hasOwn(ROUTINES, id) ? ROUTINES[id as RoutineId] : mine.find(r => r.id === id));
+  (Object.hasOwn(ROUTINES, id) ? ROUTINES[id as RoutineId] : id.startsWith('for-') ? areaRoutine(id.slice(4).split('-')) : mine.find(r => r.id === id));
 
 /** A step of a routine: one stretch, one side of it and one round of it. Counted in reps when `reps` is set, otherwise timed. */
 export interface Step { s: Stretch; side?: 'Left side' | 'Right side'; sec: number; reps?: number; round?: string }

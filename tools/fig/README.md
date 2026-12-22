@@ -7,6 +7,7 @@ One 3D body plays every exercise. A move is a short list of key positions; the f
 - `engine.js`, `solve.js`, `stage.js`, `api.js`: what runs on the phone. `sh pack.sh` joins them into `public/fig/figure.js`.
 - `python3 bake.py ../../public/fig [id,id]` (after `sh pack.sh`): writes `moves.js`, the stills, thumbnails and muscle pictures. Needs `pip install playwright pillow`.
 - `python3 check.py`: looks at 14 frames between every pair of positions and prints anything that goes through the floor, a bar or a bench, or a hand that leaves its grip.
+- `python3 hands.py [id,id]`: prints every move where a hand sinks more than 1.2 cm into a leg or the other arm, and where the two hands sit on top of each other. A hand resting on a thigh reads 2 to 3 cm.
 - `a_body.py`, `mh.py`, `b_fit.py`, `c_export.py`: rebuild `body.js` from the source models (clone Charleeh/ecorche into `ecorche/`, MakeHuman's `base.obj`, `default.mhskel`, `default_weights.mhw` and the two body targets into `makehuman/`). Needs `pip install bpy trimesh scipy`.
 
 Colour only the main muscles: four at most. Raise `VER` in `src/ui/Demo.tsx` after any change to `public/fig`.

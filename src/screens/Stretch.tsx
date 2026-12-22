@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { data, restore, update, useS } from '../engine/store';
-import { ROUTINES, STRETCHES, doseOf, findStretch, minutesOf, routineOf, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
+import { AREAS, ROUTINES, STRETCHES, areaRoutine, areaRouteId, doseOf, findStretch, minutesOf, routineOf, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
 import { todayStr, uid } from '../engine/dates';
 import { fmtW, hms, wIn, wOut } from '../engine/units';
 import { check, num } from '../engine/validate';
@@ -95,6 +95,8 @@ export default function StretchHome() {
   const [routine, setRoutine] = useState<RoutineId>('full');
   const [edit, setEdit] = useState<string | null>(null); // routine id, or 'new'
   const [opened, setOpened] = useState<Record<string, boolean>>({}); // which routines are open; they start closed
+  const [areas, setAreas] = useState<string[]>([]); // body areas picked for a made-for-you routine
+  const forAreas = areaRoutine(areas);
   const close = useCallback(() => setEdit(null), []);
   const streak = stretchStreak(S), done = S.stretch.includes(todayStr());
   const start = (id: string) => go(`/stretch/${id}`);
@@ -122,6 +124,17 @@ export default function StretchHome() {
           </section>
         );
       })}
+      <h2>Stretch a muscle</h2>
+      <section className="card">
+        <p className="muted small">Pick what feels tight and we’ll choose the stretches.</p>
+        <div className="chips" role="group" aria-label="Areas to stretch">
+          {AREAS.map(a => { const on = areas.includes(a.id); return <button key={a.id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setAreas(on ? areas.filter(x => x !== a.id) : [...areas, a.id])}>{a.n}</button>; })}
+        </div>
+        {forAreas && <>
+          <Btn kind="pri" block onClick={() => start(areaRouteId(areas))}><Icon n="play" size={16} />Start · about {minutesOf(areaRouteId(areas))} min</Btn>
+          <StretchList ids={forAreas.ids} />
+        </>}
+      </section>
       <h2>Daily stretch</h2>
       <section className="card">
         <Seg label="Routine" value={routine} onChange={setRoutine} options={[['full', `Full · ${minutesOf('full')} min`], ['quick', `Quick · ${minutesOf('quick')} min`]]} />

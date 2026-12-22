@@ -7,7 +7,10 @@ const hand=(p,o={})=>({free:1,off:0,p,d:[0,-.7,.7],n:[-1,0,0],curl:[14,18,12],po
 // shared by the rehab moves
 const PLANT=()=>({ankle:[.11,.085,.50],pole:[0,1,.2],foot:0});
 const SIDES=J=>{const h=s=>({...flat(.27,J.at('uarm',s)[2]+.47,.05),pole:[.8,-.6,0]});return{L:h('L'),R:h('R')};};
-const THIGH=J=>{const k=J.at('shin','L'),h=dx=>hand([dx,k[1]-.17,k[2]+.03],{n:[-1,0,0],pole:[1,-.3,0],curl:[45,55,35]});return{L:h(.14),R:h(-.04)};};
+// a flat hand on each side of the raised thigh, fingers along it and just reaching round the back
+const BEHIND=(J,drop=[.15,.21])=>{const H=J.at('thigh','L'),K=J.at('shin','L'),on=y=>{const t=(y-H[1])/(K[1]-H[1]);return[H[0]+(K[0]-H[0])*t,H[2]+(K[2]-H[2])*t];},
+ h=(sg,dy)=>{const y=K[1]-dy,[x,z]=on(y);return hand([sg>0?x+.12:-(x-.105),y,z-.03],{d:[.12,.25,1],n:[-1,0,0],pole:[.25,-.3,-1],curl:[6,12,10]});};return{L:h(1,drop[0]),R:h(-1,drop[1])};};
+const THIGH=J=>BEHIND(J);
 const ONE={ankle:[.02,.082,0],pole:[.1,0,1],foot:0,out:3};
 const reach=(c,f)=>J=>{const h=(s,x)=>{const S=J.at('uarm',s),dx=x-S[0];return hand([x,S[1]-Math.sqrt(.485**2-dx*dx-f*f),S[2]+f],{n:[-1,0,0],pole:[.6,.2,-1]});};return{L:h('L',c+.12),R:h('R',.12-c)};};
 const DBS=f=>J=>{const h=s=>{const S=J.at('uarm',s);return{...GRIP,off:0,p:[S[0]+.03,S[1]-.45,S[2]+f],d:[0,-1,.05],n:[0,-.05,-1],pole:[.6,.2,-1]};};return{L:h('L'),R:h('R')};};
@@ -20,7 +23,7 @@ const T=g.POSE_TABLE={
  st_triceps:{k:'raw',view:.55,L:{hip:2,knee:3},
   hands:J=>({L:hand(J.at('neck','L',[.03,-.08,-.14]),{n:[0,0,1],pole:[.15,1,.25]}),R:hand(J.at('uarm','L',[.02,.29,-.06]),{n:[0,0,1],pole:[.7,.4,.5],curl:[40,50,30]})})},
  st_side:{k:'raw',view:.12,tilt:1,bend:24,L:{hip:2,knee:3,add:2},
-  hands:J=>({L:hand(J.at('uarm','L',[.1,-.55,.04]),{n:[-1,0,0]}),R:hand(J.at('head','L',[.12,.26,0]),{n:[0,-1,0],pole:[1,.3,-.2]})})},
+  hands:J=>({L:hand(J.at('uarm','L',[.19,-.53,.04]),{n:[-1,0,0]}),R:hand(J.at('head','L',[.12,.26,0]),{n:[0,-1,0],pole:[1,.3,-.2]})})},
  st_calf:{k:'raw',view:1.5708,pitch:22,sp:[0,0,0,-6,-8],L:{ankle:[.11,.085,.20],pole:[0,0,1],foot:0},R:{ankle:[.11,.085,-.44],pole:[0,0,1],foot:0},root:[0,.88,-.04],wall:.66,
   hands:J=>{const h=(s)=>({p:[.19,J.at('uarm',s)[1]-.02,.61],off:0,d:[0,1,0],n:[0,0,1],pole:[.5,-1,-.2],curl:[2,2,2]});return{L:h('L'),R:h('R')};}},
  st_behind:{k:'raw',view:1.35,sp:[-3,-6,-9,-2,-2],sh:{el:-2,pro:-20},L:{hip:2,knee:3},
@@ -37,7 +40,7 @@ const T=g.POSE_TABLE={
   R:J=>({ankle:[-J.at('shin','L')[0],J.at('shin','L')[1]-.03,J.at('shin','L')[2]+.07],pole:[1,.1,.3],foot:0}),
   hands:J=>{const h=(s,dx)=>hand([dx,J.at('thigh','L')[1]+.19,J.at('thigh','L')[2]+.05],{n:[-1,0,0],pole:[1,-.2,0],curl:[45,55,35]});return{L:h('L',.14),R:h('R',-.03)};}},
  st_lyingham:{k:'raw',view:1.5708,pitch:-90,sp:[0,0,2,6,4],L:{hip:92,knee:4,add:-3,foot:-8},R:{hip:2,knee:4,add:-3,foot:30},floor:'torso',
-  hands:J=>{const h=(s,dx)=>hand([dx,J.at('shin','L')[1]-.14,J.at('shin','L')[2]-.02],{n:[-1,0,0],pole:[1,-.3,0],curl:[45,55,35]});return{L:h('L',.13),R:h('R',-.04)};}},
+  hands:J=>BEHIND(J,[.17,.23])},
  st_cobra:{k:'raw',view:1.45,pitch:80,sp:[-16,-18,-16,-12,-10],L:{hip:-8,knee:2,add:-4,foot:62},floor:'legs',
   hands:J=>{const h=(s)=>({...g.HANDS.FLAT(.22,J.at('uarm',s)[2]+.04),pole:[.3,0,-1]});return{L:h('L'),R:h('R')};}},
  st_puppy:{k:'raw',view:1.45,pitch:108,sp:[-6,-8,-10,-12,-12],L:{ankle:[.11,.07,-.46],pole:[0,-1,.6],foot:168},root:[0,.47,-.06],
@@ -51,8 +54,8 @@ const T=g.POSE_TABLE={
  // rehab and gym moves, also joint by joint
  slrLow:{k:'raw',view:1.35,pitch:-90,sp:[0,0,0,4,4],L:{hip:5,knee:2,add:-3,foot:-6},R:PLANT,floor:'torso',hands:SIDES},
  slrHigh:{k:'raw',view:1.35,pitch:-90,sp:[0,0,0,4,4],L:{hip:48,knee:2,add:-3,foot:-6},R:PLANT,floor:'torso',hands:SIDES},
- nerveBent:{k:'raw',view:1.35,pitch:-90,sp:[0,0,2,8,6],L:{hip:98,knee:92,add:-3,foot:0},R:PLANT,floor:'torso',hands:THIGH},
- nerveOut:{k:'raw',view:1.35,pitch:-90,sp:[0,0,2,3,2],L:{hip:98,knee:14,add:-3,foot:-6},R:PLANT,floor:'torso',hands:THIGH},
+ nerveBent:{k:'raw',view:1.35,pitch:-90,sp:[0,2,6,10,6],L:{hip:98,knee:92,add:-3,foot:0},R:PLANT,floor:'torso',hands:THIGH},
+ nerveOut:{k:'raw',view:1.35,pitch:-90,sp:[0,2,6,5,2],L:{hip:98,knee:14,add:-3,foot:-6},R:PLANT,floor:'torso',hands:THIGH},
  bridge2Down:{k:'raw',view:1.35,pitch:-90,sp:[0,0,0,5,5],L:PLANT(),floor:'torso',sz:-.47,hands:SIDES},bridge2Up:{k:'raw',view:1.35,pitch:-116,sp:[0,0,12,16,12],L:PLANT(),floor:'chest',sz:-.47,hands:SIDES},
  dogDown:{k:'raw',view:1.35,pitch:86,sp:[0,0,0,-6,-8],L:{hip:86,knee:90,add:0,foot:70},R:{ankle:[.10,.07,-.43],pole:[0,-1,.6],foot:168},root:[0,.51,0],
   hands:J=>{const h=s=>({...g.HANDS.FLAT(.17,J.at('uarm',s)[2]+.03),pole:[.5,.2,-1]});return{L:h('L'),R:h('R')};}},
@@ -66,7 +69,7 @@ const T=g.POSE_TABLE={
  rdlLow:{k:'raw',view:1.05,db:1,pitch:72,sp:[-3,-4,-4,-10,-10],L:{ankle:[.11,.082,0],pole:[.1,0,1],out:5},root:[0,.86,-.20],hands:DBS(.0)},
  gobTop:{k:'stand',wide:.17,out:18,gob:1},gobLow:{k:'stand',pitch:28,hip:118,knee:128,wide:.17,out:18,gob:1,sp:[0,-2,-4,-8,-8]},
  calfUp:{k:'stand',heel:1},
- wallSit:{k:'raw',view:1.05,L:{ankle:[.12,.082,0],pole:[.05,.2,1],out:4},root:[0,.50,-.43],wall:-.63,hands:J=>{const h=s=>hand([.15,J.at('shin',s)[1]+.085,J.at('shin',s)[2]-.14],{n:[0,-1,0],pole:[1,-.2,-.6]});return{L:h('L'),R:h('R')};}},
+ wallSit:{k:'raw',view:1.05,L:{ankle:[.12,.082,0],pole:[.05,.2,1],out:4},root:[0,.50,-.43],wall:-.63,hands:J=>{const h=s=>hand([.15,J.at('shin',s)[1]+.125,J.at('shin',s)[2]-.14],{n:[0,-1,0],pole:[1,-.2,-.6]});return{L:h('L'),R:h('R')};}},
  bugIn:{k:'raw',view:1.3,pitch:-90,sp:[2,2,2,5,5],L:{hip:90,knee:90,add:-2,foot:0},floor:'torso',hands:J=>({L:UP(J,'L'),R:UP(J,'R')})},
  bugOut:{k:'raw',view:1.3,pitch:-90,sp:[2,2,2,5,5],L:{hip:12,knee:4,add:-2,foot:8},R:{hip:90,knee:90,add:-2,foot:0},floor:'torso',hands:J=>({L:UP(J,'L'),R:hand([.17,J.at('uarm','R')[1]+.14,J.at('uarm','R')[2]-.47],{pole:[.6,.4,.6]})})},
  sideLow:{k:'raw',view:2.6,roll:-90,L:{hip:22,knee:40,add:-3,foot:10},R:{hip:-2,knee:2,add:-15,foot:0},floor:'side',hands:LYING},

@@ -236,6 +236,16 @@ def _(t):
     t.click('Train anyway'); start = t.sheet().get_by_role('button', name=re.compile('^Start ')).first; start.click()
     t.click('Exit'); t.see('Today') if not t.p.get_by_text('Leave this workout?').count() else t.click('Exit without saving')
 
+@test('stretch: pick a muscle and the app builds the routine', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.open('/stretch'); t.see('Stretch a muscle'); assert not t.b('Start · about').count(), 'nothing to start until an area is picked'
+    t.click('Glutes'); t.see('Glute bridge'); t.see('Lying figure four'); expect(t.p.get_by_role('button', name='Glutes')).to_have_attribute('aria-pressed', 'true')
+    card = t.p.locator('section.card', has=t.p.get_by_role('group', name='Areas to stretch'))
+    assert card.locator('.stretchrow').count() == 4 and card.locator('.stretchrow .thumb img').count() == 4, 'every chosen stretch has its picture'
+    t.click('Hamstrings'); expect(card.locator('.stretchrow')).to_have_count(7); t.click('Hamstrings'); expect(card.locator('.stretchrow')).to_have_count(4)
+    t.click('Start · about'); t.see('Glutes stretch'); t.see('Lying figure four'); assert not t.overflow()
+    t.click('Exit'); t.see('Stretch a muscle')
+
 @test('stretch: every control, finish, streak, exit early', nets=('fast', 'slow'))
 def _(t):
     t.guest(); t.see('Daily stretch'); t.p.locator('.stretchcta').click(); t.see('Start stretching')

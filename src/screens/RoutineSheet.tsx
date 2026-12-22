@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { update, useS } from '../engine/store';
-import { MORE_STRETCHES, STRETCHES, doseOf, findStretch, type Stretch } from '../engine/stretch';
+import { MORE_STRETCHES, STRETCHES, WAKERS, doseOf, findStretch, type Stretch } from '../engine/stretch';
 import { loadCatalog, type Item } from '../engine/catalog';
 import { useLookup, Matches } from '../ui/Matches';
 import { wIn, wOut } from '../engine/units';
@@ -97,7 +97,7 @@ export function RoutineSheet({ id, newId, onClose }: { id: string | null; newId:
     });
     onClose();
   };
-  const spare = [...own, ...STRETCHES, ...MORE_STRETCHES].filter(s => !ids.includes(s.id));
+  const spare = [...own, ...STRETCHES, ...MORE_STRETCHES, ...WAKERS].filter(s => !ids.includes(s.id));
   return (
     <Sheet open onClose={onClose} title={form ? (form.was ? 'Edit stretch' : 'Your own stretch') : was ? 'Edit routine' : 'New routine'}>
       {form ? <StretchForm was={form.was} onSave={keep} onCancel={() => setForm(null)} /> : <>
