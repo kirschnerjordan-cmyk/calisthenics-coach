@@ -178,7 +178,25 @@ export function pathSkills(S: State): string[] {
 const inWeekOrder = (days: number[]) => [...new Set(days)].sort((a, b) => a - b);
 
 function planSig(S: State) {
-  return pathSkills(S).map(k => { const t = skillTree(S, k); return `${k}:${t.paused ? 'p' : t.cur ? t.cur.i : 'x'}`; }).join('|') + '@' + inWeekOrder(S.calDays).join('');
+  return pathSkills(S).map(k => { const t = skillTree(S, k); return `${k}:${t.paused ? 'p' : t.cur ? t.cur.i : 'x'}`; }).join('|') + '@' + inWeekOrder(S.calDays).join('') + '#2';
+}
+
+/** Moves a person either can do or can't do yet, and the path that teaches each one. */
+const TAUGHT_BY: Record<string, string> = { strict_pullup: 'pullup', freestanding_hs: 'handstand', full_lsit: 'lsit', whspu: 'hspu', tuck_planche: 'planche', v_sit: 'vsit', elbow_lever: 'elbowlever' };
+
+/**
+ * Some paths open with a move that another path ends on: the muscle-up starts from a strict pull-up. While the person is
+ * still working up to that move on its own chosen path, the day trains the next open step of that path instead of
+ * asking for a move they can't do yet. Prefers a step no other day already has.
+ */
+function stepToward(S: State, own: string, ex: string, taken: Set<string>): SkillLevel | null {
+  const k = TAUGHT_BY[ex];
+  if (!k || k === own || !pathSkills(S).includes(k)) return null;
+  const def = skillDef(S, k)!, t = skillTree(S, k);
+  const at = def.levels.findIndex(l => l.ex?.includes(ex));
+  if (t.paused || !t.cur || at < 0 || t.cur.i >= at) return null;
+  const open = def.levels.slice(t.cur.i, at).filter((l, n) => l.ex?.length && t.nodes[t.cur!.i + n].status !== 'done');
+  return open.find(l => !taken.has(l.ex![0])) || open[0] || null;
 }
 
 /**
@@ -199,8 +217,13 @@ export function syncPlan(S: State) {
       if (t.paused) return null;
       const from = t.cur ? t.cur.i : def.levels.length - 1;
       const lv = def.levels.slice(from).find(l => l.ex?.length) || def.levels.slice(0, from).reverse().find(l => l.ex?.length);
-      return lv ? { n: def.n, ex: lv.ex![0], c: lv.c || {}, lvn: lv.n } : null;
+      return lv ? { id, n: def.n, ex: lv.ex![0], c: lv.c || {}, lvn: lv.n } : null;
     }).filter(x => x !== null);
+    const taken = new Set(focus.map(f => f.ex));
+    for (const f of focus) {
+      const lv = stepToward(S, f.id, f.ex, taken);
+      if (lv) { f.ex = lv.ex![0]; f.c = lv.c || {}; f.lvn = lv.n; taken.add(f.ex); }
+    }
     keys = [];
     if (focus.length && days.length) {
       const buckets: (typeof focus)[] = days.map(() => []);

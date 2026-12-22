@@ -71,6 +71,23 @@ describe('plan', () => {
     skipTo(s, 'pullup', 2); syncPlan(s);
     expect(s.sessions[s.schedule['0'].cal!].items[0].exId).toBe('assisted_pullup');
   });
+  it('trains toward a move the person cannot do yet instead of asking for it', () => {
+    // Muscle-up opens with "a strict pull-up". Someone still on scapular pull-ups gets the next pull-up step on that day.
+    const s = blankState(); s.skillOrder = ['pullup', 'muscleup']; s.calDays = [2, 5];
+    markDone(s, 'pullup', 0, ''); syncPlan(s);
+    const ex = () => [s.schedule['2'].cal!, s.schedule['5'].cal!].map(k => s.sessions[k].items[0].exId);
+    expect(ex()).toEqual(['scap_pullup', 'assisted_pullup']);
+    expect(s.sessions[s.schedule['5'].cal!]).toMatchObject({ n: 'Muscle-up', focus: 'Assisted pull-ups, decreasing assistance' });
+    // Once the first strict pull-up is there, the muscle-up day asks for strict pull-ups again.
+    for (let i = 1; i <= 5; i++) markDone(s, 'pullup', i, ''); syncPlan(s);
+    expect(ex()).toEqual(['strict_pullup', 'strict_pullup']);
+    // Without the pull-up path chosen there is nothing to say the person can't do one.
+    const solo = blankState(); solo.skillOrder = ['muscleup']; solo.calDays = [2]; syncPlan(solo);
+    expect(solo.sessions[solo.schedule['2'].cal!].items[0].exId).toBe('strict_pullup');
+    // Moves that can be scaled, like a hollow hold, stay where each path has them.
+    const both = blankState(); both.skillOrder = ['frontlever', 'handstand']; both.calDays = [2, 5]; markDone(both, 'handstand', 0, ''); syncPlan(both);
+    expect(both.sessions[both.schedule['5'].cal!].items[0].exId).toBe('hollow_hold');
+  });
 });
 
 describe('week', () => {

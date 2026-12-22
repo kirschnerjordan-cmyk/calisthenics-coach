@@ -36,7 +36,7 @@ export function normalize(raw: unknown, sample: boolean): State {
   S.skills = r.skills || {};
   for (const k of Object.keys(S.skills)) S.skills[k] = { ...S.skills[k], manual: S.skills[k].manual || {}, resetAt: S.skills[k].resetAt || null };
   S.skillOrder = Array.isArray(r.skillOrder) ? r.skillOrder : d.skillOrder;
-  S.stretch = Array.isArray(r.stretch) ? r.stretch.filter((x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)) : [];
+  S.stretch = Array.isArray(r.stretch) ? [...new Set<string>(r.stretch.filter((x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort() : [];
   S.myStretches = r.myStretches || []; S.myRoutines = r.myRoutines || [];
   S.stretchKg = r.stretchKg || {}; S.stretchLog = r.stretchLog || [];
   S.customSkills = r.customSkills || []; S.customExercises = r.customExercises || []; S.machines = r.machines || [];
