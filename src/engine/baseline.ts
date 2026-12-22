@@ -14,7 +14,10 @@ export const QUESTIONS: Question[] = [
   { id: 'pull', q: 'Pull-ups in a row', hint: 'full hang to chin over the bar', opts: [[0, '0'], [1, '1–2'], [3, '3–4'], [5, '5–7'], [8, '8–9'], [10, '10–14'], [15, '15+']] },
   { id: 'hang', q: 'How long can you hang from a bar?', opts: [[0, 'Under 10 s'], [10, '10 s'], [30, '30 s'], [60, '1 min+']], show: a => at(a, 'pull') === 0 },
   { id: 'push', q: 'Push-ups in a row', opts: [[0, '0'], [1, '1–9'], [10, '10–24'], [25, '25–39'], [40, '40+']] },
+  { id: 'squat', q: 'Bodyweight squats in a row', hint: 'heels down, full depth', opts: [[0, '0–9'], [10, '10–19'], [20, '20–29'], [30, '30+']] },
   { id: 'plank', q: 'Plank hold', opts: [[0, 'Under 30 s'], [30, '30 s'], [60, '1 min'], [120, '2 min+']] },
+  { id: 'knee', q: 'Hanging knee raises in a row', hint: 'knees to hip height, no swinging', opts: [[0, '0'], [1, '1–7'], [8, '8–14'], [15, '15+']], show: a => at(a, 'pull') >= 1 || at(a, 'hang') >= 30 },
+  { id: 'pistol', q: 'Single-leg (pistol) squat', opts: [[0, 'Not yet'], [1, 'Down to a box'], [2, 'Full depth']], show: a => at(a, 'squat') >= 30 },
   { id: 'dip', q: 'Parallel bar dips in a row', opts: [[0, '0'], [1, '1–4'], [5, '5–9'], [10, '10–19'], [20, '20+']], show: a => at(a, 'push') >= 10 },
   { id: 'hs', q: 'Handstand', opts: [[0, 'Not yet'], [1, 'Against a wall'], [5, 'Free, 5 s'], [10, 'Free, 10 s'], [30, 'Free, 30 s+']], show: a => at(a, 'push') >= 25 },
   { id: 'lsit', q: 'L-sit', opts: [[0, 'Not yet'], [1, 'Knees tucked'], [5, '5 s'], [10, '10 s'], [20, '20 s+']], show: a => at(a, 'plank') >= 60 && at(a, 'push') >= 10 },
@@ -39,6 +42,11 @@ function facts(a: Answers) {
   if (n('plank') >= 30) sure.plank = n('plank');
   if (n('plank') >= 60) implied.hollow_hold = n('plank') >= 120 ? 45 : 30;
   if (n('plank') >= 120) implied.side_plank = 45;
+  if (n('squat') >= 10) sure.bw_squat = n('squat');
+  if (n('pistol') >= 1) sure.box_pistol = 8;
+  if (n('pistol') >= 2) sure.pistol_squat = 1;
+  if (n('knee') >= 1) sure.hanging_knee_raise = n('knee');
+  if (n('knee') >= 15) Object.assign(implied, { compression_single: 12, tuck_comp_lift: 10 });
   if (n('hs') >= 1) { sure.wall_hs = 30; implied.overhead_elevation = 30; }
   if (n('hs') >= 5) sure.freestanding_hs = n('hs');
   if (n('lsit') >= 1) sure.tuck_lsit = 10;

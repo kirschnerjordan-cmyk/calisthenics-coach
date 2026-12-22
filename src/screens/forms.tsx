@@ -22,8 +22,8 @@ export function goalName(S: State, k: string): string {
   if (k === 'pullup' && skillTree(S, k).nodes[5]?.status !== 'done') return 'First strict pull-up';
   return skillDef(S, k)?.n || k;
 }
-/** Running is on unless the person turned it off. Older saves count as on when they have running goals, runs or cardio days. */
-export const runningOn = (S: State) => S.runOn ?? !!(S.running.goalKm || S.running.goal1kSec || S.running.runs.length || S.cardioDays.length);
+/** Running is on from the start unless the person turns it off. Older saves count as on when they have running goals, runs or cardio days. */
+export const runningOn = (S: State) => S.runOn ?? (!S.setupDone || !!(S.running.goalKm || S.running.goal1kSec || S.running.runs.length || S.cardioDays.length));
 
 export function AboutForm({ submit, onDone, extra }: FormProps) {
   const S = useS();
@@ -145,7 +145,7 @@ export function GoalsForm({ submit, onDone, extra }: FormProps) {
   const all = skillsByDifficulty(S);
   const [picked, setPicked] = useState<string[]>(S.skillOrder.length ? S.skillOrder.filter(k => skillDef(S, k)) : ['pullup']);
   const [showAll, setShowAll] = useState(false);
-  const [run, setRun] = useState(S.setupDone ? runningOn(S) : S.runOn ?? false);
+  const [run, setRun] = useState(S.setupDone ? runningOn(S) : S.runOn ?? true);
   const [err, setErr] = useState('');
   const goals = useRunGoals();
   const start = useState(picked)[0];

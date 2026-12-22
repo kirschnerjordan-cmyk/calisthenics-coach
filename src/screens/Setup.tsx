@@ -42,7 +42,7 @@ export default function Setup({ again = false }: { again?: boolean }) {
           {runningOn(S) && <div><dt>Running</dt><dd>{[S.running.goalKm && `Run ${fmtD(S.running.goalKm, u)}`, S.running.goal1kSec && `1 ${u.d === 'mi' ? 'mile' : 'km'} in ${hms(S.running.goal1kSec * unitKm(u))}`].filter(Boolean).join(' · ') || 'On, no goal yet'}</dd></div>}
           {S.cardioDays.length > 0 && <div><dt>{runningOn(S) ? 'Running days' : 'Cardio days'}</dt><dd>{dayList(S.cardioDays, 'None yet')}</dd></div>}
         </dl>
-        <Btn kind="pri" block onClick={() => { update(s => { s.setupDone = true; if (!s.logs.length) s.programStart = todayStr(); }); location.hash = again ? '/profile' : '/'; }}>{again ? 'Back to Profile' : 'Go to Home'}</Btn>
+        <Btn kind="pri" block onClick={() => { update(s => { s.runOn = runningOn(s); s.setupDone = true; if (!s.logs.length) s.programStart = todayStr(); }); location.hash = again ? '/profile' : '/'; }}>{again ? 'Back to Profile' : 'Go to Home'}</Btn>
       </>}
     </main>
   );

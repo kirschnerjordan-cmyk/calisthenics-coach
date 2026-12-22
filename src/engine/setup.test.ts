@@ -63,10 +63,10 @@ describe('calories', () => {
 
 describe('starting check', () => {
   it('asks a beginner little and never about skills far out of reach', () => {
-    expect(ids({})).toEqual(['pull', 'push', 'plank']);
-    expect(ids({ pull: 0, push: 1, plank: 0 })).toEqual(['pull', 'hang', 'push', 'plank']);
+    expect(ids({})).toEqual(['pull', 'push', 'squat', 'plank']);
+    expect(ids({ pull: 0, push: 1, plank: 0 })).toEqual(['pull', 'hang', 'push', 'squat', 'plank']);
     expect(ids({ pull: 3, push: 10, plank: 30 })).not.toContain('mu');
-    expect(ids({ pull: 10, push: 40, plank: 120, dip: 10 })).toEqual(['pull', 'push', 'plank', 'dip', 'hs', 'lsit', 'mu', 'fl', 'pl']);
+    expect(ids({ pull: 10, push: 40, plank: 120, dip: 10 })).toEqual(['pull', 'push', 'squat', 'plank', 'knee', 'dip', 'hs', 'lsit', 'mu', 'fl', 'pl']);
   });
   it('places each path from the answers', () => {
     const at = (k: string, a: Record<string, number>) => startingStep(SKILLS[k].levels, a);
@@ -74,6 +74,7 @@ describe('starting check', () => {
     expect(at('pullup', { pull: 3 })).toBe(7);            // next: 5 in a row
     expect(at('muscleup', { pull: 5 })).toBe(2); expect(at('muscleup', { pull: 0 })).toBe(0);
     expect(at('frontlever', { pull: 8, fl: 1 })).toBe(5); expect(at('handstand', { hs: 10 })).toBe(6);
+    expect(at('pistol', { squat: 30, pistol: 1 })).toBe(1); expect(at('pistol', { squat: 30 })).toBe(0); expect(at('lsit', { knee: 15 })).toBe(2);
     expect(at('planche', { push: 25 })).toBe(0);          // push-ups alone don't prove planche work
   });
   it('can be redone lower, keeps steps ticked by hand and ignores hidden answers', () => {
