@@ -530,6 +530,11 @@ body[data-tab=admin] { --a1: #ffe03d; --a2: #3ddc97; }
 
 /* ---------- stretch section ---------- */
 .screen.stretch h2 { margin-bottom: 0; }
+body[data-tab=coach] { --a1: #3ddc97; --a2: #3de7ff; }
+.tabbar a { text-align: center; line-height: 1.15; }
+@media (max-width: 899px) { .tabbar.eight { grid-template-columns: repeat(8, 1fr); gap: 0; width: calc(100% - 8px); max-width: 600px; padding: 4px 2px; } .tabbar.eight a { font-size: 10px; min-width: 0; } }
+.ideas { list-style: none; margin: 0; padding: 0; }
+.ideas li { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-top: 1px solid var(--line); }
 .thumb.own { display: grid; place-items: center; color: #ff8ad8; }
 .routine h3 { margin: 0; }
 .stretchlist.edit li > span.grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }

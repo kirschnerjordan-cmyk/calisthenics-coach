@@ -125,10 +125,6 @@ export default function Profile() {
         </details>
       </section>
 
-      <section className="card soon" aria-label="Coach Max placeholder">
-        <Icon n="bot" />
-        <span className="grow"><b>Coach Max</b><span className="small muted">Reserved for the AI coach chat. Not built yet.</span></span>
-      </section>
       <LegalLinks />
 
       <Sheet open={sheet === 'about'} onClose={close} title="About you"><AboutForm submit="Save" onDone={close} /></Sheet>

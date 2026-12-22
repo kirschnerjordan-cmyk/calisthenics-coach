@@ -40,7 +40,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`) keep their
 
 ## Not built yet
 
-Coach Max (the AI chat) has a marked placeholder card on Profile. No chat UI or API calls exist.
+Coach Max (the AI chat) has its own section describing the idea. No chat UI or API calls exist.
 
 ## Security
 

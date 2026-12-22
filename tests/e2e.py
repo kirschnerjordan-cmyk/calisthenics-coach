@@ -131,6 +131,14 @@ def test(name, nets=('fast',), sw=False):
     def deco(fn): TESTS.append((name, fn, nets, sw)); return fn
     return deco
 
+@test('coach: own section, says it is not ready, no chat box')
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not ready yet'); t.see('What Coach Max will do')
+    expect(t.p.locator('main.coach input, main.coach textarea')).to_have_count(0); assert not t.overflow()
+    t.p.screenshot(path='/tmp/coach-phone.png')
+    t.p.set_viewport_size({'width': 1280, 'height': 800}); t.p.screenshot(path='/tmp/coach-desk.png')
+    t.done()
+
 # ---------- Sign-in screen ----------
 @test('auth: validation, modes, eye toggle', nets=('fast', 'slow'))
 def _(t):

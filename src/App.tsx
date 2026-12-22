@@ -11,6 +11,7 @@ import Skills, { SkillTree } from './screens/Skills';
 import CardioScreen from './screens/Cardio';
 import Progress from './screens/Progress';
 import Profile from './screens/Profile';
+import Coach from './screens/Coach';
 import Admin from './screens/Admin';
 import Workout from './screens/Workout';
 import StretchHome, { StretchRun } from './screens/Stretch';
@@ -24,6 +25,7 @@ const TABS = [
   { to: '/cardio', label: 'Cardio', icon: 'cardio' },
   { to: '/stretch', label: 'Stretch', icon: 'stretch' },
   { to: '/progress', label: 'Progress', icon: 'progress' },
+  { to: '/coach', label: 'Coach Max', icon: 'bot' },
   { to: '/profile', label: 'Profile', icon: 'profile' },
 ];
 
@@ -33,7 +35,7 @@ const ADMIN = { to: '/admin', label: 'Admin', icon: 'chart' };
 function TabBar({ route }: { route: string }) {
   const admin = useIsAdmin();
   return (
-    <nav className={`tabbar ${admin ? 'seven' : 'six'}`} aria-label="Main">
+    <nav className={`tabbar ${admin ? 'eight' : 'seven'}`} aria-label="Main">
       {(admin ? [...TABS, ADMIN] : TABS).map(t => {
         const on = t.to === '/' ? route === '/' : route.startsWith(t.to);
         return <a key={t.to} href={`#${t.to}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon n={t.icon} /><span>{t.label}</span></a>;
@@ -68,6 +70,7 @@ function Screen({ route }: { route: string }) {
   if (route.startsWith('/skills/')) return <SkillTree id={tail(route.slice(8))} />;
   if (route === '/cardio') return <CardioScreen />;
   if (route === '/progress') return <Progress />;
+  if (route === '/coach') return <Coach />;
   if (route === '/profile') return <Profile />;
   if (route === '/admin') return <Admin />;
   return <Home />;
