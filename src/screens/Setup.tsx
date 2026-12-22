@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { update, useS } from '../engine/store';
-import { skillDef } from '../engine/library';
-import { hms } from '../engine/units';
+import { pathSkills, skillTree } from '../engine/training';
+import { fmtD, hms, unitKm } from '../engine/units';
 import { todayStr } from '../engine/dates';
-import { Btn, Icon, go } from '../ui/kit';
-import { AbilityForm, AboutForm, GoalsForm, ScheduleForm } from './forms';
+import { Btn, Icon, dayList, go } from '../ui/kit';
+import { Thumb } from '../ui/Demo';
+import { AbilityForm, AboutForm, GoalsForm, ScheduleForm, goalName, runningOn } from './forms';
 
-const STEPS = ['About you', 'What you can do now', 'Your goals', 'Your week', 'You’re set'];
-const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const days = (d: number[]) => [...d].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(x => DAY[x]).join(', ') || 'None yet';
+const STEPS = ['About you', 'Where you are now', 'Your goals', 'Your week', 'You’re set'];
 
 /** First-time setup: one screen per step, a progress indicator and a way to skip each step. */
 export default function Setup({ again = false }: { again?: boolean }) {
@@ -17,7 +16,7 @@ export default function Setup({ again = false }: { again?: boolean }) {
   const next = () => { setStep(step + 1); window.scrollTo(0, 0); };
   const skip = <Btn kind="ghost" onClick={next}>Skip for now</Btn>;
   const form = { submit: 'Next', onDone: next, extra: skip };
-  const name = (k: string) => (k === 'pullup' ? 'First strict pull-up' : skillDef(S, k)?.n || k);
+  const u = S.settings.units;
   return (
     <main className="screen setup" aria-label="Set up your training">
       {again && <div className="row"><Btn small onClick={() => go('/profile')}><Icon n="x" size={16} />Cancel</Btn></div>}
@@ -32,12 +31,16 @@ export default function Setup({ again = false }: { again?: boolean }) {
       {step === 2 && <GoalsForm {...form} />}
       {step === 3 && <ScheduleForm {...form} />}
       {step === 4 && <>
+        <h2>Where you start</h2>
+        <ul className="list startlist">
+          {pathSkills(S).map((k, i) => { const cur = skillTree(S, k).cur; return (
+            <li key={k} className="exrow"><Thumb id={cur?.exId} /><span className="grow"><b>{goalName(S, k)}{i === 0 && pathSkills(S).length > 1 ? <span className="tagx current">Main goal</span> : null}</b><span className="small muted">{cur ? `First step: ${cur.n}` : 'You can already do every step'}</span></span></li>
+          ); })}
+        </ul>
         <dl className="card summary">
-          <div><dt>Primary goal</dt><dd>{S.skillOrder[0] ? name(S.skillOrder[0]) : 'Not chosen yet'}</dd></div>
-          <div><dt>Long-term skills</dt><dd>{S.skillOrder.slice(1).map(name).join(', ') || 'None yet'}</dd></div>
-          <div><dt>Running</dt><dd>{[S.running.goalKm && `Run ${S.running.goalKm} km`, S.running.goal1kSec && `1 km in ${hms(S.running.goal1kSec)}`].filter(Boolean).join(' · ') || 'No goal yet'}</dd></div>
-          <div><dt>Calisthenics days</dt><dd>{days(S.calDays)}</dd></div>
-          <div><dt>Cardio days</dt><dd>{days(S.cardioDays)}</dd></div>
+          <div><dt>Calisthenics days</dt><dd>{dayList(S.calDays, 'None yet')}</dd></div>
+          {runningOn(S) && <div><dt>Running</dt><dd>{[S.running.goalKm && `Run ${fmtD(S.running.goalKm, u)}`, S.running.goal1kSec && `1 ${u.d === 'mi' ? 'mile' : 'km'} in ${hms(S.running.goal1kSec * unitKm(u))}`].filter(Boolean).join(' · ') || 'On, no goal yet'}</dd></div>}
+          {S.cardioDays.length > 0 && <div><dt>{runningOn(S) ? 'Running days' : 'Cardio days'}</dt><dd>{dayList(S.cardioDays, 'None yet')}</dd></div>}
         </dl>
         <Btn kind="pri" block onClick={() => { update(s => { s.setupDone = true; if (!s.logs.length) s.programStart = todayStr(); }); location.hash = again ? '/profile' : '/'; }}>{again ? 'Back to Profile' : 'Go to Home'}</Btn>
       </>}

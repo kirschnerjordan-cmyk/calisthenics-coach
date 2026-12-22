@@ -3,10 +3,12 @@ import ex1 from '../data/ex1.json';
 import ex2 from '../data/ex2.json';
 import ex3 from '../data/ex3.json';
 import ex4 from '../data/ex4.json';
+import ex5 from '../data/ex5.json';
 
-const lib: any = { ...core, ex: { ...ex1, ...ex2, ...ex3, ...ex4 } };
+const lib: any = { ...core, ex: { ...ex1, ...ex2, ...ex3, ...ex4, ...ex5 } };
 import type { Exercise, Skill, State } from './types';
 import { todayStr } from './dates';
+import { METRIC } from './units';
 
 // Exercise library, skills and the starting plan, taken from the original app.
 export const EX: Record<string, Exercise> = (lib as any).ex;
@@ -19,7 +21,7 @@ export function sampleState(): State {
   return {
     ...d, v: 2, updatedAt: 0, logs: [], running: { runs: [] }, bw: [], stretch: [], calDays: [3, 6, 0], cardioDays: [], programStart: todayStr(),
     profile: { name: '', heightCm: null, weightKg: 70 },
-    settings: { theme: 'system', sound: true, vibrate: true },
+    settings: { theme: 'system', sound: true, vibrate: true, units: { ...METRIC } },
   };
 }
 

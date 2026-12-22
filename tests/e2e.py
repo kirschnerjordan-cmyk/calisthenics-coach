@@ -61,7 +61,7 @@ class FakeSupabase:
         return ok({'message': 'unknown'}, 404)
 
 import datetime
-FIXED = datetime.datetime(2026, 12, 23, 17, 0, tzinfo=datetime.timezone.utc)
+FIXED = datetime.datetime(2026, 12, 27, 17, 0, tzinfo=datetime.timezone.utc)
 RESULTS = []
 def record(name, ok, detail=''):
     RESULTS.append((name, ok, detail)); print(('PASS ' if ok else 'FAIL ') + name + (f'  -- {detail}' if detail else ''), flush=True)
@@ -74,10 +74,10 @@ class T:
         self.fake = FakeSupabase()
         self.ctx.route(API + '/**', self.fake.handle)
         self.p = self.ctx.new_page(); self.errors = []
-        # Fixed clock on a Wednesday, a training day in the guest sample plan, so results don't depend on today's date.
+        # Fixed clock on a Sunday, a training day in the guest sample plan, so results don't depend on today's date.
         self.p.clock.set_system_time(FIXED)
         self.p.on('pageerror', lambda e: self.errors.append(str(e)))
-        self.p.on('console', lambda m: self.errors.append('console: ' + m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        self.p.on('console', lambda m: self.errors.append('console: ' + m.text) if m.type == 'error' and 'Failed to load resource' not in m.text and 'GPU stall' not in m.text else None)
         self.p.on('dialog', lambda d: (self.errors.append('native dialog: ' + d.message), d.accept()))
         if net == 'slow': self.throttle(True)
     def throttle(self, on):
@@ -234,6 +234,7 @@ def _(t):
 
 @test('stretch: timer moves on by itself; early exit after half counts')
 def _(t):
+    t.ctx.route('**/fig3d.js*', lambda r: r.abort())  # fast-forwarding the clock would draw thousands of 3D frames
     t.guest(); t.p.clock.install(time=FIXED); t.p.reload(); t.p.locator('.stretchcta').click()
     t.p.get_by_role('radio', name=re.compile('^Quick')).click(); t.click('Start stretching'); t.see('Wrist stretch')
     t.p.clock.run_for(41000); t.see('Cat-cow'); t.p.clock.run_for(41000); t.see('Left side'); t.p.clock.run_for(31000); t.see('Right side')
@@ -243,9 +244,12 @@ def _(t):
 @test('skills: custom skill, tree nodes, path actions', nets=('fast', 'slow'))
 def _(t):
     t.guest(); t.p.get_by_role('link', name='Skills').click(); t.see('My paths')
-    t.click('New skill'); t.click('Add skill'); t.see('Give the skill a name.'); t.see('at least two steps')
-    t.fill('Skill name', 'Pull-up'); t.fill('Steps, easiest first', 'a\nb'); t.click('Add skill'); t.see('already have a skill')
-    t.fill('Skill name', 'Ring sit hold'); t.fill('Steps, easiest first', 'Tuck hold\nOne leg\nFull'); t.click('Add skill')
+    t.click('New skill'); t.click('Add skill'); t.see('Type the name of a skill.')
+    t.fill('Skill name', 'dragon fly'); t.see('Steps to Dragon flag'); expect(t.p.locator('.steplist li')).to_have_count(5); expect(t.p.locator('.steplist .thumb')).to_have_count(5)
+    t.fill('Skill name', 'Zorblax'); t.see('What kind of move is it?'); t.click('Add skill'); t.see('Pick what kind of move it is.')
+    t.sheet().get_by_role('radio', name='Core').click(); t.see('Steps to Zorblax')
+    t.fill('Skill name', 'Ring sit hold'); t.see('Steps to Ring sit hold'); t.click('Edit', True); t.fill('Steps, easiest first', 'one'); t.click('Add skill'); t.see('at least two steps')
+    t.fill('Steps, easiest first', 'Tuck hold\nOne leg\nFull'); t.click('Add skill')
     t.see('Ring sit hold'); t.see('Current')
     t.p.locator('.tree .node > button').nth(2).click(); t.fill('Level or reps note', '3 reps'); t.click('Skip to this node'); t.see('Skipped ahead')
     t.p.locator('.tree .node > button').nth(0).click(); t.click('Unskip this node')
@@ -253,10 +257,11 @@ def _(t):
     t.p.locator('.tree .node > button').nth(0).click(); t.click('Reset this node'); t.see('Node reset.')
     t.click('Pause this path'); t.click('Resume this path')
     t.click('Edit this skill'); t.fill('Skill name', 'Ring sit holds'); t.click('Save changes'); t.see('Ring sit holds')
-    t.click('Make this my primary goal'); t.click('Remove from my paths'); t.see('removed from your paths'); t.click('Undo')
+    t.click('Make this my main goal'); t.click('Remove from my paths'); t.see('removed from your paths'); t.click('Undo')
     t.p.get_by_role('link', name='Skills').click(); expect(t.p.locator('.pathcard').first).to_contain_text('Ring sit holds'); t.p.locator('.pathcard').first.click()
     t.click('Delete this skill'); t.see('deleted')
-    for i in range(t.p.locator('ul.list button').count()):
+    expect(t.p.locator('ul.list button').first).to_be_visible()
+    for i in range(t.p.locator('ul.list button').count() - 1):  # one fewer after the first is added
         t.p.locator('ul.list button').nth(i).click(); expect(t.p.locator('ol.tree')).to_be_visible()
         if i == 0: t.click('Add to my paths'); t.see('Remove from my paths')
         t.click('Back')
@@ -272,20 +277,20 @@ def _(t):
 @test('cardio: live session, log, edit, delete, goals, charts', nets=('fast', 'slow'))
 def _(t):
     t.guest(); t.p.get_by_role('link', name='Cardio').click()
-    t.click('Start live session'); t.sheet().get_by_role('radio', name='Swim').click() if t.sheet().get_by_role('radio', name='Swim').count() else t.sheet().get_by_text('Swim').click()
+    t.click('Start live session'); t.sheet().get_by_role('radio', name='Walk').click()
     t.sheet().get_by_text('Track distance with GPS').click(); t.sheet().get_by_text('Track distance with GPS').click()
     t.click('Start', True); t.see('Session in progress'); t.p.wait_for_timeout(1200)
     t.click('Pause', True); t.click('Resume', True); t.close_sheet(); t.see('In progress')
     t.click('In progress'); t.click('Finish and save'); t.see('Log cardio')
     t.click('Save session'); t.see('Enter a valid') if False else None
     expect(t.p.locator('.sheet .err, .sheet [role=alert]').first).to_be_visible()
-    t.fill('Distance (km)', '0.8'); t.fill('Duration (min:sec)', '12:30'); t.click('Save session'); expect(t.sheet()).to_have_count(0)
-    t.click('Log a past session'); t.fill('Date', '2099-01-01'); t.fill('Distance (km)', 'x'); t.fill('Duration (min:sec)', 'abc'); t.click('Save session')
-    t.see('can’t be in the future'); t.fill('Date', '2026-12-23'); t.fill('Distance (km)', '5'); t.fill('Duration (min:sec)', '25:00'); t.fill('Notes', 'easy'); t.click('Save session')
+    t.fill('Distance (km)', '0.8'); t.fill('Time (min:sec)', '12:30'); t.click('Save session'); expect(t.sheet()).to_have_count(0)
+    t.click('Log a past session'); t.fill('Date', '2099-01-01'); t.fill('Distance (km)', 'x'); t.fill('Time (min:sec)', 'abc'); t.click('Save session')
+    t.see('can’t be in the future'); t.fill('Date', '2026-12-23'); t.fill('Distance (km)', '5'); t.fill('Time (min:sec)', '25:00'); t.fill('Notes', 'easy'); t.click('Save session')
     t.see('History'); t.p.locator('ul.list button').first.click(); t.fill('Distance (km)', '5.5'); t.click('Save changes')
     t.p.locator('ul.list button').first.click(); t.sheet().get_by_role('button', name='Delete').click(); t.see('Cardio session deleted.'); t.click('Undo')
     t.p.get_by_text('Time', exact=True).first.click(); t.p.get_by_text('Distance', exact=True).first.click()
-    t.p.locator('.seg').nth(1).get_by_text('Cycle').click(); t.click('Show all activities')
+    t.p.get_by_role('radiogroup', name='Activity shown').get_by_text('Walk').click(); t.p.get_by_role('radiogroup', name='Activity shown').get_by_text('All').click()
     t.click('Set goals'); t.fill('Run distance goal (km)', 'abc'); t.click('Save goals'); expect(t.p.locator('.sheet .err').first).to_be_visible()
     t.fill('Run distance goal (km)', '5'); t.fill('1 km time goal (min:sec)', '5:00'); t.click('Save goals'); t.see('Running goals')
     t.click('Edit', True); t.fill('Run distance goal (km)', ''); t.fill('1 km time goal (min:sec)', ''); t.click('Save goals'); t.see('Set a running goal')
@@ -328,10 +333,61 @@ def _(t):
     t.signin(setup_done=False)
     t.see('Step 1 of 5'); t.click('Next'); expect(t.p.locator('.err').first).to_be_visible()
     t.fill('Name', 'Jordan'); t.fill('Body weight (kg)', '75'); t.click('Next')
-    t.see('Step 2 of 5'); t.p.locator('select').first.select_option('2'); t.click('Next')
+    t.see('Step 2 of 5'); t.p.get_by_role('radiogroup', name='Pull-ups in a row').get_by_role('radio', name='3–4').click(); t.click('Next')
     t.see('Step 3 of 5'); t.click('Skip for now')
     t.see('Step 4 of 5'); t.click('Next'); t.see('You’re set'); t.click('Go to Home'); t.see('Hi, Jordan')
     expect(t.p.locator('.pill')).to_contain_text(re.compile('Saved|Syncing'), timeout=20000)
+
+@test('setup: units, short check, running switch, main goal, Sunday first')
+def _(t):
+    t.signin(setup_done=False); t.see('Step 1 of 5')
+    t.fill('Body weight (kg)', '86'); t.p.get_by_role('radiogroup', name='Weight unit').get_by_text('lb').click()
+    expect(t.p.get_by_label('Body weight (lb)')).to_have_value('189.6'); t.fill('Body weight (lb)', '190')
+    t.fill('Height (cm)', '190.5'); t.p.get_by_role('radiogroup', name='Height unit').get_by_text('ft').click()
+    expect(t.p.get_by_label('Feet')).to_have_value('6'); expect(t.p.get_by_label('Inches')).to_have_value('3')
+    t.p.get_by_label('Inches').fill('14'); t.click('Next'); t.see('inches from 0 to 11'); t.p.get_by_label('Inches').fill('3'); t.click('Next')
+    t.see('Step 2 of 5'); g = lambda n: t.p.get_by_role('radiogroup', name=re.compile('^' + re.escape(n)))
+    expect(t.p.locator('form .field')).to_have_count(3)
+    g('Pull-ups in a row').get_by_role('radio', name='0', exact=True).click(); t.see('How long can you hang'); expect(g('Muscle-ups')).to_have_count(0)
+    g('How long can you hang').get_by_role('radio', name='30 s').click(); g('Push-ups in a row').get_by_role('radio', name='1–9').click(); expect(g('Parallel bar dips')).to_have_count(0); expect(g('Handstand')).to_have_count(0)
+    t.click('Next'); t.see('Step 3 of 5')
+    expect(t.p.get_by_label(re.compile('Run distance goal'))).to_have_count(0); sw = t.p.get_by_role('switch', name='Add running'); expect(sw).to_have_attribute('aria-checked', 'false')
+    t.p.locator('.chip', has_text='Planche').first.click(); t.see('Which one matters most?')
+    t.p.get_by_role('radiogroup', name=re.compile('Which one')).get_by_text('Planche').click()
+    sw.click(); t.p.get_by_role('radiogroup', name='Distance unit').get_by_text('Miles').click(); t.fill('Run distance goal (mi)', '3'); t.fill('1 mile time goal (min:sec)', '8:30'); t.click('Next')
+    t.see('Step 4 of 5'); assert t.p.locator('.days').first.locator('button').first.inner_text() == 'Sun', 'week does not start on Sunday'
+    t.see('Running days'); t.click('Next'); t.see('Main goal'); t.see('Run 3 mi · 1 mile in 8:30'); t.see('First step: Controlled scapular pull-ups')
+    t.click('Go to Home'); t.see('Hi'); assert t.p.locator('nav.week button span').first.inner_text() == 'Sun'
+    t.p.get_by_role('link', name='Profile').click(); t.see('190 lb · 6′3″')
+
+@test('visuals: every place an exercise appears shows it, and the 3D figure moves', nets=('fast',))
+def _(t):
+    t.guest(); n = t.p.locator('.exrow').count(); assert n >= 3 and t.p.locator('.exrow .thumb img').count() == n, 'home list is missing pictures'
+    t.p.locator('.exrow').first.click(); expect(t.p.locator('.demo[data-state=on]')).to_be_visible(timeout=60000); t.see('How to do it')
+    for v in ['Side', 'Front', 'Back', '3D']: t.sheet().get_by_role('radio', name=v, exact=True).click()
+    t.click('Zoom in'); t.click('Zoom out'); t.click('Full screen'); t.p.keyboard.press('Escape'); expect(t.sheet()).to_be_visible(); t.close_sheet()
+    t.click('Start workout'); expect(t.p.locator('.demo[data-state=on]')).to_be_visible(timeout=60000)
+    a = t.p.locator('.demo-stage').screenshot(); t.p.wait_for_timeout(900); b = t.p.locator('.demo-stage').screenshot(); assert a != b or not t.b('Pause the animation').count(), 'the figure is not moving'
+    t.click('Exit'); t.open('/skills/muscleup'); assert t.p.locator('.node').count() == t.p.locator('.node .thumb').count()
+    t.p.locator('.node > button').first.click(); expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); t.close_sheet()
+    bad = t.p.evaluate("Promise.all([...document.images].map(i => fetch(i.src).then(r => r.ok ? null : i.src))).then(x => x.filter(Boolean))"); assert not bad, bad
+
+@test('visuals: a broken connection keeps the picture and offers a retry')
+def _(t):
+    t.ctx.route('**/fig3d.js*', lambda r: r.abort()); t.guest(); t.p.locator('.exrow').first.click(); t.see('Try again'); expect(t.p.locator('.demo-stage > img')).to_be_visible()
+    t.ctx.unroute('**/fig3d.js*'); t.click('Animation didn’t load'); expect(t.p.locator('.demo[data-state=on]')).to_be_visible(timeout=60000)
+
+@test('cardio: fill any two, other activities, calories, miles')
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Cardio').click(); t.click('Log a past session'); L = lambda n: t.sheet().get_by_label(re.compile('^' + re.escape(n)))
+    L('Distance').fill('5'); L('Time').fill('27:30'); expect(L('Pace')).to_have_value('5:30')
+    L('Pace').fill('6:00'); expect(L('Distance')).to_have_value('4.58'); expect(L('Time')).to_have_value('27:30')
+    L('Distance').fill('10'); expect(L('Time')).to_have_value('1:00:00'); t.see('kcal')
+    t.sheet().get_by_role('radio', name='Cycle').click(); L('Distance').fill('20'); L('Speed').fill('24'); expect(L('Time')).to_have_value('50:00'); t.click('Save session'); t.see('24 km/h')
+    t.click('Log a past session'); t.sheet().get_by_role('radio', name='Jump rope').click(); expect(L('Distance')).to_have_count(0); L('Time').fill('15:00'); t.sheet().get_by_role('radio', name='Hard').click(); t.click('Save session'); t.see('Jump rope')
+    t.click('Log a past session'); t.sheet().get_by_role('radio', name='Other').click(); L('Time').fill('60:00'); t.click('Save session'); t.see('Give it a name'); L('What did you do').fill('Tennis'); t.click('Save session'); t.see('Tennis')
+    t.p.get_by_role('link', name='Profile').click(); t.p.get_by_role('radiogroup', name='Distance unit').get_by_text('miles').click(); t.p.get_by_role('link', name='Cardio').click(); t.see('12.43 mi'); t.see('mph')
+    t.p.get_by_text('Calories', exact=True).first.click(); assert not t.overflow()
 
 @test('account: sync, offline edits, reconnect, sign out', nets=('fast', 'slow'))
 def _(t):
@@ -449,7 +505,8 @@ def _(t):
 def _(t):
     t.open(); t.fake.delay = 0
     pages = []
-    for i in range(100):
+    N = int(os.environ.get('LOAD', 100))  # lower this on a small machine
+    for i in range(N):
         # each person is a separate browser profile sharing one server
         ctx = t.p.context.browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); ctx.route(API + '/**', t.fake.handle)
         p = ctx.new_page(); p.goto(BASE); p.get_by_role('button', name='Create account').click()
@@ -462,10 +519,10 @@ def _(t):
     for i, (_, p) in enumerate(pages):
         p.get_by_label(re.compile('^Name')).fill(f'Person {i}'); p.get_by_label(re.compile('^Body weight')).fill(str(50 + i)); p.get_by_role('button', name='Next', exact=True).click()
     deadline = time.time() + 60
-    while time.time() < deadline and sum(1 for k in ids if k in t.fake.rows) < 100: pages[0][1].wait_for_timeout(300)
+    while time.time() < deadline and sum(1 for k in ids if k in t.fake.rows) < N: pages[0][1].wait_for_timeout(300)
     names = {t.fake.rows[k]['profile']['name'] for k in ids if k in t.fake.rows}
     for ctx, _ in pages: ctx.close()
-    assert len(ids) == 100 and len(names) == 100, f'{len(ids)} accounts, {len(names)} distinct saves'
+    assert len(ids) == N and len(names) == N, f'{len(ids)} accounts, {len(names)} distinct saves'
 
 # ---------- Offline app shell ----------
 @test('offline: reload the app with no connection', sw=True)
@@ -508,7 +565,7 @@ def _(t):
     assert not problems, '; '.join(problems[:8])
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch()
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     for name, fn, nets, sw in TESTS:
         for net in nets:
             if ONLY and ONLY not in name: continue

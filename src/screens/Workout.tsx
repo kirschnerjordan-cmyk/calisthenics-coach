@@ -3,7 +3,8 @@ import { data, discardWorkout, elapsedSec, finishWorkout, patchActive, update, u
 import { exOf } from '../engine/library';
 import { doneSets, rxText } from '../engine/training';
 import { check, num } from '../engine/validate';
-import { hms } from '../engine/units';
+import { hms, wIn, wOut } from '../engine/units';
+import { DemoPlayer, HowToText, Thumb, hasDemo } from '../ui/Demo';
 import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
 import type { State } from '../engine/types';
 
@@ -53,7 +54,7 @@ function Rest({ a, S, paused }: { a: Active; S: State; paused: boolean }) {
       </div>
       <p className="display timer num" role="timer" aria-live="off">{hms(Math.max(0, Math.ceil(left / 1000)))}</p>
       <Bar value={Math.max(0, rest.total - left / 1000)} max={rest.total} label="Rest elapsed" />
-      <p className="muted small">Up next: {exOf(S, next.exId).n}, set {setNo} of {next.sets.length}</p>
+      <div className="upnext"><Thumb id={next.exId} /><p className="muted small">Up next: {exOf(S, next.exId).n}, set {setNo} of {next.sets.length}</p></div>
       <div className="grid4">
         <Btn onClick={() => shift(-15000)} aria-label="15 seconds less">−15 s</Btn>
         <Btn onClick={toggle} disabled={paused}>{rest.left != null ? 'Resume' : 'Pause'}</Btn>
@@ -66,24 +67,26 @@ function Rest({ a, S, paused }: { a: Active; S: State; paused: boolean }) {
 
 function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void }) {
   const e = a.entries[a.idx], ex = exOf(S, e.exId), rx = S.rx[e.exId];
+  const u = S.settings.units;
   const setNo = doneSets(e).length, last = doneSets(e).pop();
   const time = ex.t === 'time', loadKey = ex.t === 'assist' ? 'assistKg' : ex.t === 'weight' || ex.t === 'weighted' ? 'kg' : null;
   const [val, setVal] = useState(''), [load, setLoad] = useState(''), [errs, setErrs] = useState<{ val: string | null; load: string | null }>({ val: null, load: null });
   useEffect(() => {
     setVal(String((time ? last?.sec : last?.reps) ?? rx?.hi ?? (time ? 20 : 5)));
-    setLoad(loadKey ? String(last?.[loadKey] ?? rx?.[loadKey] ?? (loadKey === 'assistKg' ? 20 : 0)) : '');
+    setLoad(loadKey ? String(wOut(+(last?.[loadKey] ?? rx?.[loadKey] ?? (loadKey === 'assistKg' ? 20 : 0)), u)) : '');
     setErrs({ val: null, load: null });
     // Runs only when the exercise or set changes, so typing is never overwritten.
   }, [a.idx, setNo]);
+  const kgOf = (v: string) => { const n = num(v); return n == null ? null : wIn(n, u); };
   const done = () => {
-    const bad = { val: check(time ? 'sec' : 'reps', num(val)), load: loadKey ? check('kg', num(load)) : null };
+    const bad = { val: check(time ? 'sec' : 'reps', num(val)), load: loadKey ? check('kg', kgOf(load), u) : null };
     setErrs(bad);
     if (bad.val || bad.load) return;
     let finished = false;
     patchActive(x => {
       const cur = x.entries[x.idx], s = cur.sets[setNo];
       s.done = true; s[time ? 'sec' : 'reps'] = num(val)!;
-      if (loadKey) s[loadKey] = num(load)!;
+      if (loadKey) s[loadKey] = kgOf(load)!;
       const restSec = x.rests[x.idx];
       if (doneSets(cur).length >= cur.sets.length) {
         const nextIdx = x.entries.findIndex((en, i) => i > x.idx && doneSets(en).length < en.sets.length);
@@ -109,16 +112,13 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
       <p className="eyebrow">Set {setNo + 1} of {e.sets.length}{e.booster ? ' · extra practice' : ''}</p>
       <h1 className="display">{ex.n}</h1>
       <p className="target">{rxText(S, e.exId, rx)}</p>
+      {hasDemo(e.exId) && <DemoPlayer id={e.exId} />}
       <div className={loadKey ? 'grid2' : ''}>
         <Stepper label={time ? 'Seconds held' : 'Reps done'} value={val} onChange={setVal} step={time ? 5 : 1} error={errs.val} />
-        {loadKey && <Stepper label={loadKey === 'assistKg' ? 'Help (kg)' : 'Added weight (kg)'} value={load} onChange={setLoad} step={2.5} error={errs.load} />}
+        {loadKey && <Stepper label={loadKey === 'assistKg' ? `Help (${u.w})` : `Added weight (${u.w})`} value={load} onChange={setLoad} step={u.w === 'lb' ? 5 : 2.5} error={errs.load} />}
       </div>
       <Btn kind="pri" block className="big" onClick={done}>Done set</Btn>
-      {(ex.i?.length || ex.x?.length) ? <details>
-        <summary>How to do it</summary>
-        {ex.i?.length ? <ol>{ex.i.map((t, i) => <li key={i}>{t}</li>)}</ol> : null}
-        {ex.x?.length ? <><p className="small muted">Common mistakes</p><ul>{ex.x.map((t, i) => <li key={i}>{t}</li>)}</ul></> : null}
-      </details> : null}
+      <HowToText id={e.exId} />
       <button type="button" className="link" onClick={skip}>Skip this exercise</button>
     </section>
   );

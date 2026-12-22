@@ -316,3 +316,57 @@ details ol, details ul { list-style: revert; padding-left: 24px; display: flex; 
 .agree { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 .check { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; font-size: var(--small); line-height: 1.5; cursor: pointer; }
 .check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--acc); }
+
+/* ---------- exercise visuals ---------- */
+.demo { display: flex; flex-direction: column; gap: 8px; text-align: center; min-width: 0; }
+.demo-stage { position: relative; height: 240px; border-radius: 12px; border: 1px solid var(--line); background: radial-gradient(120% 90% at 50% 20%, #2b343f, #171c22); overflow: hidden; }
+.demo-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.demo-host { position: absolute; inset: 0; }
+.demo-host canvas:not(.fig3d-live) { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.demo-msg { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px; border: 0; background: rgb(11 13 16 / .72); color: #f2f5f7; font-size: var(--small); white-space: nowrap; }
+button.demo-msg { min-height: 44px; font-weight: 700; }
+.demo-ctl { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; z-index: 2; }
+.demo-ctl .iconbtn { background: rgb(11 13 16 / .6); border-color: transparent; color: #f2f5f7; }
+.demo-ctl .icon { width: 20px; height: 20px; }
+.demo-stage.big { position: fixed; inset: 0; z-index: 50; height: 100dvh; border: 0; border-radius: 0; }
+.demo-stage.big .demo-ctl { bottom: calc(24px + var(--safe-b)); right: 16px; }
+.demo-views { display: flex; justify-content: center; gap: 4px; }
+.demo-views button { min-height: 44px; min-width: 60px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: var(--small); font-weight: 700; }
+.demo-views button.on { color: var(--text); border-color: var(--acc-text); }
+.demo figcaption { display: flex; flex-direction: column; gap: 4px; }
+.demo-cap { min-height: 2.9em; display: grid; place-items: center; }
+.sheet .demo { margin-bottom: 16px; }
+.sheet .target { margin-bottom: 8px; }
+.thumb { flex: none; display: block; width: 72px; height: 52px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: linear-gradient(#2b343f, #171c22); overflow: hidden; }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+button.thumb { min-height: 52px; }
+.exrow { display: flex; align-items: center; gap: 16px; min-height: 68px; padding: 8px 16px; }
+.list button.exrow { gap: 16px; }
+.exrow .tagx { margin-left: 8px; }
+.steplist { margin: 8px 0 16px; background: var(--bg); }
+.steplist .num { min-width: 20px; color: var(--muted); }
+.steps-h { margin: 0; }
+.upnext { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; }
+.stretchlist li { align-items: center; }
+.node .grow .tagx { margin-top: 4px; }
+
+/* ---------- unit switches and calculated fields ---------- */
+.with-unit { display: flex; gap: 8px; align-items: stretch; }
+.with-unit .inp { flex: 1; min-width: 0; }
+.with-unit .seg { flex: none; padding: 1px; }
+.ftin { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.lead { margin-bottom: 16px; }
+.trio { align-items: end; }
+.trio .field { margin-bottom: 8px; }
+.trio .inp { padding: 8px 10px; }
+.trio .hint { display: block; min-height: 1.2em; }
+.inp.calc { border-style: dashed; background: var(--surface2); color: var(--acc-text); font-weight: 700; }
+.kcal { padding: 8px 0 16px; border-top: 0; }
+.recent { margin: -4px 0 16px; }
+.chip.more { border-style: dashed; }
+.runbox { margin-bottom: 16px; background: var(--bg); }
+.runbox .toggle { border-top: 0; font-weight: 700; }
+.runbox .field { margin-bottom: 0; }
+.runbox .seg { margin: 0 0 8px; }
+@media (max-width: 420px) { .trio { gap: 8px; } }
+@media (min-width: 900px) { .demo-stage:not(.big) { height: 320px; } }

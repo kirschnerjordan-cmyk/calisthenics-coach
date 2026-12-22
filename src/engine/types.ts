@@ -64,21 +64,27 @@ export interface SkillState {
   paused?: boolean;
 }
 
-export type CardioType = 'run' | 'walk' | 'bike' | 'swim';
+/** An id from CARDIO in stats.ts. */
+export type CardioType = string;
+export type Effort = 'easy' | 'moderate' | 'hard';
 
-/** Cardio logs. Pace and speed are always computed from km and sec. */
+/** Cardio logs. Pace, speed and calories are always computed. km is 0 for activities without a distance. */
 export interface Cardio {
   id: string;
   date: string;
   km: number;
   sec: number | null;
   act?: string;        // CardioType; older saves may hold other activities
+  name?: string;       // what the person calls it, when act is 'other'
+  effort?: Effort;     // used for the calorie estimate when pace alone can't tell
   note?: string;
   bests?: Record<string, number>;
   needsReview?: boolean;
 }
 
-export interface Settings { theme: 'system' | 'light' | 'dark'; sound: boolean; vibrate: boolean }
+/** Units only change what is shown and typed. Everything is stored in kilograms, centimeters and kilometers. */
+export interface Units { w: 'kg' | 'lb'; h: 'cm' | 'ft'; d: 'km' | 'mi' }
+export interface Settings { theme: 'system' | 'light' | 'dark'; sound: boolean; vibrate: boolean; units: Units }
 
 export interface State {
   v: number;
@@ -98,7 +104,11 @@ export interface State {
   planGen?: number;
   planSig?: string;
   skills: Record<string, SkillState>;
-  /** Chosen skill paths. The first one is the primary goal. */
+  /** The quick starting check from setup: question id -> answer. */
+  baseline?: { date: string; a: Record<string, number> };
+  /** False when the person said no to running in setup. Undefined for older saves. */
+  runOn?: boolean;
+  /** Chosen skill paths. The first one is the main goal: it gets the first training day of the week. */
   skillOrder: string[];
   customSkills: (Skill & { id: string })[];
   customExercises: Exercise[];

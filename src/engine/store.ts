@@ -3,6 +3,7 @@ import { cleanState } from './clean';
 import { computePRs, doneSets, progress, setVal, syncPlan } from './training';
 import { createStore, readJSON, writeJSON } from './tiny';
 import { todayStr, uid } from './dates';
+import { cleanUnits } from './units';
 import type { Entry, Log, State } from './types';
 import { toast } from '../ui/toast';
 
@@ -22,7 +23,7 @@ export function normalize(raw: unknown, sample: boolean): State {
   S.updatedAt = +r.updatedAt || 0;
   S.profile = { name: String(r.profile?.name || '').slice(0, 40), heightCm: +r.profile?.heightCm > 0 ? +r.profile.heightCm : null, weightKg: +r.profile?.weightKg > 0 ? +r.profile.weightKg : 70 };
   const theme = r.settings?.theme;
-  S.settings = { theme: theme === 'light' || theme === 'dark' ? theme : 'system', sound: r.settings?.sound !== false, vibrate: r.settings?.vibrate !== false };
+  S.settings = { theme: theme === 'light' || theme === 'dark' ? theme : 'system', sound: r.settings?.sound !== false, vibrate: r.settings?.vibrate !== false, units: cleanUnits(r.settings?.units) };
   S.running = { goalKm: r.running?.goalKm, goal1kSec: r.running?.goal1kSec, runs: (r.running?.runs || []).map((x: Record<string, unknown>) => { const { shape: _s, chunks: _c, ...rest } = x; return rest; }) };
   S.bw = Array.isArray(r.bw) ? r.bw : [];
   S.overrides = r.overrides || {};
@@ -119,7 +120,7 @@ export function adoptGuestData() {
   const g = normalize(readJSON<unknown>(GUEST_KEY, null), true);
   update(s => {
     s.logs = g.logs; s.running = g.running; s.bw = g.bw; s.skills = g.skills; s.rx = { ...s.rx, ...g.rx };
-    s.profile = g.profile; s.settings = g.settings; s.skillOrder = g.skillOrder; s.calDays = g.calDays; s.cardioDays = g.cardioDays;
+    s.profile = g.profile; s.settings = g.settings; s.skillOrder = g.skillOrder; s.calDays = g.calDays; s.cardioDays = g.cardioDays; s.customSkills = g.customSkills; s.customExercises = g.customExercises; s.stretch = g.stretch;
   });
   writeJSON(GUEST_KEY, null); writeJSON(activeKey(null), null);
 }

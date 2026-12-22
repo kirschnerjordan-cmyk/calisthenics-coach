@@ -1,24 +1,23 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { data, replace, resetAll, restore, setGuest, update, useS, wipeAccount } from '../engine/store';
-import { skillDef } from '../engine/library';
 import { pathSkills } from '../engine/training';
 import { parseImport } from '../engine/validate';
 import { downloadState } from '../engine/export';
 import { LegalLinks } from './Legal';
 import { createStore } from '../engine/tiny';
+import { fmtShort } from '../engine/dates';
 import { auth, deleteAccount, rpc, signOut } from '../cloud/auth';
 import { flushSync, forgetSync, sync } from '../cloud/sync';
 import { toast } from '../ui/toast';
-import { Btn, Field, Header, Icon, Seg, Sheet, Toggle, go } from '../ui/kit';
-import { AboutForm, GoalsForm, ScheduleForm } from './forms';
-import type { Settings } from '../engine/types';
+import { Btn, Field, Header, Icon, Seg, Sheet, Toggle, dayList, go } from '../ui/kit';
+import { AbilityForm, AboutForm, GoalsForm, ScheduleForm, goalName, runningOn } from './forms';
+import { fmtH, fmtW } from '../engine/units';
+import type { Settings, Units } from '../engine/types';
 
 interface InstallEvent extends Event { prompt: () => Promise<void> }
 /** The browser's install offer, kept until the person asks for it. */
 export const installOffer = createStore<InstallEvent | null>(null);
 
-const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const days = (d: number[]) => [...d].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(x => DAY[x]).join(', ') || 'none';
 
 function Row({ title, value, onClick }: { title: string; value: string; onClick: () => void }) {
   return <li><button type="button" onClick={onClick}><span className="grow"><b>{title}</b><span className="small muted">{value}</span></span><Icon n="chev" /></button></li>;
@@ -64,11 +63,12 @@ export default function Profile() {
   const S = useS();
   const { email, id } = auth.use();
   const offer = installOffer.use();
-  const [sheet, setSheet] = useState<'about' | 'goals' | 'schedule' | 'clear' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'about' | 'level' | 'goals' | 'schedule' | 'clear' | 'delete' | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const close = () => setSheet(null);
   const set = (patch: Partial<Settings>) => update(s => { Object.assign(s.settings, patch); });
-  const paths = pathSkills(S);
+  const paths = pathSkills(S), u = S.settings.units;
+  const setUnit = (patch: Partial<Units>) => set({ units: { ...u, ...patch } });
 
   const exportData = () => downloadState(S);
   /** Signs out and, once everything is safely in the cloud, removes this account's copy so the next person on the device can't see it. */
@@ -101,14 +101,17 @@ export default function Profile() {
       </section>
 
       <ul className="list">
-        <Row title="About you" value={`${S.profile.name || 'No name yet'} · ${S.profile.weightKg} kg${S.profile.heightCm ? ` · ${S.profile.heightCm} cm` : ''}`} onClick={() => setSheet('about')} />
-        <Row title="Goals" value={paths.length ? paths.map(k => skillDef(S, k)!.n).join(', ') : 'No skills chosen yet'} onClick={() => setSheet('goals')} />
-        <Row title="Schedule" value={`Calisthenics: ${days(S.calDays)} · Cardio: ${days(S.cardioDays)}`} onClick={() => setSheet('schedule')} />
+        <Row title="About you" value={`${S.profile.name || 'No name yet'} · ${fmtW(S.profile.weightKg, u)}${S.profile.heightCm ? ` · ${fmtH(S.profile.heightCm, u)}` : ''}`} onClick={() => setSheet('about')} />
+        <Row title="Where you are now" value={S.baseline ? `Checked ${fmtShort(S.baseline.date)}. Update it any time.` : 'Answer a few questions to set your starting steps'} onClick={() => setSheet('level')} />
+        <Row title="Goals" value={`${paths.length ? paths.map(k => goalName(S, k)).join(', ') : 'No skills chosen yet'} · Running ${runningOn(S) ? 'on' : 'off'}`} onClick={() => setSheet('goals')} />
+        <Row title="Schedule" value={`Calisthenics: ${dayList(S.calDays, 'none')} · Cardio: ${dayList(S.cardioDays, 'none')}`} onClick={() => setSheet('schedule')} />
       </ul>
 
       <section className="card">
         <h2>Settings</h2>
-        <div className="row between line"><span>Units</span><span className="muted">Kilograms and kilometers</span></div>
+        <div className="row between line wrap"><span>Weight</span><Seg label="Weight unit" value={u.w} onChange={w => setUnit({ w })} options={[['kg', 'kg'], ['lb', 'lb']]} /></div>
+        <div className="row between line wrap"><span>Height</span><Seg label="Height unit" value={u.h} onChange={h => setUnit({ h })} options={[['cm', 'cm'], ['ft', 'ft + in']]} /></div>
+        <div className="row between line wrap"><span>Distance</span><Seg label="Distance unit" value={u.d} onChange={d => setUnit({ d })} options={[['km', 'km'], ['mi', 'miles']]} /></div>
         <div className="row between line wrap"><span>Theme</span><Seg label="Theme" value={S.settings.theme} onChange={theme => set({ theme })} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></div>
         <Toggle label="Timer sound" on={S.settings.sound} onChange={sound => set({ sound })} />
         <Toggle label="Vibration" on={S.settings.vibrate} onChange={vibrate => set({ vibrate })} />
@@ -141,6 +144,7 @@ export default function Profile() {
       <LegalLinks />
 
       <Sheet open={sheet === 'about'} onClose={close} title="About you"><AboutForm submit="Save" onDone={close} /></Sheet>
+      <Sheet open={sheet === 'level'} onClose={close} title="Where you are now"><AbilityForm submit="Save" onDone={close} /></Sheet>
       <Sheet open={sheet === 'goals'} onClose={close} title="Goals"><GoalsForm submit="Save" onDone={close} /></Sheet>
       <Sheet open={sheet === 'schedule'} onClose={close} title="Schedule"><ScheduleForm submit="Save" onDone={close} /></Sheet>
       <Sheet open={sheet === 'clear'} onClose={close} title="Clear all data?">

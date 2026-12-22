@@ -1,6 +1,6 @@
 // Offline support. Pages are fetched fresh when the network is there and served from the cache when it is not or is very slow.
-// Hashed assets never change, so they are served from the cache first.
-const CACHE = 'goalrep-v5';
+// Hashed assets and versioned exercise visuals (fig/) never change, so they are served from the cache first.
+const CACHE = 'goalrep-v6';
 const SHELL = ['./', './manifest.webmanifest', './icon.svg', './third-party-licenses.txt'];
 
 self.addEventListener('install', e => {
@@ -14,7 +14,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   const keep = res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res; };
-  if (url.pathname.includes('/assets/')) {
+  if (url.pathname.includes('/assets/') || url.pathname.includes('/fig/')) {
     e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(keep)));
   } else {
     // On a slow connection, show the saved copy after 4 seconds; the fresh one still updates the cache for next time.

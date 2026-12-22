@@ -5,6 +5,7 @@ import { todayStr } from '../engine/dates';
 import { hms } from '../engine/units';
 import { Bar, Btn, Icon, IconBtn, Seg, go, useNow } from '../ui/kit';
 import { toast } from '../ui/toast';
+import { DemoPlayer, Thumb } from '../ui/Demo';
 import { beep } from './Workout';
 
 /** Marks today as a stretch day. */
@@ -64,7 +65,7 @@ export default function StretchScreen() {
       <section className="card">
         <ol className="stretchlist">
           {ROUTINES[routine].ids.map(id => { const st = list.find(x => x.s.id === id)!; return (
-            <li key={id}><b>{st.s.n}</b><span className="muted small num">{st.s.sides ? `${st.sec} s each side` : `${st.sec} s`}</span></li>
+            <li key={id}><Thumb id={`stretch_${id}`} /><b className="grow">{st.s.n}</b><span className="muted small num">{st.s.sides ? `${st.sec} s each side` : `${st.sec} s`}</span></li>
           ); })}
         </ol>
       </section>
@@ -87,6 +88,7 @@ export default function StretchScreen() {
         <h2 className="display">{step.s.n}</h2>
         <p className="display timer num" role="timer" aria-live="off">{hms(Math.max(0, Math.ceil(msLeft / 1000)))}</p>
         <Bar value={step.sec - msLeft / 1000} max={step.sec} label="Time in this stretch" />
+        <DemoPlayer id={`stretch_${step.s.id}`} label={step.s.n} />
         <p>{step.s.cue}</p>
         <div className="grid3">
           <Btn onClick={() => goTo(Math.max(0, idx - 1))} disabled={idx === 0}>Back</Btn>

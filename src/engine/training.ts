@@ -1,7 +1,7 @@
-import { addDays, dowOf, mondayOf, todayStr } from './dates';
+import { addDays, dowOf, weekStart, todayStr } from './dates';
 import { exOf, isTimeEx, skillDef, allSkillKeys } from './library';
-import { r1 } from './units';
-import type { Cardio, Entry, Log, Rx, SetLog, SkillLevel, State } from './types';
+import { METRIC, fmtW, r1 } from './units';
+import type { Cardio, Entry, Log, Rx, SetLog, SkillLevel, State, Units } from './types';
 
 // ---------- basics ----------
 export const doneSets = (e: Entry) => (e.sets || []).filter(s => s.done);
@@ -49,11 +49,11 @@ function prMetric(S: State, id: string, e: Entry): Metric | null {
   if (d.t === 'assist') {
     const ok = ds.filter(s => (+(s.reps || 0)) >= 5 && s.assistKg != null && s.assistKg !== '');
     if (!ok.length) return null;
-    return { key: id + '|' + (e.machineId || 'm1'), v: -Math.min(...ok.map(s => +s.assistKg!)), label: 'Least help for 5+ reps', text: v => `${-v} kg help` };
+    return { key: id + '|' + (e.machineId || 'm1'), v: -Math.min(...ok.map(s => +s.assistKg!)), label: 'Least help for 5+ reps', text: v => `${fmtW(-v, S.settings.units)} help` };
   }
   if (d.t === 'weight' || d.t === 'weighted') {
     const v = Math.max(...ds.map(s => (+(s.kg || 0)) * (1 + (+(s.reps || 0)) / 30)));
-    return v ? { key: id, v: r1(v), label: 'Estimated 1-rep max', text: v => `${v} kg` } : null;
+    return v ? { key: id, v: r1(v), label: 'Estimated 1-rep max', text: v => fmtW(v, S.settings.units) } : null;
   }
   const v = Math.max(...ds.map(s => setVal(S, id, s)));
   if (!(v > 0)) return null;
@@ -113,14 +113,14 @@ function firstMeet(S: State, exIds: string[], c: Record<string, number>, after: 
 }
 
 /** One line saying what finishing a node takes. */
-export function nodeTarget(lv: SkillLevel): string {
+export function nodeTarget(lv: SkillLevel, u: Units = METRIC): string {
   if (lv.note) return lv.note;
   const c = lv.c;
   if (!c || !lv.ex) return 'Mark it done when you can do it';
   if (c.count) return `Practice it in ${c.count} workouts`;
   const amount = c.sec ? `${c.sec} s hold` : `${c.reps || 1} ${c.reps === 1 ? 'clean rep' : 'reps'}`;
   const sets = c.sets ? `${c.sets} sets of ` : '';
-  const load = c.kg ? ` with ${c.kg} kg added` : c.kgPct ? ` with ${c.kgPct}% of body weight added` : c.assistPct != null ? ` with help under ${c.assistPct}% of body weight` : '';
+  const load = c.kg ? ` with ${fmtW(c.kg, u)} added` : c.kgPct ? ` with ${c.kgPct}% of body weight added` : c.assistPct != null ? ` with help under ${c.assistPct}% of body weight` : '';
   return `${sets}${amount}${load}${c.sets ? '' : ' in one set'}`;
 }
 
@@ -140,7 +140,7 @@ export function skillTree(S: State, k: string) {
     const auto = lv.ex && lv.c ? firstMeet(S, lv.ex, lv.c, st.resetAt || null) : null;
     const date = man ? man.date : auto;
     let status: NodeStatus = date ? 'done' : skipped.has(i) ? 'skipped' : 'locked';
-    const node: Node = { i, n: lv.n, target: nodeTarget(lv), status, date: date || null, manual: !!man, note: man?.note, exId: lv.ex?.[0] || null, prereq: i > 0 ? all[i - 1].n : null };
+    const node: Node = { i, n: lv.n, target: nodeTarget(lv, S.settings?.units), status, date: date || null, manual: !!man, note: man?.note, exId: lv.ex?.[0] || null, prereq: i > 0 ? all[i - 1].n : null };
     if (status === 'locked' && !cur) { status = st.paused ? 'paused' : 'current'; node.status = status; cur = node; }
     return node;
   });
@@ -168,17 +168,17 @@ export function resetNode(S: State, k: string, i: number) {
 }
 export function setPaused(S: State, k: string, paused: boolean) { skillOf(S, k).paused = paused; }
 
-/** Chosen skill paths that still exist in the library. The first is the primary goal. */
+/** Chosen skill paths that still exist in the library. The first is the main goal. */
 export function pathSkills(S: State): string[] {
   const order = (S.skillOrder || []).filter(k => skillDef(S, k));
   return order.length ? order : allSkillKeys(S).filter(k => S.skills[k]?.active);
 }
 
 // ---------- building the plan from the chosen skills ----------
-const monFirst = (days: number[]) => [...new Set(days)].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+const inWeekOrder = (days: number[]) => [...new Set(days)].sort((a, b) => a - b);
 
 function planSig(S: State) {
-  return pathSkills(S).map(k => { const t = skillTree(S, k); return `${k}:${t.paused ? 'p' : t.cur ? t.cur.i : 'x'}`; }).join('|') + '@' + monFirst(S.calDays).join('');
+  return pathSkills(S).map(k => { const t = skillTree(S, k); return `${k}:${t.paused ? 'p' : t.cur ? t.cur.i : 'x'}`; }).join('|') + '@' + inWeekOrder(S.calDays).join('');
 }
 
 /**
@@ -186,7 +186,7 @@ function planSig(S: State) {
  * The sample plan keeps its three sample workouts and only moves them to the chosen days.
  */
 export function syncPlan(S: State) {
-  const days = monFirst(S.calDays);
+  const days = inWeekOrder(S.calDays);
   const sample = Object.keys(S.sessions).filter(k => !S.sessions[k].plan && !S.sessions[k].old).sort();
   let keys = sample;
   if (!sample.length) {
@@ -245,10 +245,10 @@ export function dayInfo(S: State, date: string, today = todayStr()): DayInfo {
   return { date, cal, cardioPlanned, logs, runs, planned, completed, status };
 }
 
-/** Monday to Sunday of the week holding `today`, with sessions completed against planned. */
+/** Sunday to Saturday of the week holding `today`, with sessions completed against planned. */
 export function weekInfo(S: State, today = todayStr()) {
-  const mon = mondayOf(today);
-  const days = Array.from({ length: 7 }, (_, i) => dayInfo(S, addDays(mon, i), today));
+  const first = weekStart(today);
+  const days = Array.from({ length: 7 }, (_, i) => dayInfo(S, addDays(first, i), today));
   return { days, planned: days.reduce((n, d) => n + d.planned, 0), completed: days.reduce((n, d) => n + d.completed, 0) };
 }
 

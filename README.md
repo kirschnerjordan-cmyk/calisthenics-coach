@@ -17,6 +17,11 @@ python3 tests/e2e.py   # clicks every screen as guest and signed in, on fast, sl
 GitHub Pages serves this branch as it is. `npm run build` writes the finished site into the `calisthenics-coach/` folder, which is the live path
 (`…github.io/calisthenics-coach/calisthenics-coach/`). Commit that folder together with the source change that produced it.
 
+## Exercise visuals
+
+Every exercise has a picture and a 3D figure that performs it. `public/fig` holds the engine (`fig3d.js`), the body, the baked movements (`clips`) and the pictures. `src/data/demos.json` says which poses, captions and muscles belong to each exercise, and `src/ui/Demo.tsx` shows them. A test fails if any exercise in a skill path has no visual.
+To add one: put its poses in `tools/fig`, run `python3 tools/fig/build_demos.py --bake` and `python3 tools/fig/thumbs.py`, then raise `VER` in `Demo.tsx`.
+
 ## Brand
 
 Name: Goalrep. Tagline: "Set the goal. Count the reps." The logo is a rainbow-bordered tile with a progress ring and check, drawn in `src/ui/Logo.tsx` and `public/icon.svg`. Accent colours: green #3ddc97, cyan #4cc9f0, pink #ff5e7e, amber #ffb020, violet #a78bfa on #0b0d10. The home-screen PNG icons are embedded in `index.html` and `public/manifest.webmanifest` as data URIs.
@@ -25,7 +30,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`) keep their
 
 ## Layout
 
-- `src/engine` – the one data model and everything derived from it: types, store (guest and account data kept apart), training rules and skill tree, weekly plan, stats, validation.
+- `src/engine` – the one data model and everything derived from it: types, store (guest and account data kept apart), training rules and skill tree, weekly plan, the starting check (`baseline.ts`), steps for new skills (`skillbuild.ts`), units, stats, validation.
 - `src/cloud` – accounts and sync over the Supabase REST API. Local first, queued while offline, most recent edit wins.
 - `src/screens` – Sign-in, Setup, Home, Workout (runner), Skills (tree), Cardio, Progress, Profile.
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.

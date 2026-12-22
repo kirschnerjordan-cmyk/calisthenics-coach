@@ -15,8 +15,8 @@ export function addDays(s: string, n: number): string {
   const d = parseD(s); d.setDate(d.getDate() + n); return toStr(d);
 }
 export function dowOf(s: string): number { return parseD(s).getDay(); }
-/** Weeks run Monday to Sunday. */
-export function mondayOf(s: string): string { return addDays(s, -((dowOf(s) + 6) % 7)); }
+/** Weeks run Sunday to Saturday. Returns the Sunday on or before the date. */
+export function weekStart(s: string): string { return addDays(s, -dowOf(s)); }
 export function fmt(s: string, o: Intl.DateTimeFormatOptions): string {
   return parseD(s).toLocaleDateString('en-US', o);
 }

@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { data, restore, startWorkout, update, useS } from '../engine/store';
 import { deleteCardio, deleteLog } from '../engine/edit';
 import { addDays, dowOf, fmt, todayStr } from '../engine/dates';
-import { dayInfo, logSets, planFor, weekInfo, type DayInfo } from '../engine/training';
-import { cardioName, paceText } from '../engine/stats';
+import { dayInfo, logSets, planFor, rxText, weekInfo, type DayInfo } from '../engine/training';
+import { cardioLine, cardioName } from '../engine/stats';
 import { hms } from '../engine/units';
 import { auth } from '../cloud/auth';
 import { toast } from '../ui/toast';
 import { Bar, Btn, Empty, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
+import { ExRow, HowToSheet } from '../ui/Demo';
 import { openCardioLog } from './Cardio';
 import type { Session, State } from '../engine/types';
 import { minutesOf, stretchStreak } from '../engine/stretch';
@@ -42,7 +43,7 @@ function DaySheet({ date, onClose }: { date: string | null; onClose: () => void 
       ))}
       {d.runs.map(r => (
         <div key={r.id} className="row line">
-          <div className="grow"><b>{cardioName(r)}</b><div className="small muted">{r.km} km · {hms(r.sec)} · {paceText(r.act || 'run', r.km, r.sec)}</div></div>
+          <div className="grow"><b>{cardioName(r)}</b><div className="small muted">{cardioLine(S, r)}</div></div>
           <IconBtn n="trash" label="Delete this cardio session" onClick={() => undoable('Cardio session deleted.', s => deleteCardio(s, r.id))} />
         </div>
       ))}
@@ -101,6 +102,25 @@ function Hero({ day, openDay }: { day: DayInfo; openDay: () => void }) {
   );
 }
 
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/** Today's exercises with a picture of each. Tapping one shows how to do it. */
+function TodayList({ day }: { day: DayInfo }) {
+  const S = useS();
+  const { active } = data.use();
+  const [how, setHow] = useState<string | null>(null);
+  if (active || !day.cal || day.logs.some(l => !l.partial)) return null;
+  const items = S.sessions[day.cal].items;
+  return (
+    <section aria-label="Today’s exercises">
+      <ul className="list">
+        {items.map((it, i) => { const rx = S.rx[it.exId]; return <ExRow key={i} id={it.exId} sub={`${plural(it.sets || rx?.sets || 2, 'set')} · ${rxText(S, it.exId, rx)}`} onOpen={() => setHow(it.exId)} />; })}
+      </ul>
+      <HowToSheet id={how} onClose={() => setHow(null)} />
+    </section>
+  );
+}
+
 /** Home answers one question: what do I do right now? */
 /** Daily stretch: one tap to start, and a quiet tick once it is done today. */
 function StretchCard() {
@@ -129,6 +149,7 @@ export default function Home() {
     <main className="screen">
       <Header title={name ? `Hi, ${name}` : 'Today'} sub={fmt(today, { weekday: 'long', month: 'long', day: 'numeric' })} />
       <Hero day={week.days.find(d => d.date === today)!} openDay={() => setOpen(today)} />
+      <TodayList day={week.days.find(d => d.date === today)!} />
       <StretchCard />
       <nav className="week" aria-label="This week">
         {week.days.map(d => (

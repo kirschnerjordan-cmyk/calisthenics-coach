@@ -37,6 +37,7 @@ const ICONS: Record<string, ReactNode> = {
   offline: <path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18zM4 4l16 16" />,
   alert: <><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17v.5" /></>,
   bot: <><rect x="4" y="8" width="16" height="11" rx="3" /><path d="M12 4v4M9 13v2M15 13v2" /></>,
+  full: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
 };
 export function Icon({ n, size = 24 }: { n: string; size?: 16 | 24 | 32 }) {
@@ -57,6 +58,19 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
   return (
     <div className="seg" role="radiogroup" aria-label={label}>
       {options.map(([v, text]) => <button key={v} type="button" role="radio" aria-checked={v === value} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{text}</button>)}
+    </div>
+  );
+}
+
+/** Pick one of a few answers. */
+export function Choice<T extends string | number>({ label, hint, value, options, onChange }: { label: string; hint?: string; value: T | undefined; options: [T, string][]; onChange: (v: T) => void }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <span className="lbl" id={id}>{label}{hint && <span className="hint"> · {hint}</span>}</span>
+      <div className="chips" role="radiogroup" aria-labelledby={id}>
+        {options.map(([v, text]) => <button key={v} type="button" role="radio" aria-checked={v === value} className={`chip${v === value ? ' on' : ''}`} onClick={() => onChange(v)}>{text}</button>)}
+      </div>
     </div>
   );
 }
@@ -91,7 +105,9 @@ export function Toggle({ label, on, onChange }: { label: string; on: boolean; on
   );
 }
 
-const DAYS: [number, string, string][] = [[1, 'Mon', 'Monday'], [2, 'Tue', 'Tuesday'], [3, 'Wed', 'Wednesday'], [4, 'Thu', 'Thursday'], [5, 'Fri', 'Friday'], [6, 'Sat', 'Saturday'], [0, 'Sun', 'Sunday']];
+const DAYS: [number, string, string][] = [[0, 'Sun', 'Sunday'], [1, 'Mon', 'Monday'], [2, 'Tue', 'Tuesday'], [3, 'Wed', 'Wednesday'], [4, 'Thu', 'Thursday'], [5, 'Fri', 'Friday'], [6, 'Sat', 'Saturday']];
+/** "Sun, Wed": chosen weekdays in week order. */
+export const dayList = (d: number[], none: string) => DAYS.filter(([x]) => d.includes(x)).map(x => x[1]).join(', ') || none;
 export function DayPicker({ label, value, onChange }: { label: string; value: number[]; onChange: (v: number[]) => void }) {
   return (
     <div className="field">

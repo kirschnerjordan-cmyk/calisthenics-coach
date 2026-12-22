@@ -19,7 +19,8 @@ const publish = {
   generateBundle(this: { emitFile: (f: { type: 'asset'; fileName: string; source: string }) => void }) {
     const source = ['@fontsource-variable/archivo', 'react', 'react-dom', 'scheduler']
       .map(p => `${'='.repeat(70)}\n${p}\n${'='.repeat(70)}\n\n${readFileSync(`node_modules/${p}/LICENSE`, 'utf8').trim()}\n`).join('\n\n');
-    this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source });
+    const fig = `${'='.repeat(70)}\nthree.js 0.160 (exercise figures)\n${'='.repeat(70)}\n\n${readFileSync('public/fig/three-LICENSE.txt', 'utf8').trim()}\n\n\n${'='.repeat(70)}\nMakeHuman base mesh (exercise figures)\n${'='.repeat(70)}\n\nReleased under CC0 1.0 (public domain).\n`;
+    this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source: `${source}\n\n${fig}` });
   },
 };
 

@@ -1,5 +1,6 @@
 import { isDate } from './dates';
-import type { State } from './types';
+import type { State, Units } from './types';
+import { METRIC, dOut, fmtH, wOut } from './units';
 
 // Sensible ranges for everything a person can type in.
 export const RANGE = {
@@ -9,10 +10,14 @@ const LABEL: Record<keyof typeof RANGE, string> = { reps: 'Reps', sec: 'Seconds'
 const UNIT: Record<keyof typeof RANGE, string> = { reps: '', sec: ' s', kg: ' kg', weightKg: ' kg', heightCm: ' cm', km: ' km', durSec: ' s' };
 
 /** Returns an inline message when the value is missing or outside its range, otherwise null. */
-export function check(kind: keyof typeof RANGE, v: number | null): string | null {
+export function check(kind: keyof typeof RANGE, v: number | null, u: Units = METRIC): string | null {
   const [lo, hi] = RANGE[kind];
   if (v == null || !isFinite(v)) return `Enter a number for ${LABEL[kind].toLowerCase()}.`;
-  if (v < lo || v > hi) return `${LABEL[kind]} must be between ${lo} and ${hi}${UNIT[kind]}.`;
+  if (v < lo - 1e-6 || v > hi + 1e-6) {
+    const show = kind === 'kg' || kind === 'weightKg' ? [Math.ceil(wOut(lo, u)), Math.floor(wOut(hi, u)), ` ${u.w}`] : kind === 'km' ? [dOut(lo, u), dOut(hi, u), ` ${u.d}`]
+      : kind === 'heightCm' && u.h === 'ft' ? [fmtH(lo, u), fmtH(hi, u), ''] : [lo, hi, UNIT[kind]];
+    return `${LABEL[kind]} must be between ${show[0]} and ${show[1]}${show[2]}.`;
+  }
   return null;
 }
 export const num = (s: string): number | null => (s.trim() === '' || isNaN(+s.replace(',', '.')) ? null : +s.replace(',', '.'));

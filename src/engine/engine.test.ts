@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, mondayOf, todayStr } from './dates';
+import { addDays, weekStart, todayStr } from './dates';
 import { hms, parseHMS } from './units';
 import { blankState, sampleState } from './library';
 import { computePRs, dayInfo, markDone, progress, resetNode, setPaused, skillTree, skipTo, syncPlan, weekInfo } from './training';
@@ -13,9 +13,9 @@ const log = (date: string, exId: string, sets: object[], more: Partial<Log> = {}
 const sample = (logs: Log[] = []): State => { const s = sampleState(); s.logs = logs; s.programStart = null; syncPlan(s); return s; };
 
 describe('dates and units', () => {
-  it('uses New York dates and Monday weeks', () => {
+  it('uses New York dates and Sunday weeks', () => {
     expect(todayStr(new Date('2026-12-18T03:30:00Z'))).toBe('2026-12-17');
-    expect(mondayOf(T)).toBe('2026-12-14'); expect(mondayOf('2026-12-20')).toBe('2026-12-14');
+    expect(weekStart(T)).toBe('2026-12-13'); expect(weekStart('2026-12-20')).toBe('2026-12-20');
   });
   it('formats and parses times', () => {
     expect(hms(75)).toBe('1:15'); expect(hms(3725)).toBe('1:02:05');
@@ -54,7 +54,7 @@ describe('skill tree', () => {
 describe('plan', () => {
   it('guests keep the sample plan on Wed, Sat and Sun', () => {
     const s = sample();
-    expect([s.schedule['3'].cal, s.schedule['6'].cal, s.schedule['0'].cal]).toEqual(['A', 'B', 'C']);
+    expect([s.schedule['3'].cal, s.schedule['6'].cal, s.schedule['0'].cal]).toEqual(['B', 'C', 'A']); // the week starts on Sunday
     s.calDays = [1, 4]; syncPlan(s);
     expect([s.schedule['1'].cal, s.schedule['4'].cal, s.schedule['3'].cal]).toEqual(['A', 'B', null]);
   });
@@ -64,9 +64,9 @@ describe('plan', () => {
     s.skillOrder = ['pullup', 'lsit']; s.calDays = [3, 6, 0]; syncPlan(s);
     const keys = Object.keys(s.sessions);
     expect(keys).toHaveLength(3); expect(keys.every(k => s.sessions[k].plan)).toBe(true);
-    expect(s.sessions[s.schedule['3'].cal!].items[0].exId).toBe('dead_hang');
+    expect(s.sessions[s.schedule['0'].cal!].items[0].exId).toBe('dead_hang');
     skipTo(s, 'pullup', 2); syncPlan(s);
-    expect(s.sessions[s.schedule['3'].cal!].items[0].exId).toBe('assisted_pullup');
+    expect(s.sessions[s.schedule['0'].cal!].items[0].exId).toBe('assisted_pullup');
   });
 });
 
@@ -80,7 +80,7 @@ describe('week', () => {
     expect(dayInfo(s, '2026-12-14', T).status).toBe('rest');
     expect(dayInfo(s, '2026-12-19', T).status).toBe('planned'); // Sat
     const w = weekInfo(s, T);
-    expect(w.days[0].date).toBe('2026-12-14'); expect(w.planned).toBe(4); expect(w.completed).toBe(1);
+    expect(w.days[0].date).toBe('2026-12-13'); expect(w.planned).toBe(4); expect(w.completed).toBe(1);
     s.programStart = T; // nothing before the first day of use counts as missed
     expect(dayInfo(s, '2026-12-15', T).status).toBe('rest');
   });
@@ -103,7 +103,7 @@ describe('progress totals match the raw logs (hand-calculated)', () => {
   it('example 1: sessions this month = 3 calisthenics + 3 cardio = 6', () => {
     expect(sessionsThisMonth(s, T)).toEqual({ strength: 3, cardio: 3, total: 6 });
   });
-  it('example 2: weekly streak = 4 (weeks of Nov 23, Nov 30, Dec 7, Dec 14)', () => {
+  it('example 2: weekly streak = 4 (weeks of Nov 22, Nov 29, Dec 6, Dec 13)', () => {
     expect(weeklyStreak(s, T)).toBe(4);
     expect(weeklyStreak(sample([log(addDays(T, -30), 'pushup', [{ reps: 5 }])]), T)).toBe(0);
   });

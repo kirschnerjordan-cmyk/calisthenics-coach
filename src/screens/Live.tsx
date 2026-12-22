@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createStore, readJSON, writeJSON } from '../engine/tiny';
-import { CARDIO, paceText } from '../engine/stats';
-import { hms } from '../engine/units';
-import { Btn, Seg, Sheet, Toggle, useNow } from '../ui/kit';
+import { activity, isSpeed, paceText } from '../engine/stats';
+import { useS } from '../engine/store';
+import { ActivityPicker } from './Cardio';
+import { fmtD, hms } from '../engine/units';
+import { Btn, Sheet, Toggle, useNow } from '../ui/kit';
 import type { CardioType } from '../engine/types';
 
 /** A cardio session being timed right now. Kept in the browser so a reload does not lose it. */
@@ -22,7 +24,7 @@ function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }
 
 /** Opens the start sheet, runs the clock, and hands the result to the log form on stop. */
 export function LiveSheet({ open, onClose, onStop }: { open: boolean; onClose: () => void; onStop: (r: { act: CardioType; km: number; sec: number }) => void }) {
-  const l = live.use();
+  const l = live.use(), u = useS().settings.units;
   const [act, setAct] = useState<CardioType>('run');
   const [gps, setGps] = useState(false);
   const [err, setErr] = useState('');
@@ -51,7 +53,7 @@ export function LiveSheet({ open, onClose, onStop }: { open: boolean; onClose: (
     return () => { if (watch.current != null) navigator.geolocation.clearWatch(watch.current); };
   }, [l?.gps, !!l]);
 
-  const start = () => { setErr(''); put({ act, startedAt: Date.now(), pausedAt: null, pausedMs: 0, gps: gps && 'geolocation' in navigator, km: 0, last: null }); };
+  const start = () => { setErr(''); put({ act, startedAt: Date.now(), pausedAt: null, pausedMs: 0, gps: gps && activity(act).dist !== 'none' && 'geolocation' in navigator, km: 0, last: null }); };
   const pause = () => l && put({ ...l, pausedAt: Date.now() });
   const resume = () => l && put({ ...l, pausedMs: l.pausedMs + (Date.now() - (l.pausedAt || Date.now())), pausedAt: null, last: null });
   const stop = () => {
@@ -65,14 +67,14 @@ export function LiveSheet({ open, onClose, onStop }: { open: boolean; onClose: (
   return (
     <Sheet open={open} onClose={onClose} title={l ? 'Session in progress' : 'Start a live session'}>
       {!l ? <>
-        <Seg label="Activity" value={act} onChange={setAct} options={CARDIO.map(c => [c.id, c.n])} />
-        <Toggle label="Track distance with GPS" on={gps} onChange={setGps} />
-        <p className="small muted">GPS works best outdoors with the screen on, and your location never leaves this device. Without it, you type the distance in when you finish. Keep this page open while you move.</p>
+        <ActivityPicker value={act} onChange={setAct} />
+        {activity(act).dist !== 'none' && <Toggle label="Track distance with GPS" on={gps} onChange={setGps} />}
+        <p className="small muted">{activity(act).dist === 'none' ? 'You get the time and an estimate of the calories when you finish.' : <>GPS works best outdoors with the screen on, and your location never leaves this device. Without it, you type the distance in when you finish. Keep this page open while you move.</>}</p>
         <Btn kind="pri" block onClick={start}>Start</Btn>
       </> : <>
         <p className="display num" role="timer" aria-live="off" style={{ textAlign: 'center', fontSize: 48, margin: '8px 0' }}>{hms(elapsedSec(l, now))}</p>
-        <p className="row between line"><span className="muted">{CARDIO.find(c => c.id === l.act)!.n}{l.pausedAt ? ' · paused' : ''}</span><b className="num">{l.gps ? `${l.km.toFixed(2)} km` : 'Distance on finish'}</b></p>
-        {l.gps && <p className="row between line"><span className="muted">{l.act === 'bike' ? 'Speed' : 'Pace'}</span><b className="num">{paceText(l.act, l.km, elapsedSec(l, now))}</b></p>}
+        <p className="row between line"><span className="muted">{activity(l.act).n}{l.pausedAt ? ' · paused' : ''}</span><b className="num">{l.gps ? fmtD(l.km, u) : activity(l.act).dist === 'none' ? '' : 'Distance on finish'}</b></p>
+        {l.gps && <p className="row between line"><span className="muted">{isSpeed(l.act) ? 'Speed' : 'Pace'}</span><b className="num">{paceText(l.act, l.km, elapsedSec(l, now), u)}</b></p>}
         {err && <p className="note info" role="status">{err}</p>}
         <div className="actions col">
           {l.pausedAt ? <Btn kind="pri" block onClick={resume}>Resume</Btn> : <Btn block onClick={pause}>Pause</Btn>}

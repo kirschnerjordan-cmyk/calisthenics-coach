@@ -41,7 +41,7 @@ export function cleanState(raw: Obj): Obj {
   r.running = {
     ...run, goalKm: fin(run.goalKm) && run.goalKm > 0 ? run.goalKm : undefined, goal1kSec: fin(run.goal1kSec) && run.goal1kSec > 0 ? run.goal1kSec : undefined,
     runs: list(run.runs).filter(c => isDate(c.date) && isFinite(+c.km) && +c.km >= 0 && +c.km <= 1000).map(c => ({
-      ...c, id: text(c.id, 60) || uid(), km: +c.km, sec: c.sec != null && isFinite(+c.sec) && +c.sec > 0 ? +c.sec : null, act: c.act == null ? undefined : text(c.act, 40), note: c.note == null ? undefined : text(c.note, 500),
+      ...c, id: text(c.id, 60) || uid(), km: +c.km, sec: c.sec != null && isFinite(+c.sec) && +c.sec > 0 ? +c.sec : null, act: c.act == null ? undefined : text(c.act, 40), name: c.name == null ? undefined : text(c.name, 40), effort: ['easy', 'moderate', 'hard'].includes(c.effort) ? c.effort : undefined, note: c.note == null ? undefined : text(c.note, 500),
     })),
   };
   r.bw = list(r.bw).filter(b => isDate(b.date) && isFinite(+b.kg) && +b.kg > 0 && +b.kg <= 1000).map(b => ({ ...b, kg: +b.kg }));
@@ -67,6 +67,8 @@ export function cleanState(raw: Obj): Obj {
     for (const id of Object.keys(k)) k[id] = { ...k[id], manual: dict(k[id].manual, v => isObj(v)), skipped: k[id].skipped == null ? undefined : Array.isArray(k[id].skipped) ? k[id].skipped.filter(Number.isInteger) : undefined, resetAt: typeof k[id].resetAt === 'string' ? k[id].resetAt : null };
     r.skills = k;
   }
+  if (r.baseline != null) r.baseline = isObj(r.baseline) && isDate(r.baseline.date) && isObj(r.baseline.a) ? { date: r.baseline.date, a: dict(r.baseline.a, fin) } : undefined;
+  if (typeof r.runOn !== 'boolean') r.runOn = undefined;
   r.calDays = days(r.calDays); r.cardioDays = days(r.cardioDays);
   if (r.skillOrder != null) r.skillOrder = strings(r.skillOrder, 80).filter(k => !BANNED.has(k));
   if (r.programStart != null && !isDate(r.programStart)) r.programStart = null;

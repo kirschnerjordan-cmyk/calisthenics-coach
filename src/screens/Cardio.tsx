@@ -2,39 +2,81 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { restore, update, useS } from '../engine/store';
 import { deleteCardio, saveCardio } from '../engine/edit';
 import { fmtShort, isDate, todayStr, uid } from '../engine/dates';
-import { CARDIO, best1k, cardioName, cardioType, longestRun, paceText } from '../engine/stats';
+import { CARDIO, activity, best1k, cardioLine, cardioName, cardioType, distIn, distOut, distText, distUnit, isSpeed, kcal, longestRun, needsEffort, paceUnit, paceValue, parsePace, weightOn } from '../engine/stats';
 import { check, num } from '../engine/validate';
-import { hms, parseHMS } from '../engine/units';
+import { dOut, fmtD, hms, parseHMS, unitKm } from '../engine/units';
 import { createStore } from '../engine/tiny';
 import { toast } from '../ui/toast';
-import { Bar, Btn, Chart, Empty, Field, Header, Icon, Seg, Sheet, go } from '../ui/kit';
+import { Bar, Btn, Chart, Choice, Empty, Field, Header, Icon, Seg, Sheet, go } from '../ui/kit';
 import { RunGoalsForm } from './forms';
 import { LiveSheet, elapsedSec, live } from './Live';
-import type { Cardio, CardioType } from '../engine/types';
+import type { Cardio, CardioType, Effort } from '../engine/types';
 
 /** Set from other screens to open the log form for a date. */
 const intent = createStore<string | null>(null);
 export function openCardioLog(date: string) { intent.set(date); go('/cardio'); }
 
 type Prefill = { act: CardioType; km: number; sec: number };
+type Part = 'dist' | 'time' | 'pace';
+const EFFORT: [Effort, string][] = [['easy', 'Easy'], ['moderate', 'Moderate'], ['hard', 'Hard']];
+
+/** Every activity as a chip, so nothing is hidden behind a scroll. */
+export function ActivityPicker({ value, onChange }: { value: CardioType; onChange: (v: CardioType) => void }) {
+  return <Choice label="Activity" value={value} options={CARDIO.map(c => [c.id, c.n] as [string, string])} onChange={onChange} />;
+}
+
+/** The log form. Type any two of distance, time and pace, and the third is worked out along with the calories. */
 function LogSheet({ edit, date, pre, onClose }: { edit: Cardio | null; date: string; pre?: Prefill; onClose: () => void }) {
-  const [act, setAct] = useState<CardioType>((edit && CARDIO.some(c => c.id === edit.act) ? edit.act : pre?.act || 'run') as CardioType);
+  const S = useS(), u = S.settings.units;
+  const known = edit && CARDIO.some(c => c.id === edit.act);
+  const [act, setAct] = useState<CardioType>(edit ? (known ? edit.act! : edit.act ? 'other' : 'run') : pre?.act || 'run');
+  const [name, setName] = useState(edit?.name || (edit?.act && !known ? edit.act : ''));
   const [day, setDay] = useState(edit?.date || date);
-  const [km, setKm] = useState(edit ? String(edit.km) : pre?.km ? String(pre.km) : '');
-  const [time, setTime] = useState(edit?.sec ? hms(edit.sec) : pre?.sec ? hms(pre.sec) : '');
+  const km0 = edit?.km || pre?.km || 0, sec0 = edit?.sec || pre?.sec || null;
+  const [val, setVal] = useState<Record<Part, string>>({ dist: km0 ? String(distOut(act, km0, u)) : '', time: sec0 ? hms(sec0) : '', pace: '' });
+  /** The two parts typed most recently. The other one is calculated. */
+  const [order, setOrder] = useState<Part[]>(['dist', 'time']);
+  const [effort, setEffort] = useState<Effort>(edit?.effort || 'moderate');
   const [note, setNote] = useState(edit?.note || '');
-  const [errs, setErrs] = useState<{ day?: string | null; km?: string | null; time?: string | null }>({});
-  const sec = parseHMS(time);
+  const [errs, setErrs] = useState<{ day?: string | null; km?: string | null; time?: string | null; name?: string | null }>({});
+
+  const a = activity(act), hasDist = a.dist !== 'none';
+  const calc: Part = hasDist ? (['dist', 'time', 'pace'] as Part[]).find(p => !order.includes(p))! : 'pace';
+  const typedKm = num(val.dist) == null ? null : distIn(act, num(val.dist)!, u), typedSec = parseHMS(val.time), perKm = parsePace(act, val.pace, u);
+  const km = !hasDist ? 0 : calc === 'dist' ? (typedSec && perKm ? typedSec / perKm : null) : typedKm;
+  const sec = calc === 'time' ? (typedKm && perKm ? Math.round(typedKm * perKm) : null) : typedSec;
+  const shown: Record<Part, string> = {
+    dist: calc === 'dist' ? (km ? String(distOut(act, km, u)) : '') : val.dist,
+    time: calc === 'time' ? (sec ? hms(sec) : '') : val.time,
+    pace: calc === 'pace' ? (paceValue(act, km || 0, sec, u) || '') : val.pace,
+  };
+  const type = (p: Part, v: string) => {
+    // Typing into the calculated box keeps the box filled in last, and the other one becomes the calculated one.
+    const next = p === calc ? [order[1], p] : [order.find(x => x !== p)!, p];
+    setVal({ ...val, ...(p === calc ? { [order[0]]: '' } : {}), [p]: v }); setOrder(next);
+  };
+  const swap = (v: CardioType) => {
+    // Keep the real distance when the unit changes (km to meters in the pool).
+    if (typedKm != null && calc !== 'dist') setVal({ ...val, dist: String(distOut(v, typedKm, u)), pace: isSpeed(v) === isSpeed(act) && paceUnit(v, u) === paceUnit(act, u) ? val.pace : '' });
+    if (calc !== 'pace') setOrder(['dist', 'time']);
+    setAct(v); setErrs({});
+  };
+  const burned = kcal({ act, km: km || 0, sec, effort }, weightOn(S, isDate(day) ? day : todayStr()));
+  const mine = [...new Set(S.running.runs.filter(r => r.act === 'other' && r.name).map(r => r.name!))].slice(0, 4);
   const save = (e: FormEvent) => {
     e.preventDefault();
     const bad = {
       day: !isDate(day) ? 'Choose a date.' : day > todayStr() ? 'The date can’t be in the future.' : null,
-      km: check('km', num(km)),
-      time: !sec ? 'Enter the time as minutes:seconds, like 7:30.' : check('durSec', sec),
+      km: !hasDist || (a.dist === 'opt' && !shown.dist.trim() && !val.pace.trim()) ? null : check('km', km, u),
+      time: !sec ? (calc === 'time' ? 'Enter a distance and a pace, or type the time.' : 'Enter the time as minutes:seconds, like 7:30.') : check('durSec', sec),
+      name: act === 'other' && !name.trim() ? 'Give it a name, like Tennis.' : null,
     };
     setErrs(bad);
-    if (bad.day || bad.km || bad.time) return;
-    update(s => saveCardio(s, { ...(edit || { id: uid() }), date: day, km: num(km)!, sec, act, note: note.trim().slice(0, 200) || undefined }));
+    if (bad.day || bad.km || bad.time || bad.name) return;
+    update(s => saveCardio(s, {
+      ...(edit || { id: uid() }), date: day, km: km ? Math.round(km * 1000) / 1000 : 0, sec, act,
+      name: act === 'other' ? name.trim().slice(0, 40) : undefined, effort: needsEffort(act) ? effort : undefined, note: note.trim().slice(0, 200) || undefined,
+    }));
     onClose();
   };
   const remove = () => {
@@ -42,16 +84,29 @@ function LogSheet({ edit, date, pre, onClose }: { edit: Cardio | null; date: str
     toast('Cardio session deleted.', { undo: () => restore(prev) });
     onClose();
   };
+  const box = (p: Part, label: string, placeholder: string, error?: string | null) => (
+    <Field label={label} hint={p === calc ? 'calculated' : a.dist === 'opt' && p === 'dist' ? 'optional' : undefined} error={error}>{(id, d) =>
+      <input id={id} aria-describedby={d} className={`inp num${p === calc ? ' calc' : ''}`} inputMode={p === 'time' ? 'numeric' : 'decimal'} placeholder={p === calc ? '—' : placeholder} value={shown[p]} onChange={e => type(p, e.target.value)} />}</Field>
+  );
   return (
     <Sheet open onClose={onClose} title={edit ? 'Edit cardio session' : 'Log cardio'}>
       <form onSubmit={save} noValidate>
-        <Seg label="Activity" value={act} onChange={setAct} options={CARDIO.map(c => [c.id, c.n])} />
+        <ActivityPicker value={act} onChange={swap} />
+        {act === 'other' && <>
+          <Field label="What did you do?" error={errs.name}>{(id, d) => <input id={id} aria-describedby={d} className="inp" maxLength={40} placeholder="e.g. Tennis" value={name} onChange={e => setName(e.target.value)} />}</Field>
+          {mine.length > 0 && !name && <div className="chips recent">{mine.map(n => <button key={n} type="button" className="chip" onClick={() => setName(n)}>{n}</button>)}</div>}
+        </>}
         <Field label="Date" error={errs.day}>{(id, d) => <input id={id} aria-describedby={d} className="inp" type="date" max={todayStr()} value={day} onChange={e => setDay(e.target.value)} />}</Field>
-        <div className="grid2">
-          <Field label="Distance (km)" error={errs.km}>{(id, d) => <input id={id} aria-describedby={d} className="inp num" inputMode="decimal" placeholder="1.0" value={km} onChange={e => setKm(e.target.value)} />}</Field>
-          <Field label="Duration (min:sec)" error={errs.time}>{(id, d) => <input id={id} aria-describedby={d} className="inp num" inputMode="numeric" placeholder="7:30" value={time} onChange={e => setTime(e.target.value)} />}</Field>
-        </div>
-        <p className="row between line"><span className="muted">{act === 'bike' ? 'Average speed' : 'Average pace'}</span><b className="num">{paceText(act, num(km) || 0, sec)}</b></p>
+        {hasDist ? <>
+          <p className="small muted lead">Fill in any two. The third is worked out for you.</p>
+          <div className="grid3 trio">
+            {box('dist', `Distance (${distUnit(act, u)})`, distUnit(act, u) === 'm' || distUnit(act, u) === 'yd' ? '800' : '5', errs.km)}
+            {box('time', 'Time (min:sec)', '25:00', errs.time)}
+            {box('pace', `${isSpeed(act) ? 'Speed' : 'Pace'} (${paceUnit(act, u)})`, isSpeed(act) ? '20' : '5:30')}
+          </div>
+        </> : box('time', 'Time (min:sec)', '20:00', errs.time)}
+        {needsEffort(act) && <Choice label="How hard was it?" value={effort} options={EFFORT} onChange={setEffort} />}
+        <p className="row between line kcal"><span className="muted">Calories burned <span className="small">(estimate)</span></span><b className="num">{burned ? `~${burned} kcal` : '—'}</b></p>
         <Field label="Notes" hint="optional">{id => <textarea id={id} className="inp" rows={2} maxLength={200} value={note} onChange={e => setNote(e.target.value)} />}</Field>
         <div className="actions">
           {edit && <Btn kind="danger" onClick={remove}>Delete</Btn>}
@@ -64,21 +119,22 @@ function LogSheet({ edit, date, pre, onClose }: { edit: Cardio | null; date: str
 
 function Goals({ onEdit }: { onEdit: () => void }) {
   const S = useS();
-  const { goalKm, goal1kSec } = S.running;
-  const longest = longestRun(S), best = best1k(S);
+  const u = S.settings.units, one = u.d === 'mi' ? '1 mile' : '1 km';
+  const { goalKm } = S.running, goal1kSec = S.running.goal1kSec && Math.round(S.running.goal1kSec * unitKm(u));
+  const longest = longestRun(S), best = best1k(S, unitKm(u));
   if (!goalKm && !goal1kSec) return <section className="card"><Empty text="Set a running goal to see your progress toward it here." action="Set goals" onAction={onEdit} /></section>;
   const gap = best && goal1kSec ? best.sec - goal1kSec : null;
   return (
     <section className="card">
       <div className="row between"><h2>Running goals</h2><Btn small onClick={onEdit}>Edit</Btn></div>
       {goalKm ? <div className="goal">
-        <div className="row between"><span>Longest run</span><b className="num">{longest} of {goalKm} km</b></div>
+        <div className="row between"><span>Longest run</span><b className="num">{dOut(longest, u)} of {fmtD(goalKm, u)}</b></div>
         <Bar value={longest} max={goalKm} label="Longest run toward the distance goal" />
-        {longest >= goalKm && <p className="small ok-text">Goal reached. Raise it to keep building.</p>}
+        {longest >= goalKm - 0.003 && <p className="small ok-text">Goal reached. Raise it to keep building.</p>}
       </div> : null}
       {goal1kSec ? <div className="goal">
-        <div className="row between"><span>Best 1 km</span><b className="num">{best ? hms(best.sec) : 'No 1 km run yet'}</b></div>
-        <p className="small muted">{gap == null ? `Target ${hms(goal1kSec)}. Run at least 1 km to set a time.` : gap > 0 ? `${hms(gap)} to go to reach ${hms(goal1kSec)}.` : `Target ${hms(goal1kSec)} beaten${gap < 0 ? ` by ${hms(-gap)}` : ''}.`}</p>
+        <div className="row between"><span>Best {one}</span><b className="num">{best ? hms(best.sec) : `No ${one} run yet`}</b></div>
+        <p className="small muted">{gap == null ? `Target ${hms(goal1kSec)}. Run at least ${one} to set a time.` : gap > 0 ? `${hms(gap)} to go to reach ${hms(goal1kSec)}.` : `Target ${hms(goal1kSec)} beaten${gap < 0 ? ` by ${hms(-gap)}` : ''}.`}</p>
       </div> : null}
     </section>
   );
@@ -92,39 +148,42 @@ export default function CardioScreen() {
   const running = live.use();
   const [goals, setGoals] = useState(false);
   const [type, setType] = useState<'all' | CardioType>('all');
-  const [metric, setMetric] = useState<'km' | 'time'>('km');
+  const [metric, setMetric] = useState<'km' | 'time' | 'cal'>('km');
   useEffect(() => { if (want) { setSheet({ edit: null, date: want }); intent.set(null); } }, [want]);
 
-  const list = S.running.runs.filter(r => type === 'all' || cardioType(r) === type).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const timed = list.filter(r => metric === 'km' || r.sec).reverse();
-  const val = (r: Cardio) => (metric === 'km' ? `${r.km} km` : hms(r.sec));
+  const list = S.running.runs.filter(r => type === 'all' || activity(cardioType(r)).id === type).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const burn = (r: Cardio) => kcal(r, weightOn(S, r.date));
+  const timed = list.filter(r => (metric === 'km' ? r.km > 0 : metric === 'cal' ? burn(r) : r.sec)).reverse();
+  const used = CARDIO.filter(c => S.running.runs.some(r => activity(cardioType(r)).id === c.id));
+  const u = S.settings.units;
+  const val = (r: Cardio) => (metric === 'km' ? distText(cardioType(r), r.km, u) : metric === 'cal' ? `~${burn(r)} kcal` : hms(r.sec));
   const any = S.running.runs.length > 0;
   const log = () => setSheet({ edit: null, date: todayStr() });
   const noun = type === 'all' ? 'sessions' : `${CARDIO.find(c => c.id === type)!.n.toLowerCase()} sessions`;
   return (
     <main className="screen acc-cardio">
-      <Header title="Cardio" sub="Runs, walks, rides and swims." />
+      <Header title="Cardio" sub="Runs, rides, swims and anything else." />
       <div className="actions">
         <Btn kind="pri" block onClick={() => setLiveOpen(true)}><Icon n="play" />{running ? `In progress · ${hms(elapsedSec(running))}` : 'Start live session'}</Btn>
         <Btn block onClick={log}><Icon n="plus" />Log a past session</Btn>
       </div>
       <Goals onEdit={() => setGoals(true)} />
       {S.running.runs.length > 1 ? <section className="card">
-        <div className="row between wrap"><h2>Trend</h2><Seg label="Chart metric" value={metric} onChange={setMetric} options={[['km', 'Distance'], ['time', 'Time']]} /></div>
-        <Seg label="Activity shown" value={type} onChange={setType} options={[['all', 'All'], ...CARDIO.map(c => [c.id, c.n] as [CardioType, string])]} />
+        <div className="row between wrap"><h2>Trend</h2><Seg label="Chart metric" value={metric} onChange={setMetric} options={[['km', 'Distance'], ['time', 'Time'], ['cal', 'Calories']]} /></div>
+        {used.length > 1 && <div className="chips" role="radiogroup" aria-label="Activity shown">{[{ id: 'all', n: 'All' }, ...used].map(c => <button key={c.id} type="button" role="radio" aria-checked={c.id === type} className={`chip${c.id === type ? ' on' : ''}`} onClick={() => setType(c.id)}>{c.n}</button>)}</div>}
         {timed.length === 1
           ? <p className="muted small">One {noun.replace(/s$/, '')} so far. Log another to see your trend.</p>
           : timed.length
-          ? <Chart points={timed.map(r => ({ label: fmtShort(r.date), y: metric === 'km' ? r.km : r.sec!, tip: `${fmtShort(r.date)} · ${cardioName(r)} · ${val(r)}` }))}
-              summary={timed.length === 1 ? `One session so far: ${val(timed[0])} on ${fmtShort(timed[0].date)}.` : `${timed.length} ${noun} from ${fmtShort(timed[0].date)} to ${fmtShort(timed[timed.length - 1].date)}. ${metric === 'km' ? 'Distance' : 'Time'} went from ${val(timed[0])} to ${val(timed[timed.length - 1])}.`} />
-          : <Empty text={`No ${noun} logged yet.`} action="Show all activities" onAction={() => setType('all')} />}
+          ? <Chart points={timed.map(r => ({ label: fmtShort(r.date), y: metric === 'km' ? dOut(r.km, u) : metric === 'cal' ? burn(r)! : r.sec!, tip: `${fmtShort(r.date)} · ${cardioName(r)} · ${val(r)}` }))}
+              summary={timed.length === 1 ? `One session so far: ${val(timed[0])} on ${fmtShort(timed[0].date)}.` : `${timed.length} ${noun} from ${fmtShort(timed[0].date)} to ${fmtShort(timed[timed.length - 1].date)}. ${metric === 'km' ? 'Distance' : metric === 'cal' ? 'Calories' : 'Time'} went from ${val(timed[0])} to ${val(timed[timed.length - 1])}.`} />
+          : <Empty text={metric === 'km' ? `No ${noun} with a distance yet.` : `No ${noun} logged yet.`} action={type === 'all' ? undefined : 'Show all activities'} onAction={() => setType('all')} />}
       </section> : !any && <section className="card"><Empty text="No cardio logged yet. Your history starts with the first one, and the trend with the second." action="Log a past session" onAction={log} /></section>}
       {list.length > 0 && <>
         <h2>History</h2>
         <ul className="list">
           {list.map(r => (
             <li key={r.id}><button type="button" onClick={() => setSheet({ edit: r, date: r.date })} aria-label={`Edit ${cardioName(r)} on ${fmtShort(r.date)}`}>
-              <span className="grow"><b>{cardioName(r)} · {fmtShort(r.date)}</b><span className="small muted num">{r.km} km · {hms(r.sec)} · {paceText(cardioType(r), r.km, r.sec)}{r.note ? ` · ${r.note}` : ''}</span></span>
+              <span className="grow"><b>{cardioName(r)} · {fmtShort(r.date)}</b><span className="small muted num">{cardioLine(S, r)}{r.note ? ` · ${r.note}` : ''}</span></span>
               <Icon n="edit" />
             </button></li>
           ))}
