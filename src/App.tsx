@@ -9,6 +9,7 @@ import Skills, { SkillTree } from './screens/Skills';
 import CardioScreen from './screens/Cardio';
 import Progress from './screens/Progress';
 import Profile from './screens/Profile';
+import Admin from './screens/Admin';
 import Workout from './screens/Workout';
 import StretchScreen from './screens/Stretch';
 import { LegalScreen, isLegal } from './screens/Legal';
@@ -59,7 +60,8 @@ function Screen({ route }: { route: string }) {
   if (route.startsWith('/skills/')) return <SkillTree id={tail(route.slice(8))} />;
   if (route === '/cardio') return <CardioScreen />;
   if (route === '/progress') return <Progress />;
-  if (route === '/profile') return <Profile />;
+   if (route === '/profile') return <Profile />;
+  if (route === '/admin') return <Admin />;
   return <Home />;
 }
 
