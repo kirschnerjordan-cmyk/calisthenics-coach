@@ -91,6 +91,8 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>Liability</h2>
       <p>As far as the law allows, Goalrep’s owner is not liable for injuries, lost data or indirect losses from using the app. Nothing here limits liability that can’t legally be limited, or takes away rights you have as a consumer where you live.</p>
       <h2>Law, changes and contact</h2>
+      <h2>Copyright complaints</h2>
+      <p>If you believe something in Goalrep copies your work without permission, write to <Contact /> with what the work is, where it appears in the app and how to reach you. We will look at it and remove what should not be there.</p>
       <p>These terms follow the laws of the State of New York, USA, along with any consumer protections of the place where you live. If they change in a way that matters, the app will say so. Questions: <Contact />.</p>
       <p><a href="#/privacy">Privacy policy</a></p>
     </>,
