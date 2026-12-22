@@ -5,6 +5,7 @@ import { doneSets, rxText } from '../engine/training';
 import { check, num } from '../engine/validate';
 import { hms, wIn, wOut } from '../engine/units';
 import { DemoPlayer, HowToText, Thumb, hasDemo } from '../ui/Demo';
+import { xpOf } from '../engine/xp';
 import { confetti } from '../ui/confetti';
 import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
 import type { State } from '../engine/types';
@@ -125,13 +126,14 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
   );
 }
 
-function Done({ sum }: { sum: Summary }) {
+function Done({ sum }: { sum: Summary & { xp: number } }) {
   useEffect(() => { if (!sum.partial) confetti(sum.pbs.length ? 240 : 140); }, [sum]);
   return (
     <main className="screen runner">
       <p className="eyebrow">{sum.partial ? 'Progress saved' : 'Workout complete'}</p>
       <h1 className="display">{sum.partial ? 'Saved for today' : 'Nice work'}</h1>
       <dl className="tiles">
+        {sum.xp > 0 && <div className="card"><dt>XP earned</dt><dd className="display num">+{sum.xp}</dd></div>}
         <div className="card"><dt>Duration</dt><dd className="display num">{hms(sum.durSec)}</dd></div>
         <div className="card"><dt>Sets</dt><dd className="display num">{sum.sets}</dd></div>
         {sum.reps > 0 && <div className="card"><dt>Reps</dt><dd className="display num">{sum.reps}</dd></div>}
@@ -148,7 +150,7 @@ function Done({ sum }: { sum: Summary }) {
 export default function Workout() {
   const S = useS();
   const { active: a } = data.use();
-  const [sum, setSum] = useState<Summary | null>(null);
+  const [sum, setSum] = useState<(Summary & { xp: number }) | null>(null);
   const [leaving, setLeaving] = useState(false);
   const paused = !!a?.pausedAt;
   const now = useNow(!!a && !paused, 1000);
@@ -156,7 +158,7 @@ export default function Workout() {
   if (!a) return <main className="screen runner"><Empty text="No workout is in progress." action="Back to Home" onAction={() => go('/')} /></main>;
 
   const total = a.entries.reduce((n, e) => n + e.sets.length, 0), done = a.entries.reduce((n, e) => n + doneSets(e).length, 0);
-  const finish = (partial: boolean) => { const s = finishWorkout(partial); if (s) setSum(s); else go('/'); };
+  const finish = (partial: boolean) => { const before = xpOf(data.get().S); const s = finishWorkout(partial); if (s) setSum({ ...s, xp: xpOf(data.get().S) - before }); else go('/'); };
   const pause = () => patchActive(x => {
     if (x.pausedAt) { x.pausedMs += Date.now() - x.pausedAt; x.pausedAt = null; if (x.rest?.left != null) { x.rest.end = Date.now() + x.rest.left; x.rest.left = null; } }
     else { x.pausedAt = Date.now(); if (x.rest && x.rest.left == null) x.rest.left = Math.max(0, x.rest.end - Date.now()); }

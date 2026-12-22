@@ -3,6 +3,8 @@
 
 export type ExType = 'reps' | 'time' | 'assist' | 'weight' | 'weighted';
 
+import type { Routine, Stretch } from './stretch';
+
 export interface Exercise {
   id: string;
   n: string;            // name
@@ -120,5 +122,8 @@ export interface State {
   machines: { id: string; ratio?: number }[];
   /** Dates with a finished daily stretch. */
   stretch: string[];
+  /** Stretches the person added themselves, and the routines they built. */
+  myStretches: Stretch[];
+  myRoutines: Routine[];
   [k: string]: unknown;
 }

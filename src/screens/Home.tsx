@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { HistorySheet } from '../ui/History';
+import { LevelsSheet } from '../ui/Levels';
 import { data, restore, startWorkout, update, useS, prefs, setPrefs } from '../engine/store';
 import { deleteCardio, deleteLog } from '../engine/edit';
 import { addDays, dowOf, fmt, todayStr } from '../engine/dates';
@@ -122,18 +124,24 @@ function TodayList({ day }: { day: DayInfo }) {
   );
 }
 
-/** Streak, total and level: the reasons to come back tomorrow. */
+/** Streak, total and level: the reasons to come back tomorrow. Streak opens the history, level opens the XP rules. */
 function Scoreboard() {
   const S = useS();
   const streak = weeklyStreak(S);
   const workouts = S.logs.filter(l => logSets(l) > 0).length + S.running.runs.length;
   const lv = levelOf(xpOf(S));
+  const [sheet, setSheet] = useState<'history' | 'levels' | null>(null);
+  const close = useCallback(() => setSheet(null), []);
   return (
-    <dl className="scores">
-      <div className="score fire"><i aria-hidden="true">🔥</i><dd className="num">{streak}</dd><dt>Week streak</dt></div>
-      <div className="score done"><i aria-hidden="true">💪</i><dd className="num">{workouts}</dd><dt>Workouts</dt></div>
-      <div className="score level"><i aria-hidden="true">⭐</i><dd className="num">{lv.level}</dd><dt>Level · {lv.toNext} XP to go</dt><Bar value={lv.into} max={lv.span} label={`Progress to level ${lv.level + 1}`} /></div>
-    </dl>
+    <>
+      <div className="scores">
+        <button type="button" className="score fire" aria-label={`${streak} week streak. See your history`} onClick={() => setSheet('history')}><i aria-hidden="true">🔥</i><b className="num">{streak}</b><span>Week streak ›</span></button>
+        <button type="button" className="score done" aria-label={`${workouts} workouts. See your history`} onClick={() => setSheet('history')}><i aria-hidden="true">💪</i><b className="num">{workouts}</b><span>Workouts ›</span></button>
+        <button type="button" className="score level" aria-label={`Level ${lv.level}, ${lv.toNext} XP to go. See the levels`} onClick={() => setSheet('levels')}><i aria-hidden="true">⭐</i><b className="num">{lv.level}</b><span>Level · {lv.toNext} XP to go ›</span><Bar value={lv.into} max={lv.span} label={`Progress to level ${lv.level + 1}`} /></button>
+      </div>
+      {sheet === 'history' && <HistorySheet open onClose={close} />}
+      <LevelsSheet open={sheet === 'levels'} onClose={close} />
+    </>
   );
 }
 

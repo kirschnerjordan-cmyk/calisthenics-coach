@@ -233,7 +233,7 @@ def _(t):
     t.guest(); t.see('Daily stretch'); t.p.locator('.stretchcta').click(); t.see('Start stretching')
     t.p.get_by_role('radio', name=re.compile('^Quick')).click(); expect(t.p.locator('.stretchlist li')).to_have_count(5)
     t.p.get_by_role('radio', name=re.compile('^Full')).click(); expect(t.p.locator('.stretchlist li')).to_have_count(10)
-    t.click('Close'); t.see('Daily stretch'); t.p.locator('.stretchcta').click()
+    t.p.get_by_role('link', name='Home').click(); t.p.locator('.stretchcta').click()
     t.p.get_by_role('radio', name=re.compile('^Quick')).click(); t.click('Start stretching'); t.see('1 of 6'); t.see('Wrist stretch')
     expect(t.b('Back', True)).to_be_disabled()
     t.click('Pause', True); v = t.p.get_by_role('timer').inner_text(); t.p.wait_for_timeout(1500); assert t.p.get_by_role('timer').inner_text() == v, 'timer kept running while paused'
@@ -243,7 +243,7 @@ def _(t):
     t.p.locator('.runner-top .iconbtn').click(); t.p.locator('.runner-top .iconbtn').click()
     for _ in range(2): t.click('Next', True)
     t.click('Finish'); t.see('Nice and loose'); t.click('Back to Home'); t.see('Stretched today')
-    t.p.locator('.stretchcta').click(); t.click('Start stretching'); t.click('Exit'); t.see('Stretched today')
+    t.p.locator('.stretchcta').click(); t.click('Start stretching'); t.click('Exit'); t.see('Done for today')
     assert not t.overflow()
 
 @test('stretch: timer moves on by itself; early exit after half counts')
@@ -252,7 +252,33 @@ def _(t):
     t.guest(); t.p.clock.install(time=FIXED); t.p.reload(); t.p.locator('.stretchcta').click()
     t.p.get_by_role('radio', name=re.compile('^Quick')).click(); t.click('Start stretching'); t.see('Wrist stretch')
     t.p.clock.run_for(41000); t.see('Cat-cow'); t.p.clock.run_for(41000); t.see('Left side'); t.p.clock.run_for(31000); t.see('Right side')
-    t.click('Next', True); t.see('5 of 6'); t.click('Exit'); t.see('Stretch saved for today.'); t.see('Stretched today')
+    t.click('Next', True); t.see('5 of 6'); t.click('Exit'); t.see('Stretch saved for today.'); t.see('Done for today')
+
+@test('stretch: your own stretches in your own routine', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Stretch').click(); t.see('My routines'); t.click('New routine')
+    t.click('Save routine'); t.see('Add at least one stretch.')
+    t.fill('Routine name', 'Shoulder rehab'); t.click('Add your own stretch'); t.click('Add to routine'); t.see('Give the stretch a name.')
+    t.fill('Stretch name', 'Sleeper stretch'); t.fill('Seconds', '2'); t.click('Add to routine'); t.see('Hold must be 5 to 600 seconds.')
+    t.fill('Seconds', '20'); t.fill('Instructions', 'Lie on the sore side.'); t.click('Add to routine')
+    t.click('Add your own stretch'); t.fill('Stretch name', 'Band pull apart'); t.p.get_by_role('radio', name='Reps').click(); t.fill('Times through', '2'); t.click('Add to routine')
+    t.p.get_by_text('Add one from the list').click(); t.click('Add Cat-cow'); t.click('Move Cat-cow up'); t.click('Save routine')
+    card = t.p.get_by_role('region', name='Shoulder rehab'); expect(card.locator('.stretchlist li')).to_have_count(3); expect(card).to_contain_text('10 reps × 2')
+    t.p.reload(); t.see('Shoulder rehab'); t.click('Start Shoulder rehab'); t.see('1 of 4'); t.see('Sleeper stretch'); t.see('Lie on the sore side.')
+    t.click('Next', True); t.see('Cat-cow'); t.click('Next', True); t.see('10 reps'); t.see('Round 1 of 2'); expect(t.b('Pause', True)).to_have_count(0)
+    t.click('Next', True); t.see('Round 2 of 2'); t.click('Finish'); t.see('+25 XP'); t.click('Back to Home'); t.see('Stretched today')
+    t.p.get_by_role('link', name='Stretch').click(); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); t.click('Save routine'); t.see('Sleeper hold')
+    t.click('Delete Shoulder rehab'); t.see('Routine deleted.'); t.click('Undo'); t.see('Shoulder rehab'); assert not t.overflow()
+
+@test('home: the streak opens the history, the level opens the rules')
+def _(t):
+    t.seed(); t.fake.rows['u-jordan']['logs'] = [{'id': 'a', 'date': '2026-12-21', 'title': 'Pull day', 'entries': [{'exId': 'pullup', 'sets': [{'done': True, 'reps': 5}]}]}]
+    t.fake.rows['u-jordan']['running'] = {'runs': [{'id': 'r', 'date': '2026-11-03', 'km': 3, 'sec': 900}]}
+    t.open(); t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Hi, Jordan')
+    t.p.get_by_role('button', name=re.compile('week streak')).click(); t.see('Your history'); t.p.get_by_role('button', name='December 21: Calisthenics').click(); t.see('Pull day'); t.see('5 reps')
+    t.click('Previous month'); t.p.get_by_role('button', name='November 3: Cardio').click(); t.see('Run'); expect(t.b('Previous month')).to_be_disabled(); assert not t.overflow()
+    t.p.keyboard.press('Escape'); expect(t.sheet()).to_have_count(0)
+    t.p.get_by_role('button', name=re.compile('See the levels')).click(); t.see('How you earn XP'); t.see('Every personal record'); t.see('you are here'); assert not t.overflow()
 
 # ---------- Skills ----------
 @test('skills: custom skill, tree nodes, path actions', nets=('fast', 'slow'))

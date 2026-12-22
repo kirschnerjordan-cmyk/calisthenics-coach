@@ -13,7 +13,7 @@ import Progress from './screens/Progress';
 import Profile from './screens/Profile';
 import Admin from './screens/Admin';
 import Workout from './screens/Workout';
-import StretchScreen from './screens/Stretch';
+import StretchHome, { StretchRun } from './screens/Stretch';
 import { LegalScreen, isLegal } from './screens/Legal';
 import { Boundary } from './ui/Boundary';
 import { Btn, Icon, Skeleton, Toasts, useRoute } from './ui/kit';
@@ -22,6 +22,7 @@ const TABS = [
   { to: '/', label: 'Home', icon: 'home' },
   { to: '/skills', label: 'Skills', icon: 'tree' },
   { to: '/cardio', label: 'Cardio', icon: 'cardio' },
+  { to: '/stretch', label: 'Stretch', icon: 'stretch' },
   { to: '/progress', label: 'Progress', icon: 'progress' },
   { to: '/profile', label: 'Profile', icon: 'profile' },
 ];
@@ -32,7 +33,7 @@ const ADMIN = { to: '/admin', label: 'Admin', icon: 'chart' };
 function TabBar({ route }: { route: string }) {
   const admin = useIsAdmin();
   return (
-    <nav className={`tabbar${admin ? ' six' : ''}`} aria-label="Main">
+    <nav className={`tabbar ${admin ? 'seven' : 'six'}`} aria-label="Main">
       {(admin ? [...TABS, ADMIN] : TABS).map(t => {
         const on = t.to === '/' ? route === '/' : route.startsWith(t.to);
         return <a key={t.to} href={`#${t.to}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon n={t.icon} /><span>{t.label}</span></a>;
@@ -61,7 +62,8 @@ const tail = (s: string) => { try { return decodeURIComponent(s); } catch { retu
 function Screen({ route }: { route: string }) {
   if (route === '/workout') return <Workout />;
   if (route === '/setup') return <Setup again />;
-  if (route === '/stretch') return <StretchScreen />;
+  if (route === '/stretch') return <StretchHome />;
+  if (route.startsWith('/stretch/')) return <StretchRun key={route} id={tail(route.slice(9))} />;
   if (route === '/skills') return <Skills />;
   if (route.startsWith('/skills/')) return <SkillTree id={tail(route.slice(8))} />;
   if (route === '/cardio') return <CardioScreen />;
@@ -114,7 +116,7 @@ export default function App() {
   else if (!signedIn && !guest) view = <AuthScreen />;
   else if (signedIn && sy.fresh && !fresh && S.updatedAt === 0 && guestHasData()) view = <GuestOffer onSkip={() => setFresh(true)} />;
   else if (signedIn && !S.setupDone) view = <Setup />;
-  else view = <><div key={route} className="page"><Screen route={route} /></div>{!['/workout', '/setup', '/stretch'].includes(route) && <TabBar route={route} />}</>;
+  else view = <><div key={route} className="page"><Screen route={route} /></div>{!['/workout', '/setup'].includes(route) && !route.startsWith('/stretch/') && <TabBar route={route} />}</>;
   return <><Boundary key={route}>{view}</Boundary><Toasts /></>;
 }
 

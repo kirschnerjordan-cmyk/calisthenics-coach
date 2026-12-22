@@ -2,7 +2,9 @@ import { addDays, todayStr } from './dates';
 import type { State } from './types';
 
 /** One stretch. `sides` stretches are held on the left, then on the right. */
-export interface Stretch { id: string; n: string; cue: string; sec: number; sides?: boolean }
+export interface Stretch { id: string; n: string; cue: string; sec: number; sides?: boolean; reps?: number; rounds?: number }
+/** A person's own routine: stretches in order, from the library or their own. */
+export interface Routine { id: string; n: string; ids: string[] }
 
 export const STRETCHES: Stretch[] = [
   { id: 'neck', n: 'Neck circles', cue: 'Slow half circles, ear to shoulder and back. No rolling the head backward.', sec: 30 },
@@ -23,20 +25,33 @@ export const ROUTINES: Record<RoutineId, { n: string; ids: string[] }> = {
   quick: { n: 'Quick stretch', ids: ['wrists', 'catcow', 'hipflex', 'pike', 'squat'] },
 };
 
-/** A timed step of a routine: one stretch, or one side of a two-sided stretch. */
-export interface Step { s: Stretch; side?: 'Left side' | 'Right side'; sec: number }
+export const findStretch = (id: string, own: Stretch[] = []) => STRETCHES.find(x => x.id === id) || own.find(x => x.id === id);
+export const routineOf = (id: string, mine: Routine[] = []): { n: string; ids: string[] } | undefined =>
+  (Object.hasOwn(ROUTINES, id) ? ROUTINES[id as RoutineId] : mine.find(r => r.id === id));
 
-export function steps(r: RoutineId): Step[] {
+/** A step of a routine: one stretch, one side of it and one round of it. Counted in reps when `reps` is set, otherwise timed. */
+export interface Step { s: Stretch; side?: 'Left side' | 'Right side'; sec: number; reps?: number; round?: string }
+
+export function steps(r: string, mine: Routine[] = [], own: Stretch[] = []): Step[] {
   const out: Step[] = [];
-  for (const id of ROUTINES[r].ids) {
-    const s = STRETCHES.find(x => x.id === id)!;
-    if (s.sides) out.push({ s, side: 'Left side', sec: s.sec }, { s, side: 'Right side', sec: s.sec });
-    else out.push({ s, sec: s.sec });
+  for (const id of routineOf(r, mine)?.ids || []) {
+    const s = findStretch(id, own);
+    if (!s) continue;
+    const rounds = s.rounds || 1;
+    for (let i = 1; i <= rounds; i++) {
+      const one: Step = { s, sec: s.reps ? 0 : s.sec, reps: s.reps, round: rounds > 1 ? `Round ${i} of ${rounds}` : undefined };
+      if (s.sides) out.push({ ...one, side: 'Left side' }, { ...one, side: 'Right side' });
+      else out.push(one);
+    }
   }
   return out;
 }
 
-export const minutesOf = (r: RoutineId) => Math.round(steps(r).reduce((t, x) => t + x.sec, 0) / 60);
+/** About how long a routine takes. A rep counts as three seconds. */
+export const minutesOf = (r: string, mine: Routine[] = [], own: Stretch[] = []) => Math.max(1, Math.round(steps(r, mine, own).reduce((t, x) => t + (x.reps ? x.reps * 3 : x.sec), 0) / 60));
+
+/** "30 s", "10 reps × 3, each side". */
+export const doseOf = (s: Stretch) => `${s.reps ? `${s.reps} reps` : `${s.sec} s`}${s.rounds && s.rounds > 1 ? ` × ${s.rounds}` : ''}${s.sides ? ', each side' : ''}`;
 
 /** Days in a row with a stretch, counting back from today (or yesterday, if today is not done yet). */
 export function stretchStreak(S: State, today = todayStr()): number {

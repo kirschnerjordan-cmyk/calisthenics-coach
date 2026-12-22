@@ -37,6 +37,7 @@ export function normalize(raw: unknown, sample: boolean): State {
   for (const k of Object.keys(S.skills)) S.skills[k] = { ...S.skills[k], manual: S.skills[k].manual || {}, resetAt: S.skills[k].resetAt || null };
   S.skillOrder = Array.isArray(r.skillOrder) ? r.skillOrder : d.skillOrder;
   S.stretch = Array.isArray(r.stretch) ? r.stretch.filter((x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)) : [];
+  S.myStretches = r.myStretches || []; S.myRoutines = r.myRoutines || [];
   S.customSkills = r.customSkills || []; S.customExercises = r.customExercises || []; S.machines = r.machines || [];
   if (!sample && r.setupDone === undefined) S.setupDone = !!(r.plan || r.logs.length);
   syncPlan(S);
@@ -120,7 +121,7 @@ export function adoptGuestData() {
   const g = normalize(readJSON<unknown>(GUEST_KEY, null), true);
   update(s => {
     s.logs = g.logs; s.running = g.running; s.bw = g.bw; s.skills = g.skills; s.rx = { ...s.rx, ...g.rx };
-    s.profile = g.profile; s.settings = g.settings; s.skillOrder = g.skillOrder; s.calDays = g.calDays; s.cardioDays = g.cardioDays; s.customSkills = g.customSkills; s.customExercises = g.customExercises; s.stretch = g.stretch;
+    s.profile = g.profile; s.settings = g.settings; s.skillOrder = g.skillOrder; s.calDays = g.calDays; s.cardioDays = g.cardioDays; s.customSkills = g.customSkills; s.customExercises = g.customExercises; s.stretch = g.stretch; s.myStretches = g.myStretches; s.myRoutines = g.myRoutines;
   });
   writeJSON(GUEST_KEY, null); writeJSON(activeKey(null), null);
 }

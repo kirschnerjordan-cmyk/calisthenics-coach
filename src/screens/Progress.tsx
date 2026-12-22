@@ -1,3 +1,4 @@
+import { HistorySheet } from '../ui/History';
 import { useState, type FormEvent } from 'react';
 import { restore, update, useS } from '../engine/store';
 import { deleteWeight, setWeight } from '../engine/edit';
@@ -40,6 +41,7 @@ export default function Progress() {
   const S = useS();
   const u = S.settings.units;
   const [weigh, setWeigh] = useState(false);
+  const [history, setHistory] = useState(false);
   const [how, setHow] = useState<string | null>(null);
   const month = sessionsThisMonth(S), streak = weeklyStreak(S), groups = bestsBySkill(S), bw = weightSeries(S);
   const removeWeight = (date: string) => { const prev = update(s => deleteWeight(s, date)); toast('Weigh-in deleted.', { undo: () => restore(prev) }); };
@@ -48,7 +50,7 @@ export default function Progress() {
       <Header title="Progress" sub="Your numbers, worked out from what you logged." />
       <dl className="tiles">
         <div className="card"><dt>Sessions this month</dt><dd className="display num">{month.total}</dd><dd className="small muted">{month.strength} calisthenics · {month.cardio} cardio</dd></div>
-        <div className="card"><dt>Weekly streak</dt><dd className="display num">{streak}</dd><dd className="small muted">{streak === 1 ? 'week' : 'weeks'} in a row with a session</dd></div>
+        <div className="card tappable"><dt>Weekly streak</dt><dd className="display num">{streak}</dd><dd className="small muted">{streak === 1 ? 'week' : 'weeks'} in a row with a session</dd><button type="button" className="cover" aria-label="See your history" onClick={() => setHistory(true)} /></div>
       </dl>
       <h2>Personal bests</h2>
       {groups.length ? groups.map(g => (
@@ -76,6 +78,7 @@ export default function Progress() {
           ))}
         </> : <Empty text="No weigh-ins yet. Add one to start your trend." action="Add weigh-in" onAction={() => setWeigh(true)} />}
       </section>
+      {history && <HistorySheet open onClose={() => setHistory(false)} />}
       <HowToSheet id={how} onClose={() => setHow(null)} />
       {weigh && <WeighIn onClose={() => setWeigh(false)} />}
     </main>

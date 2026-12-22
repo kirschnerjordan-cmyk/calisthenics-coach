@@ -19,7 +19,7 @@ const SKILL_DIFF: Record<string, number> = (lib as any).skillDiff;
 export function sampleState(): State {
   const d = JSON.parse(JSON.stringify((lib as any).def));
   return {
-    ...d, v: 2, updatedAt: 0, logs: [], running: { runs: [] }, bw: [], stretch: [], calDays: [3, 6, 0], cardioDays: [], programStart: todayStr(),
+    ...d, v: 2, updatedAt: 0, logs: [], running: { runs: [] }, bw: [], stretch: [], myStretches: [], myRoutines: [], calDays: [3, 6, 0], cardioDays: [], programStart: todayStr(),
     profile: { name: '', heightCm: null, weightKg: 70 },
     settings: { theme: 'dark', sound: true, vibrate: true, look: 2, units: { ...METRIC } },
   };

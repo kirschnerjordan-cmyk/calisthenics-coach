@@ -381,9 +381,10 @@ body { background: transparent; }
 .score.done { --c: var(--magenta); }
 .score.level { --c: var(--cyan); }
 .score i { font-style: normal; font-size: 20px; line-height: 1; }
-.score dd { margin: 0; font-size: 28px; line-height: 1; font-weight: 800; }
-.score dt { font-size: 12px; color: var(--muted); font-weight: 700; }
-.score .bar { height: 5px; margin-top: auto; }
+button.score { color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: flex-start; }
+.score b { font-size: 28px; line-height: 1; font-weight: 800; }
+.score span { font-size: 12px; color: var(--muted); font-weight: 700; }
+.score .bar { height: 5px; margin-top: auto; align-self: stretch; }
 .score .bar i { background: var(--c); }
 
 /* week strip */
@@ -512,3 +513,44 @@ body[data-tab=admin] { --a1: #ffe03d; --a2: #3ddc97; }
 .ring .fill { stroke: var(--s1); stroke-linecap: butt; }
 .ring text { fill: var(--text); font-size: 20px; font-weight: 800; }
 @media (min-width: 1100px) { .screen.admin { max-width: 1120px; margin-left: 144px; margin-right: auto; } .charts { grid-template-columns: 1fr 1fr; align-items: stretch; } .admin > .seg { align-self: flex-start; } }
+
+/* ---------- tabs: one more for Stretch ---------- */
+@media (max-width: 899px) { .tabbar.six { grid-template-columns: repeat(6, 1fr); gap: 2px; } .tabbar.seven { grid-template-columns: repeat(7, 1fr); gap: 0; width: calc(100% - 8px); max-width: 560px; } .tabbar.six a, .tabbar.seven a { font-size: 12px; min-width: 0; } .tabbar.seven a { font-size: 10.5px; } }
+
+/* ---------- stretch section ---------- */
+.screen.stretch h2 { margin-bottom: 0; }
+.thumb.own { display: grid; place-items: center; color: #ff8ad8; }
+.routine h3 { margin: 0; }
+.stretchlist.edit li > span.grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.stretchlist.edit li { gap: 4px; }
+.stretchlist.edit .thumb { margin-right: 8px; }
+.pickmore { margin: 8px 0 12px; }
+.pickmore summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
+
+/* ---------- levels ---------- */
+.lvnow { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.lvnow b { font-size: 36px; }
+.kv { list-style: none; margin: 0 0 16px; padding: 0; }
+.kv li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.kv li:last-child { border-bottom: 0; }
+.kv b { white-space: nowrap; }
+.levels li.past { color: var(--muted); }
+.levels li.here { color: var(--acc-text); font-weight: 800; }
+
+/* ---------- history calendar ---------- */
+.calnav > span { display: flex; flex-direction: column; text-align: center; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.calh { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+.calday { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 46px; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.calday.trained { background: color-mix(in srgb, #3ddc97 22%, transparent); }
+.calday.today { border-color: var(--text); }
+.calday[aria-pressed=true] { outline: 2px solid var(--a1); outline-offset: 0; }
+.calday:disabled { opacity: .35; cursor: default; }
+.calday i { display: flex; gap: 3px; height: 6px; }
+.cal em, .calkey em { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+em.dot-cal { background: #3ddc97; } em.dot-cardio { background: #ff8a3d; } em.dot-stretch { background: #ff3dcb; }
+.calkey { display: flex; justify-content: center; gap: 16px; list-style: none; margin: 10px 0; padding: 0; }
+.calkey li { display: flex; align-items: center; gap: 6px; }
+.calinfo .line { display: flex; flex-direction: column; gap: 2px; }
+.tappable { position: relative; }
+.tappable .cover { position: absolute; inset: 0; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }

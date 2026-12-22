@@ -53,6 +53,12 @@ export function cleanState(raw: Obj): Obj {
     ...e, n: text(e.n, 80) || 'Exercise', t: TYPES.includes(e.t) ? e.t : 'reps',
     ...Object.fromEntries(['i', 'x', 'h', 'opts'].filter(k => e[k] != null).map(k => [k, strings(e[k], 500)])),
   }));
+  const between = (x: unknown, lo: number, hi: number) => (fin(+(x as number)) && +(x as number) >= lo ? Math.min(hi, Math.round(+(x as number))) : undefined);
+  r.myStretches = list(r.myStretches).filter(s => typeof s.id === 'string' && s.id.startsWith('my_') && s.id.length <= 60).slice(0, 200).map(s => ({
+    id: s.id, n: text(s.n, 60) || 'Stretch', cue: text(s.cue, 500), sec: between(s.sec, 5, 600) || 30, reps: between(s.reps, 1, 100), rounds: between(s.rounds, 1, 10), sides: s.sides === true,
+  }));
+  r.myRoutines = list(r.myRoutines).filter(x => typeof x.id === 'string' && x.id.startsWith('r_') && x.id.length <= 60).slice(0, 50)
+    .map(x => ({ id: x.id, n: text(x.n, 60) || 'My routine', ids: strings(x.ids, 60).slice(0, 50) }));
   r.machines = list(r.machines).filter(m => typeof m.id === 'string');
   if (r.sessions != null) {
     const s = dict(r.sessions, v => isObj(v) && Array.isArray(v.items));

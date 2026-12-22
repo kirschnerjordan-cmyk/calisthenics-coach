@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { restore, update, useS } from '../engine/store';
+import { data, restore, update, useS } from '../engine/store';
 import { deleteCardio, saveCardio } from '../engine/edit';
 import { fmtShort, isDate, todayStr, uid } from '../engine/dates';
 import { CARDIO, activity, best1k, cardioLine, cardioName, cardioType, distIn, distOut, distText, distUnit, isSpeed, kcal, longestRun, needsEffort, paceUnit, paceValue, parsePace, weightOn } from '../engine/stats';
 import { check, num } from '../engine/validate';
 import { dOut, fmtD, hms, parseHMS, unitKm } from '../engine/units';
 import { createStore } from '../engine/tiny';
+import { xpOf } from '../engine/xp';
 import { toast } from '../ui/toast';
 import { Bar, Btn, Chart, Choice, Empty, Field, Header, Icon, Seg, Sheet, go } from '../ui/kit';
 import { RunGoalsForm } from './forms';
@@ -87,10 +88,13 @@ function LogSheet({ edit, date, pre, onClose }: { edit: Cardio | null; date: str
     };
     setErrs(bad);
     if (bad.day || bad.km || bad.time || bad.name) return;
+    const before = xpOf(data.get().S);
     update(s => saveCardio(s, {
       ...(edit || { id: uid() }), date: day, km: km ? Math.round(km * 1000) / 1000 : 0, sec, act,
       name: act === 'other' ? name.trim().slice(0, 40) : undefined, effort: needsEffort(act) ? effort : undefined, note: note.trim().slice(0, 200) || undefined,
     }));
+    const gained = xpOf(data.get().S) - before;
+    if (!edit && gained > 0) toast(`Cardio saved. +${gained} XP`);
     onClose();
   };
   const remove = () => {
