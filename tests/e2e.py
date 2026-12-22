@@ -331,7 +331,7 @@ def _(t):
 @test('cardio: live session, log, edit, delete, goals, charts', nets=('fast', 'slow'))
 def _(t):
     t.guest(); t.p.get_by_role('link', name='Cardio').click()
-    t.click('Start live session'); t.sheet().get_by_role('radio', name='Walk').click()
+    t.click('More'); t.sheet().get_by_role('radio', name='Walk').click()
     t.sheet().get_by_text('Track distance with GPS').click(); t.sheet().get_by_text('Track distance with GPS').click()
     t.click('Start', True); t.see('Session in progress'); t.p.wait_for_timeout(1200)
     t.click('Pause', True); t.click('Resume', True); t.close_sheet(); t.see('In progress')
@@ -348,7 +348,7 @@ def _(t):
     t.click('Set goals'); t.fill('Run distance goal (km)', 'abc'); t.click('Save goals'); expect(t.p.locator('.sheet .err').first).to_be_visible()
     t.fill('Run distance goal (km)', '5'); t.fill('1 km time goal (min:sec)', '5:00'); t.click('Save goals'); t.see('Running goals')
     t.click('Edit', True); t.fill('Run distance goal (km)', ''); t.fill('1 km time goal (min:sec)', ''); t.click('Save goals'); t.see('Set a running goal')
-    t.click('Start live session'); t.click('Start', True); t.click('Discard'); t.click('Keep it'); t.click('Discard'); t.click('Discard session'); t.see('Start live session')
+    t.click('More'); t.click('Start', True); t.click('Discard'); t.click('Keep it'); t.click('Discard'); t.click('Discard session'); t.see('Start a live session')
     assert not t.overflow()
 
 # ---------- Progress ----------

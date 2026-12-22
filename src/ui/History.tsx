@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useS } from '../engine/store';
 import { addDays, dowOf, fmt, todayStr, toStr, parseD } from '../engine/dates';
-import { cardioName, cardioType, distText, weeklyStreak } from '../engine/stats';
+import { cardioName, cardioType, distText } from '../engine/stats';
 import { doneSets, logSets } from '../engine/training';
 import { exOf } from '../engine/library';
 import { hms } from '../engine/units';
@@ -33,14 +33,12 @@ export function HistorySheet({ open, onClose }: { open: boolean; onClose: () => 
   const first = monthStart([...days.keys()].sort()[0] || today);
   const count = Math.round((parseD(addMonth(month, 1)).getTime() - parseD(month).getTime()) / 864e5);
   const cells = Array.from({ length: count }, (_, i) => addDays(month, i));
-  const workouts = S.logs.filter(l => logSets(l) > 0).length + S.running.runs.length;
   const inMonth = cells.filter(d => days.get(d)?.cal || days.get(d)?.cardio).length;
   const move = (by: number) => { const m = addMonth(month, by); setMonth(m); setPick(m.slice(0, 7) === today.slice(0, 7) ? today : m); };
   const logs = S.logs.filter(l => l.date === pick && logSets(l) > 0), runs = S.running.runs.filter(r => r.date === pick), stretched = S.stretch.includes(pick);
-  const streak = weeklyStreak(S);
   return (
     <Sheet open onClose={onClose} title="Your history">
-      <p className="muted small">{streak} week streak · {workouts} {workouts === 1 ? 'workout' : 'workouts'} in total. A week counts when you log at least one workout or cardio session.</p>
+      <p className="muted small">A week counts toward your streak when you log at least one workout or cardio session.</p>
       <div className="row between calnav">
         <IconBtn n="back" label="Previous month" onClick={() => move(-1)} disabled={month <= first} />
         <span className="center"><b>{fmt(month, { month: 'long', year: 'numeric' })}</b><span className="small muted">{inMonth} training {inMonth === 1 ? 'day' : 'days'}</span></span>

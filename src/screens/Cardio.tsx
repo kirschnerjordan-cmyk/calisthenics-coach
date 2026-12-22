@@ -182,12 +182,13 @@ export default function CardioScreen() {
   return (
     <main className="screen acc-cardio">
       <Header title="Cardio" sub="Runs, rides, swims and anything else." />
-      {!running && <div className="acts" role="group" aria-label="Start by activity">
+      {!running && <h2>Start a live session</h2>}
+      {!running && <div className="acts" role="group" aria-label="Start a live session">
         {TILES.map(activity).map(c => <button key={c.id} type="button" className={`act ${c.id}`} aria-label={`Set up a live ${c.n.toLowerCase()}`} onClick={() => { setPick(c.id); setLiveOpen(true); }}><i aria-hidden="true">{EMOJI[c.id]}</i>{c.n}</button>)}
         <button type="button" className="act" onClick={() => { setPick('other'); setLiveOpen(true); }}><i aria-hidden="true">➕</i>More</button>
       </div>}
       <div className="actions">
-        <Btn kind="pri" block onClick={() => { setPick(undefined); setLiveOpen(true); }}><Icon n="play" />{running ? `In progress · ${hms(elapsedSec(running))}` : 'Start live session'}</Btn>
+        {running && <Btn kind="pri" block onClick={() => { setPick(undefined); setLiveOpen(true); }}><Icon n="play" />In progress · {hms(elapsedSec(running))}</Btn>}
         <Btn block onClick={log}><Icon n="plus" />Log a past session</Btn>
       </div>
       <Goals onEdit={() => setGoals(true)} />
@@ -200,7 +201,7 @@ export default function CardioScreen() {
           ? <Chart points={timed.map(r => ({ label: fmtShort(r.date), y: metric === 'km' ? dOut(r.km, u) : metric === 'cal' ? burn(r)! : r.sec!, tip: `${fmtShort(r.date)} · ${cardioName(r)} · ${val(r)}` }))}
               summary={timed.length === 1 ? `One session so far: ${val(timed[0])} on ${fmtShort(timed[0].date)}.` : `${timed.length} ${noun} from ${fmtShort(timed[0].date)} to ${fmtShort(timed[timed.length - 1].date)}. ${metric === 'km' ? 'Distance' : metric === 'cal' ? 'Calories' : 'Time'} went from ${val(timed[0])} to ${val(timed[timed.length - 1])}.`} />
           : <Empty text={metric === 'km' ? `No ${noun} with a distance yet.` : `No ${noun} logged yet.`} action={type === 'all' ? undefined : 'Show all activities'} onAction={() => setType('all')} />}
-      </section> : !any && <section className="card"><Empty text="No cardio logged yet. Your history starts with the first one, and the trend with the second." action="Log a past session" onAction={log} /></section>}
+      </section> : !any && <section className="card"><Empty text="No cardio logged yet. Your history starts with the first one, and the trend with the second." /></section>}
       {list.length > 0 && <>
         <h2>History</h2>
         <ul className="list">

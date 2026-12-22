@@ -55,6 +55,8 @@ Coach Max (the AI chat) has its own section describing the idea. No chat UI or A
 1. Replace `CONTACT` in `src/screens/Legal.tsx` with an email address, and have the legal pages reviewed.
 2. Supabase > Authentication: set up custom SMTP (the built-in sender only emails the project's own team), add the site address to the redirect URLs, turn on CAPTCHA, and set the minimum password length to 8.
 3. Remove the approved-email trigger on `auth.users`.
+4. Move the Supabase project to a paid plan. The free plan pauses a quiet project after about a week, has no downloadable backups, and its built-in email sender is limited to a few messages an hour.
+5. Lower the per-account save limit (`user_state_data_size`, 3 MB today) to what real use needs, so many accounts can't fill the database.
 
 ## Copyright
 

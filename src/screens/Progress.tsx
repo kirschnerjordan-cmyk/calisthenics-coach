@@ -3,12 +3,12 @@ import { useState, type FormEvent } from 'react';
 import { restore, update, useS } from '../engine/store';
 import { deleteWeight, setWeight } from '../engine/edit';
 import { fmtShort, isDate, todayStr } from '../engine/dates';
-import { bestsBySkill, sessionsThisMonth, weeklyStreak, weightSeries } from '../engine/stats';
+import { bestsBySkill, sessionsThisMonth, weightSeries } from '../engine/stats';
 import { check, num } from '../engine/validate';
 import { fmtW, wIn, wOut } from '../engine/units';
 import { toast } from '../ui/toast';
 import { HowToSheet, Thumb } from '../ui/Demo';
-import { Btn, Chart, Empty, Field, Header, IconBtn, Sheet, go } from '../ui/kit';
+import { Btn, Chart, Empty, Field, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
 
 function WeighIn({ onClose }: { onClose: () => void }) {
   const u = useS().settings.units;
@@ -43,14 +43,14 @@ export default function Progress() {
   const [weigh, setWeigh] = useState(false);
   const [history, setHistory] = useState(false);
   const [how, setHow] = useState<string | null>(null);
-  const month = sessionsThisMonth(S), streak = weeklyStreak(S), groups = bestsBySkill(S), bw = weightSeries(S);
+  const month = sessionsThisMonth(S), groups = bestsBySkill(S), bw = weightSeries(S);
   const removeWeight = (date: string) => { const prev = update(s => deleteWeight(s, date)); toast('Weigh-in deleted.', { undo: () => restore(prev) }); };
   return (
     <main className="screen acc-progress">
       <Header title="Progress" sub="Your numbers, worked out from what you logged." />
       <dl className="tiles">
         <div className="card"><dt>Sessions this month</dt><dd className="display num">{month.total}</dd><dd className="small muted">{month.strength} calisthenics · {month.cardio} cardio</dd></div>
-        <div className="card tappable"><dt>Weekly streak</dt><dd className="display num">{streak}</dd><dd className="small muted">{streak === 1 ? 'week' : 'weeks'} in a row with a session</dd><button type="button" className="cover" aria-label="See your history" onClick={() => setHistory(true)} /></div>
+        <div className="card tappable"><dt>History</dt><dd className="display"><Icon n="chart" size={32} /></dd><dd className="small muted">Open your calendar ›</dd><button type="button" className="cover" aria-label="See your history" onClick={() => setHistory(true)} /></div>
       </dl>
       <h2>Personal bests</h2>
       {groups.length ? groups.map(g => (

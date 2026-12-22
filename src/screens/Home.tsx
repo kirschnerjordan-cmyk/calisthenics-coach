@@ -14,7 +14,7 @@ import { Bar, Btn, Empty, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
 import { ExRow, HowToSheet } from '../ui/Demo';
 import { openCardioLog } from './Cardio';
 import type { Session, State } from '../engine/types';
-import { minutesOf, stretchStreak } from '../engine/stretch';
+import { minutesOf } from '../engine/stretch';
 
 const STATUS_TEXT = { done: 'done', partial: 'partly done', missed: 'missed', rest: 'rest day', planned: 'planned' } as const;
 const STATUS_ICON = { done: 'check', partial: 'minus', missed: 'x', rest: '', planned: '' } as const;
@@ -150,13 +150,12 @@ function Scoreboard() {
 function StretchCard() {
   const S = useS();
   const done = S.stretch.includes(todayStr());
-  const streak = stretchStreak(S);
   return (
     <button type="button" className={`card stretchcta${done ? ' done' : ''}`} onClick={() => go('/stretch')}>
       <i className="dot" aria-hidden="true"><Icon n={done ? 'check' : 'stretch'} size={24} /></i>
       <span className="grow">
         <b>{done ? 'Stretched today' : 'Daily stretch'}</b>
-        <span className="small muted">{done ? (streak > 1 ? `${streak} days in a row · tap to go again` : 'Tap to go again') : `${minutesOf('quick')} or ${minutesOf('full')} minutes${streak ? ` · ${streak}-day streak` : ''}`}</span>
+        <span className="small muted">{done ? 'Tap to go again' : `${minutesOf('quick')} or ${minutesOf('full')} minutes`}</span>
       </span>
       <Icon n="chev" size={16} />
     </button>
@@ -185,7 +184,7 @@ export default function Home() {
   const name = S.profile.name.split(' ')[0];
   return (
     <main className="screen">
-      <Header title={name ? `Hi, ${name}` : 'Today'} sub={fmt(today, { weekday: 'long', month: 'long', day: 'numeric' })} />
+      <Header title={name ? `Hi, ${name}` : 'Welcome'} sub={fmt(today, { weekday: 'long', month: 'long', day: 'numeric' })} />
       <GuestNotice />
       <Scoreboard />
       <Hero day={week.days.find(d => d.date === today)!} openDay={() => setOpen(today)} />
