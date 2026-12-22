@@ -476,3 +476,39 @@ button.thumb { min-height: 52px; }
 @media (min-width: 900px) { .demo-stage:not(.big) { height: 320px; } }
 .hero .btn.pri { background: var(--ink); color: var(--lime); box-shadow: none; }
 .hero.cardio .btn.pri { color: var(--orange); }
+
+/* ---------- admin charts ---------- */
+body[data-tab=admin] { --a1: #ffe03d; --a2: #3ddc97; }
+@media (max-width: 899px) { .tabbar.six { grid-template-columns: repeat(6, 1fr); gap: 2px; } .tabbar.six a { font-size: 12px; } }
+.admin { --s1: #1c9a6c; --s2: #2f7fd6; --s3: #d9553f; }
+.charts { display: grid; gap: 16px; align-items: start; }
+.chartcard { gap: 12px; min-width: 0; }
+.bignum { font-size: 32px; line-height: 1; font-weight: 800; white-space: nowrap; }
+.key { display: flex; gap: 16px; font-size: var(--small); color: var(--muted); }
+.key li, .plot-tip span { display: flex; align-items: center; gap: 8px; }
+.key i, .plot-tip i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.key i.s1, .plot-tip i.s1 { background: var(--s1); } .key i.s2, .plot-tip i.s2 { background: var(--s2); } .key i.s3, .plot-tip i.s3 { background: var(--s3); }
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; height: auto; }
+.plot .axis { stroke: var(--line); stroke-width: 1; }
+.plot text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.plot .s1 { fill: var(--s1); } .plot .s2 { fill: var(--s2); } .plot .s3 { fill: var(--s3); }
+.plot .dim { opacity: .45; }
+.plot .wash { fill: var(--s1); opacity: .14; }
+.plot .stroke { fill: none; stroke: var(--s1); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.plot .mark { fill: var(--s1); stroke: var(--surface); stroke-width: 2; }
+.plot .hit { fill: transparent; cursor: pointer; }
+.plot .hit:focus-visible { outline: 2px solid var(--info); outline-offset: 0; }
+.plot-tip { position: absolute; top: 0; transform: translateX(12px); z-index: 2; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface2); font-size: var(--small); white-space: nowrap; pointer-events: none; box-shadow: var(--shadow); }
+.plot-tip.left { transform: translateX(calc(-100% - 12px)); }
+.plot-tip em { margin-left: auto; padding-left: 16px; font-style: normal; font-weight: 700; }
+.chartcard table { width: 100%; border-collapse: collapse; font-size: var(--small); font-variant-numeric: tabular-nums; }
+.chartcard :is(th, td) { padding: 8px 0; border-top: 1px solid var(--line); text-align: right; }
+.chartcard :is(th, td):first-child { text-align: left; }
+.ring { display: flex; align-items: center; gap: 24px; }
+.ring svg { width: 132px; flex: none; }
+.ring circle { fill: none; stroke-width: 12; }
+.ring .track { stroke: color-mix(in srgb, var(--s1) 22%, var(--surface)); }
+.ring .fill { stroke: var(--s1); stroke-linecap: butt; }
+.ring text { fill: var(--text); font-size: 20px; font-weight: 800; }
+@media (min-width: 1100px) { .screen.admin { max-width: 1120px; margin-left: 144px; margin-right: auto; } .charts { grid-template-columns: 1fr 1fr; align-items: stretch; } .chartcard.wide { grid-column: 1 / -1; } .admin > .seg { align-self: flex-start; } }

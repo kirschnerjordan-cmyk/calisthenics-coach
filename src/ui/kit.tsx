@@ -18,6 +18,7 @@ const ICONS: Record<string, ReactNode> = {
   tree: <><circle cx="12" cy="5" r="2.2" /><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="18" r="2.2" /><path d="M12 7.2v4M12 11.2l-5 4.8M12 11.2l5 4.8" /></>,
   cardio: <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />,
   progress: <path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6" />,
+  chart: <path d="M4 20h16M7 16v-5M12 16V5M17 16v-8" />,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
   check: <path d="M5 12l5 5 9-10" />,
   stretch: <><circle cx="12" cy="4.5" r="2" /><path d="M4 8.5l8 2 8-2M12 10.5v4l-4 6M12 14.5l4 6" /></>,

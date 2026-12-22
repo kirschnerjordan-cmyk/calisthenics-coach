@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { auth } from './cloud/auth';
+import { useIsAdmin } from './cloud/admin';
 import { resetSync, sync } from './cloud/sync';
 import { adoptGuestData, data, guestHasData, openStore, prefs } from './engine/store';
 import { AuthScreen, NewPassword } from './screens/Auth';
@@ -24,10 +25,14 @@ const TABS = [
   { to: '/profile', label: 'Profile', icon: 'profile' },
 ];
 
+/** Shown only when the server confirms the signed-in account is the admin. */
+const ADMIN = { to: '/admin', label: 'Admin', icon: 'chart' };
+
 function TabBar({ route }: { route: string }) {
+  const admin = useIsAdmin();
   return (
-    <nav className="tabbar" aria-label="Main">
-      {TABS.map(t => {
+    <nav className={`tabbar${admin ? ' six' : ''}`} aria-label="Main">
+      {(admin ? [...TABS, ADMIN] : TABS).map(t => {
         const on = t.to === '/' ? route === '/' : route.startsWith(t.to);
         return <a key={t.to} href={`#${t.to}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon n={t.icon} /><span>{t.label}</span></a>;
       })}
@@ -60,7 +65,7 @@ function Screen({ route }: { route: string }) {
   if (route.startsWith('/skills/')) return <SkillTree id={tail(route.slice(8))} />;
   if (route === '/cardio') return <CardioScreen />;
   if (route === '/progress') return <Progress />;
-   if (route === '/profile') return <Profile />;
+  if (route === '/profile') return <Profile />;
   if (route === '/admin') return <Admin />;
   return <Home />;
 }

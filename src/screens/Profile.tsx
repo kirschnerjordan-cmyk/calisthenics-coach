@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { data, replace, resetAll, restore, setGuest, update, useS, wipeAccount } from '../engine/store';
 import { pathSkills } from '../engine/training';
 import { parseImport } from '../engine/validate';
@@ -6,7 +6,7 @@ import { downloadState } from '../engine/export';
 import { LegalLinks } from './Legal';
 import { createStore } from '../engine/tiny';
 import { fmtShort } from '../engine/dates';
-import { auth, deleteAccount, rpc, signOut } from '../cloud/auth';
+import { auth, deleteAccount, signOut } from '../cloud/auth';
 import { flushSync, forgetSync, sync } from '../cloud/sync';
 import { toast } from '../ui/toast';
 import { Btn, Field, Header, Icon, Seg, Sheet, Toggle, dayList, go } from '../ui/kit';
@@ -21,19 +21,6 @@ export const installOffer = createStore<InstallEvent | null>(null);
 
 function Row({ title, value, onClick }: { title: string; value: string; onClick: () => void }) {
   return <li><button type="button" onClick={onClick}><span className="grow"><b>{title}</b><span className="small muted">{value}</span></span><Icon n="chev" /></button></li>;
-}
-
-/** Visible only to the admin account. Everyone else gets nothing back from the server, so nothing is shown. */
-function AdminCard() {
-  const { id } = auth.use();
-  const [ok, setOk] = useState(false);
-  useEffect(() => {
-    let live = true;
-    if (id) void rpc<unknown>('admin_overview').then(r => { if (live && r.ok && r.data) setOk(true); });
-    return () => { live = false; };
-  }, [id]);
-  if (!ok) return null;
-  return <section className="card"><h2>Admin</h2><div className="row between"><span>Admin dashboard</span><Btn small onClick={() => go('/admin')}>Open</Btn></div></section>;
 }
 
 function DeleteAccount({ onClose }: { onClose: () => void }) {
@@ -140,7 +127,6 @@ export default function Profile() {
         <Icon n="bot" />
         <span className="grow"><b>Coach Max</b><span className="small muted">Reserved for the AI coach chat. Not built yet.</span></span>
       </section>
-      <AdminCard />
       <LegalLinks />
 
       <Sheet open={sheet === 'about'} onClose={close} title="About you"><AboutForm submit="Save" onDone={close} /></Sheet>
