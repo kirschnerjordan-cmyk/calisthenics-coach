@@ -27,14 +27,14 @@ function Row({ title, value, onClick }: { title: string; value: string; onClick:
 /** Visible only to the admin account. Everyone else gets nothing back from the server, so nothing is shown. */
 function AdminCard() {
   const { id } = auth.use();
-  const [users, setUsers] = useState<number | null>(null);
+  const [ok, setOk] = useState(false);
   useEffect(() => {
     let live = true;
-    if (id) void rpc<{ users: number } | null>('admin_overview').then(r => { if (live && r.ok && r.data) setUsers(r.data.users); });
+    if (id) void rpc<unknown>('admin_overview').then(r => { if (live && r.ok && r.data) setOk(true); });
     return () => { live = false; };
   }, [id]);
-  if (users == null) return null;
-  return <section className="card"><h2>Admin</h2><div className="row between"><span>Total users</span><b className="display num">{users}</b></div></section>;
+  if (!ok) return null;
+  return <section className="card"><h2>Admin</h2><div className="row between"><span>Admin dashboard</span><Btn small onClick={() => go('/admin')}>Open</Btn></div></section>;
 }
 
 function DeleteAccount({ onClose }: { onClose: () => void }) {
