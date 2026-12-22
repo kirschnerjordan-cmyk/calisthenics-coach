@@ -67,7 +67,8 @@ export function startingStep(levels: SkillLevel[], a: Answers): number {
 }
 
 export const BASELINE_NOTE = 'From your starting check';
-const OURS = [BASELINE_NOTE, 'Set in setup'];
+/** Notes on steps that setup ticked, rather than training. */
+export const OURS = [BASELINE_NOTE, 'Set in setup'];
 
 /** Applies the answers to every skill path and sets first targets. Steps ticked by hand or by training are left alone. */
 export function applyBaseline(S: State, raw: Answers) {

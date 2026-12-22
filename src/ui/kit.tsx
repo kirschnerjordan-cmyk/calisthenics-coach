@@ -3,6 +3,7 @@ import { createStore } from '../engine/tiny';
 import { auth } from '../cloud/auth';
 import { sync, syncNow } from '../cloud/sync';
 import { dismiss, toasts } from './toast';
+import { Logo } from './Logo';
 
 // ---------- routing (hash based, so it works from any folder) ----------
 const path = () => location.hash.replace(/^#/, '') || '/';
@@ -138,7 +139,7 @@ export function Header({ title, sub, back }: { title: string; sub?: string; back
   return (
     <header className="hdr">
       <div className="hdr-top">
-        {back ? <IconBtn n="back" label="Back" onClick={back} /> : <span />}
+        {back ? <IconBtn n="back" label="Back" onClick={back} /> : <span className="brand"><Logo size={40} mark label="" /><b aria-label="Goalrep">GOAL<em>REP</em></b></span>}
         <SyncPill />
       </div>
       <h1 className="display">{title}</h1>

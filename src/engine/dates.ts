@@ -1,7 +1,6 @@
-// Date helpers. Dates are plain YYYY-MM-DD strings in the America/New_York time zone.
+// Date helpers. Dates are plain YYYY-MM-DD strings. "Today" is the day on this device's own clock and time zone.
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const NY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
 
 export function toStr(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -10,7 +9,7 @@ export function parseD(s: string): Date {
   const [y, m, d] = s.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
-export function todayStr(now = new Date()): string { return NY.format(now); }
+export function todayStr(now = new Date()): string { return toStr(now); }
 export function addDays(s: string, n: number): string {
   const d = parseD(s); d.setDate(d.getDate() + n); return toStr(d);
 }

@@ -1,3 +1,5 @@
+import { levelOf, xpOf } from './xp';
+import { normalize } from './store';
 import { describe, expect, it } from 'vitest';
 import { addDays, weekStart, todayStr } from './dates';
 import { hms, parseHMS } from './units';
@@ -13,8 +15,9 @@ const log = (date: string, exId: string, sets: object[], more: Partial<Log> = {}
 const sample = (logs: Log[] = []): State => { const s = sampleState(); s.logs = logs; s.programStart = null; syncPlan(s); return s; };
 
 describe('dates and units', () => {
-  it('uses New York dates and Sunday weeks', () => {
-    expect(todayStr(new Date('2026-12-18T03:30:00Z'))).toBe('2026-12-17');
+  it('uses the device\u2019s own calendar day and Sunday weeks', () => {
+    expect(todayStr(new Date(2026, 11, 17, 23, 30))).toBe('2026-12-17');
+    expect(todayStr(new Date(2026, 11, 18, 0, 30))).toBe('2026-12-18');
     expect(weekStart(T)).toBe('2026-12-13'); expect(weekStart('2026-12-20')).toBe('2026-12-20');
   });
   it('formats and parses times', () => {
@@ -173,5 +176,20 @@ describe('daily stretch', () => {
   });
   it('drops bad stretch dates from saved data', () => {
     expect(norm({ logs: [], profile: {}, stretch: ['2026-01-01', 5, 'nope'] }, false).stretch).toEqual(['2026-01-01']);
+  });
+});
+
+describe('the look and the level', () => {
+  it('turns old saves black and keeps a later choice', () => {
+    const save = (settings: object) => normalize({ ...sampleState(), settings }, true).settings.theme;
+    expect(save({ theme: 'system' })).toBe('dark');
+    expect(save({ theme: 'light' })).toBe('light');
+    expect(save({ theme: 'system', look: 2 })).toBe('system');
+    expect(save({})).toBe('dark');
+  });
+  it('starts at level 1 and rises with XP', () => {
+    expect(levelOf(0)).toMatchObject({ level: 1, toNext: 100 });
+    expect(levelOf(100)).toMatchObject({ level: 2, into: 0, toNext: 300 });
+    expect(xpOf(sampleState())).toBeGreaterThanOrEqual(0);
   });
 });

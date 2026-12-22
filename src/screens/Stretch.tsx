@@ -6,6 +6,7 @@ import { hms } from '../engine/units';
 import { Bar, Btn, Icon, IconBtn, Seg, go, useNow } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { DemoPlayer, Thumb } from '../ui/Demo';
+import { confetti } from '../ui/confetti';
 import { beep } from './Workout';
 
 /** Marks today as a stretch day. */
@@ -27,7 +28,7 @@ export default function StretchScreen() {
   const msLeft = left ?? end - now;
 
   const goTo = (i: number) => {
-    if (i >= list.length) { markStretched(); setIdx(list.length); return; }
+    if (i >= list.length) { markStretched(); confetti(110); setIdx(list.length); return; }
     setIdx(i); setEnd(Date.now() + list[i].sec * 1000); setLeft(null);
   };
   useEffect(() => {

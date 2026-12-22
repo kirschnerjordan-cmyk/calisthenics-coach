@@ -409,11 +409,11 @@ def _(t):
 
 @test('account: admin card, run setup again, delete account')
 def _(t):
-    t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Profile').click(); t.see('Total users')
+    t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Profile').click(); t.see('Admin dashboard')
     t.click('Run setup again'); t.see('Step 1 of 5'); expect(t.p.get_by_label(re.compile('^Body weight'))).to_have_value('75')
     expect(t.p.locator('nav.tabbar')).to_have_count(0)
-    t.click('Cancel'); t.see('Total users')
-    t.click('Run setup again'); t.click('Next'); t.click('Next'); t.click('Next'); t.click('Next'); t.click('Back to Profile'); t.see('Total users')
+    t.click('Cancel'); t.see('Admin dashboard')
+    t.click('Run setup again'); t.click('Next'); t.click('Next'); t.click('Next'); t.click('Next'); t.click('Back to Profile'); t.see('Admin dashboard')
     if True:
         t.click('Delete account'); expect(t.b('Delete my account')).to_be_disabled(); t.click('Keep my account')
         t.click('Delete account'); t.fill('Type DELETE to confirm', 'DELETE'); t.click('Delete my account'); t.see('Master your')

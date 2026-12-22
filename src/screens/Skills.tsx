@@ -4,6 +4,7 @@ import { skillDef, skillsByDifficulty } from '../engine/library';
 import { markDone, pathSkills, resetNode, setPaused, skillTree, skipTo, type Node } from '../engine/training';
 import { fmtShort } from '../engine/dates';
 import { toast } from '../ui/toast';
+import { confetti } from '../ui/confetti';
 import { uid } from '../engine/dates';
 import { applyBaseline } from '../engine/baseline';
 import { KINDS, buildSteps, levelsFrom, stepEx, type Kind } from '../engine/skillbuild';
@@ -139,7 +140,7 @@ function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null;
           <input id="nn" className="inp" maxLength={80} placeholder="e.g. 3 clean reps" value={note} onChange={e => setNote(e.target.value)} />
         </div>
         <div className="actions col">
-          <Btn kind="pri" block onClick={() => act('Marked done.', s => markDone(s, skill, node.i, note))}>Mark done</Btn>
+          <Btn kind="pri" block onClick={() => { act('Marked done.', s => markDone(s, skill, node.i, note)); confetti(110); }}>Mark done</Btn>
           {earlierOpen && <Btn block onClick={() => act('Skipped ahead. Earlier nodes are marked skipped, not done.', s => skipTo(s, skill, node.i))}>Skip to this node</Btn>}
           {node.status === 'skipped' && <Btn block onClick={() => act('Node unskipped.', s => resetNode(s, skill, node.i))}>Unskip this node</Btn>}
         </div>
@@ -210,7 +211,7 @@ export default function Skills() {
       <h2>More paths</h2>
       <ul className="list">
         {rest.map(k => (
-          <li key={k}><button type="button" onClick={() => go(`/skills/${k}`)}><Thumb id={goalEx(S, k)} /><span className="grow">{skillDef(S, k)!.n}</span><Icon n="chev" /></button></li>
+          <li key={k} className={pathClass(k)}><button type="button" onClick={() => go(`/skills/${k}`)}><Thumb id={goalEx(S, k)} /><span className="grow">{skillDef(S, k)!.n}</span><Icon n="chev" /></button></li>
         ))}
       </ul>
       {adding && <NewSkillSheet onClose={() => setAdding(false)} />}

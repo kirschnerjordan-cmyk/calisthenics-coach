@@ -3,7 +3,8 @@ import { data, restore, startWorkout, update, useS } from '../engine/store';
 import { deleteCardio, deleteLog } from '../engine/edit';
 import { addDays, dowOf, fmt, todayStr } from '../engine/dates';
 import { dayInfo, logSets, planFor, rxText, weekInfo, type DayInfo } from '../engine/training';
-import { cardioLine, cardioName } from '../engine/stats';
+import { cardioLine, cardioName, weeklyStreak } from '../engine/stats';
+import { levelOf, xpOf } from '../engine/xp';
 import { hms } from '../engine/units';
 import { auth } from '../cloud/auth';
 import { toast } from '../ui/toast';
@@ -121,6 +122,21 @@ function TodayList({ day }: { day: DayInfo }) {
   );
 }
 
+/** Streak, total and level: the reasons to come back tomorrow. */
+function Scoreboard() {
+  const S = useS();
+  const streak = weeklyStreak(S);
+  const workouts = S.logs.filter(l => logSets(l) > 0).length + S.running.runs.length;
+  const lv = levelOf(xpOf(S));
+  return (
+    <dl className="scores">
+      <div className="score fire"><i aria-hidden="true">🔥</i><dd className="num">{streak}</dd><dt>Week streak</dt></div>
+      <div className="score done"><i aria-hidden="true">💪</i><dd className="num">{workouts}</dd><dt>Workouts</dt></div>
+      <div className="score level"><i aria-hidden="true">⭐</i><dd className="num">{lv.level}</dd><dt>Level · {lv.toNext} XP to go</dt><Bar value={lv.into} max={lv.span} label={`Progress to level ${lv.level + 1}`} /></div>
+    </dl>
+  );
+}
+
 /** Home answers one question: what do I do right now? */
 /** Daily stretch: one tap to start, and a quiet tick once it is done today. */
 function StretchCard() {
@@ -148,6 +164,7 @@ export default function Home() {
   return (
     <main className="screen">
       <Header title={name ? `Hi, ${name}` : 'Today'} sub={fmt(today, { weekday: 'long', month: 'long', day: 'numeric' })} />
+      <Scoreboard />
       <Hero day={week.days.find(d => d.date === today)!} openDay={() => setOpen(today)} />
       <TodayList day={week.days.find(d => d.date === today)!} />
       <StretchCard />
