@@ -704,7 +704,10 @@ def _(t):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-    for name, fn, nets, sw in TESTS:
+    # SHARD=1/3 runs every third test, so the suite can be split across machines.
+    part, parts = [int(x) for x in os.environ.get('SHARD', '1/1').split('/')]
+    for n, (name, fn, nets, sw) in enumerate(TESTS):
+        if n % parts != part - 1: continue
         for net in nets:
             if ONLY and ONLY not in name: continue
             t = T(pw, browser, name, net, sw)
