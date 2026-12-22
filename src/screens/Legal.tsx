@@ -7,14 +7,14 @@ import { IconBtn, go } from '../ui/kit';
 // change LEGAL_VERSION in cloud/auth.ts too: it is stored with each new account's agreement.
 
 /** Where people can reach whoever runs the app. Replace with an email address before opening sign-ups to the public. */
-const CONTACT = { href: 'https://github.com/kirschnerjordan-cmyk/calisthenics-coach/issues', text: 'the Goalrep contact page on GitHub' };
-const Contact = () => <><a href={CONTACT.href} target="_blank" rel="noopener noreferrer">{CONTACT.text}</a> (it is public, so leave out personal details)</>;
+const CONTACT = 'jordan.kirschner@icloud.com';
+const Contact = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
 
 const PAGES: Record<string, { title: string; body: ReactNode }> = {
   '/privacy': {
     title: 'Privacy policy',
     body: <>
-      <p>Goalrep is a free training tracker run by an individual in the United States. This page says what the app stores, where, and what you can do about it. The short version: your data is used to run your tracker and nothing else. It is never sold, and there are no ads, analytics or trackers.</p>
+      <p>Goalrep is a free training tracker run by an individual in the United States. This page says what the app stores, where, and what you can do about it. The short version: your data is used to run your tracker and to count totals for the whole service, such as how many accounts and logged workouts there are. The person running Goalrep sees those totals on an admin page, which shows nothing about any one person. Your data is never sold, and there are no ads or third-party analytics or trackers.</p>
       <h2>What is stored</h2>
       <ul>
         <li><b>As a guest:</b> everything you enter stays in your browser on your device. We never receive it.</li>
