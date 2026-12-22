@@ -511,4 +511,4 @@ body[data-tab=admin] { --a1: #ffe03d; --a2: #3ddc97; }
 .ring .track { stroke: color-mix(in srgb, var(--s1) 22%, var(--surface)); }
 .ring .fill { stroke: var(--s1); stroke-linecap: butt; }
 .ring text { fill: var(--text); font-size: 20px; font-weight: 800; }
-@media (min-width: 1100px) { .screen.admin { max-width: 1120px; margin-left: 144px; margin-right: auto; } .charts { grid-template-columns: 1fr 1fr; align-items: stretch; } .chartcard.wide { grid-column: 1 / -1; } .admin > .seg { align-self: flex-start; } }
+@media (min-width: 1100px) { .screen.admin { max-width: 1120px; margin-left: 144px; margin-right: auto; } .charts { grid-template-columns: 1fr 1fr; align-items: stretch; } .admin > .seg { align-self: flex-start; } }

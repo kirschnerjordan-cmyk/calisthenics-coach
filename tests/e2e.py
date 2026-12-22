@@ -29,13 +29,13 @@ def _series(seed, top, days=390):
     return out
 _d = {'newUsers': _series(1, 9), 'cal': _series(2, 60), 'cardio': _series(3, 25), 'steps': _series(4, 14)}
 _t = {k: sum(v.values()) for k, v in _d.items()}
-STATS = {'users': _t['newUsers'], 'newUsers7d': 61, 'newUsers30d': 240, 'activeUsers7d': 412, 'calLogsAll': _t['cal'], 'calLogs7d': 1, 'cardioLogsAll': _t['cardio'], 'cardioLogs7d': 1, 'goalsReached': _t['steps'], 'daily': _d}
+STATS = {'users': _t['newUsers'], 'newUsers7d': 61, 'newUsers30d': 240, 'activeUsers7d': 412, 'calLogsAll': _t['cal'], 'calLogs7d': 1, 'cardioLogsAll': _t['cardio'], 'cardioLogs7d': 1, 'goalsReached': _t['steps'], 'guests': 37, 'guests7d': 9, 'daily': _d}
 
 class FakeSupabase:
     """Answers the app's Supabase calls. delay: seconds; down: network failure; error500: server error."""
     def __init__(self):
         self.users = {'jordan@test.dev': ('password123', 'u-jordan'), 'admin@test.dev': ('password123', 'u-admin')}
-        self.rows = {}; self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
+        self.rows = {}; self.guests = set(); self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
     def handle(self, route):
         req = route.request; path = req.url[len(API):]; m = req.method
         self.calls.append((m, path.split('?')[0]))
@@ -69,6 +69,8 @@ class FakeSupabase:
             self.rows[body['user_id']] = body['data']; return route.fulfill(status=201, body='')
         if path.startswith('/rest/v1/rpc/admin_overview'): return ok({'users': 2} if sub == 'u-admin' else None)
         if path.startswith('/rest/v1/rpc/admin_stats'): return ok(self.stats if sub == 'u-admin' else None)
+        if path.startswith('/rest/v1/rpc/guest_ping'): self.guests.add(body['device']); return route.fulfill(status=204, body='')
+        if path.startswith('/rest/v1/rpc/guest_forget'): self.guests.discard(body['device']); return route.fulfill(status=204, body='')
         if path.startswith('/rest/v1/rpc/delete_account'): self.rows.pop(sub, None); return route.fulfill(status=204, body='')
         return ok({'message': 'unknown'}, 404)
 
@@ -433,10 +435,10 @@ def _(t):
 @test('admin: tab and charts for the admin only')
 def _(t):
     t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Admin').click(); t.see('Total accounts')
-    expect(t.p.locator('.plot')).to_have_count(4); expect(t.p.locator('.ring')).to_have_count(1)
+    expect(t.p.locator('.plot')).to_have_count(5); expect(t.p.locator('.ring')).to_have_count(1)
     for r, n in [('12 weeks', 12), ('12 months', 12), ('30 days', 30)]:
-        t.p.get_by_role('radio', name=r).click(); expect(t.p.locator('.plot').nth(2).locator('.hit')).to_have_count(n)
-    t.p.locator('.plot').nth(2).locator('.hit').nth(20).hover(); expect(t.p.locator('.plot-tip')).to_contain_text('Cardio')
+        t.p.get_by_role('radio', name=r).click(); expect(t.p.locator('.plot').nth(3).locator('.hit')).to_have_count(n)
+    t.p.locator('.plot').nth(3).locator('.hit').nth(20).hover(); expect(t.p.locator('.plot-tip')).to_contain_text('Cardio')
     t.p.get_by_text('See the numbers').first.click(); expect(t.p.locator('.chartcard table').first).to_be_visible(); assert not t.overflow()
 
 @test('admin: nobody else sees the tab or the numbers')
@@ -449,6 +451,21 @@ def _(t):
     t.fake.stats = {**STATS, 'users': 2, 'newUsers7d': 1, 'activeUsers7d': 2, 'calLogsAll': 0, 'cardioLogsAll': 0, 'goalsReached': 0, 'daily': {'newUsers': {'2026-12-15': 1, '2026-12-22': 1}}}
     t.signin('admin@test.dev'); t.see('Hi, Jordan'); expect(t.p.get_by_role('link', name='Admin')).to_be_visible(); t.fake.error500 = True
     t.p.get_by_role('link', name='Admin').click(); t.see('load the charts'); t.fake.error500 = False; t.click('Try again'); t.see('No workouts logged in this time'); t.see('2 of 2'); assert not t.overflow()
+
+@test('guest count: one random id, nothing logged, and it can be turned off')
+def _(t):
+    t.guest(); t.p.wait_for_timeout(600); assert len(t.fake.guests) == 1, t.fake.guests
+    t.p.reload(); t.see('Start workout'); t.p.wait_for_timeout(600)
+    assert [c for c in t.fake.calls if c[1].endswith('guest_ping')] == [('POST', '/rest/v1/rpc/guest_ping')], t.fake.calls
+    t.p.get_by_role('link', name='Profile').click(); t.p.get_by_text('Count this device').click(); t.p.wait_for_timeout(600); assert not t.fake.guests
+
+@test('guest count: earlier guests are told first, and a browser that says no is left out')
+def _(t):
+    t.p.add_init_script("if (!localStorage.getItem('calicoach-prefs-v1')) localStorage.setItem('calicoach-prefs-v1', JSON.stringify({guest: true}))")
+    t.open(); t.see('guest devices are counted'); t.p.wait_for_timeout(600); assert not t.fake.guests
+    t.click('OK', True); t.p.wait_for_timeout(600); assert len(t.fake.guests) == 1
+    t.p.add_init_script("Object.defineProperty(navigator, 'globalPrivacyControl', {value: true})")
+    t.p.reload(); t.see('Start workout'); t.p.wait_for_timeout(600); assert not t.fake.guests
 
 @test('account: guest data offer after sign-in')
 def _(t):

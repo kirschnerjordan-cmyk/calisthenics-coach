@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { data, restore, startWorkout, update, useS } from '../engine/store';
+import { data, restore, startWorkout, update, useS, prefs, setPrefs } from '../engine/store';
 import { deleteCardio, deleteLog } from '../engine/edit';
 import { addDays, dowOf, fmt, todayStr } from '../engine/dates';
 import { dayInfo, logSets, planFor, rxText, weekInfo, type DayInfo } from '../engine/training';
@@ -155,6 +155,20 @@ function StretchCard() {
   );
 }
 
+/** Told once to people who were guests before devices were counted. Nothing is sent until they close it. */
+function GuestNotice() {
+  const { id } = auth.use();
+  const { told } = prefs.use();
+  if (id || told) return null;
+  return (
+    <section className="card">
+      <h2>New: guest devices are counted</h2>
+      <p className="small muted">The app now sends a random ID so we can count how many devices use it. Nothing you log is sent. You can turn this off in Profile. <a href="#/privacy">Privacy policy</a></p>
+      <Btn small onClick={() => setPrefs({ told: true })}>OK</Btn>
+    </section>
+  );
+}
+
 export default function Home() {
   const S = useS();
   const today = todayStr();
@@ -164,6 +178,7 @@ export default function Home() {
   return (
     <main className="screen">
       <Header title={name ? `Hi, ${name}` : 'Today'} sub={fmt(today, { weekday: 'long', month: 'long', day: 'numeric' })} />
+      <GuestNotice />
       <Scoreboard />
       <Hero day={week.days.find(d => d.date === today)!} openDay={() => setOpen(today)} />
       <TodayList day={week.days.find(d => d.date === today)!} />

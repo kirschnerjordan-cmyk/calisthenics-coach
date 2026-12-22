@@ -120,6 +120,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 }
 export const rpc = <T,>(name: string) => api<T>(`/rest/v1/rpc/${name}`, { body: {} });
 
+/** For the few calls that work without an account. */
+export const publicRpc = (name: string, body: unknown) => call<null>(`/rest/v1/rpc/${name}`, { body });
+
 const here = () => encodeURIComponent(location.origin + location.pathname);
 const COMMON = /^(password|passw0rd|qwerty|letmein|welcome|iloveyou|admin|abc|goalrep|12345678|11111111)[\d!.@#]*$/i;
 /** Catches the passwords attackers try first. Returns a message, or null when the password is acceptable. */

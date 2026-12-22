@@ -14,17 +14,18 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
   '/privacy': {
     title: 'Privacy policy',
     body: <>
-      <p>Goalrep is a free training tracker run by an individual in the United States. This page says what the app stores, where, and what you can do about it. The short version: your data is used to run your tracker and to count totals for the whole service, such as how many accounts and logged workouts there are. The person running Goalrep sees those totals on an admin page, which shows nothing about any one person. Your data is never sold, and there are no ads or third-party analytics or trackers.</p>
+      <p>Goalrep is a free training tracker run by an individual in the United States. This page says what the app stores, where, and what you can do about it. The short version: your data is used to run your tracker and to count totals for the whole service, such as how many accounts, guest devices and logged workouts there are. The person running Goalrep sees those totals on an admin page, which shows nothing about any one person. Your data is never sold, and there are no ads or third-party analytics or trackers.</p>
       <h2>What is stored</h2>
       <ul>
         <li><b>As a guest:</b> everything you enter stays in your browser on your device. We never receive it.</li>
+        <li><b>Guest device count:</b> as a guest, your browser makes up a random ID and sends it to us at most once a day. We keep the ID and the first and last day it was seen, only to count how many devices use the app. It holds no name, email or anything you logged. Turn it off in Profile, which also removes the ID from our database. Browsers that send Global Privacy Control or Do Not Track are not counted.</li>
         <li><b>With an account:</b> your email address, a scrambled (hashed) form of your password, when you signed up and signed in, and your agreement to these terms.</li>
         <li><b>Your training data, with an account:</b> the name you enter, height, body weight, goals, schedule, workouts, stretches, cardio sessions, skill progress, notes and app settings.</li>
         <li><b>Location:</b> only if you turn on GPS for a live cardio session. It is used on your device to measure distance. Your latest position is kept on the device while the session runs and removed when it ends. Only the total distance is saved.</li>
         <li><b>Technical data:</b> the companies that host the app see your IP address and browser type when you connect, as every website does, and keep short-term logs for security.</li>
       </ul>
       <h2>Why it is used</h2>
-      <p>To show your tracker, keep it in sync between your devices, sign you in, send account emails you ask for, and keep the service secure. For people in the EEA and UK, the legal bases are your consent for body and training data, our agreement with you for running the account, and our legitimate interest in keeping the service secure.</p>
+      <p>To show your tracker, keep it in sync between your devices, sign you in, send account emails you ask for, and keep the service secure. We also look at combined totals, such as the number of accounts and guest devices, workouts logged and skill steps reached, to see how the app is used. The totals don’t show what any one person logged. For people in the EEA and UK, the legal bases are your consent for body and training data, our agreement with you for running the account, and our legitimate interest in keeping the service secure and knowing how much it is used.</p>
       <h2>Who else handles it</h2>
       <ul>
         <li><b>Supabase</b> stores accounts and synced data on servers in the United States.</li>
@@ -34,7 +35,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>Storage in your browser</h2>
       <p>The app uses your browser’s storage to keep your data, your sign-in and your settings, and to work offline. It sets no advertising or tracking cookies.</p>
       <h2>How long it is kept</h2>
-      <p>Until you delete it. Deleting your account in Profile removes your account and synced data from the live database right away. Copies in our providers’ backups and logs, if any, expire on their own schedule.</p>
+      <p>Until you delete it. A guest device ID is removed when you turn counting off, or after 13 months without a visit. Deleting your account in Profile removes your account and synced data from the live database right away. Copies in our providers’ backups and logs, if any, expire on their own schedule.</p>
       <h2>Your choices</h2>
       <ul>
         <li><b>See or take your data:</b> Profile, then Export my data.</li>
@@ -59,7 +60,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>What we collect, and from where</h2>
       <p>Body weight, height, workouts, stretches, cardio sessions, skill progress, training goals and any notes you write. It all comes from what you enter, or from your device’s GPS if you turn that on, in which case only the distance is saved.</p>
       <h2>Why</h2>
-      <p>To show your progress, plan your sessions and sync them between your devices. We ask for your consent before you create an account. Guests’ data stays on their device.</p>
+      <p>To show your progress, plan your sessions and sync them between your devices. We also add up combined totals from accounts, such as workouts logged and skill steps reached, to see how the app is used. We ask for your consent before you create an account. What guests log stays on their device.</p>
       <h2>Who receives it</h2>
       <p>Supabase, which stores all of the data listed above for us. We share it with no one else, have no affiliates, and never sell it.</p>
       <h2>Your rights</h2>

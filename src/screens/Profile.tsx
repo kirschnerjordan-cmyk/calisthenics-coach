@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { data, replace, resetAll, restore, setGuest, update, useS, wipeAccount } from '../engine/store';
+import { data, replace, resetAll, prefs, restore, setGuest, setPrefs, update, useS, wipeAccount } from '../engine/store';
 import { pathSkills } from '../engine/training';
 import { parseImport } from '../engine/validate';
 import { downloadState } from '../engine/export';
@@ -49,6 +49,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
 export default function Profile() {
   const S = useS();
   const { email, id } = auth.use();
+  const { noCount } = prefs.use();
   const offer = installOffer.use();
   const [sheet, setSheet] = useState<'about' | 'level' | 'goals' | 'schedule' | 'clear' | 'delete' | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -102,6 +103,7 @@ export default function Profile() {
         <div className="row between line wrap"><span>Theme</span><Seg label="Theme" value={S.settings.theme} onChange={theme => set({ theme })} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></div>
         <Toggle label="Timer sound" on={S.settings.sound} onChange={sound => set({ sound })} />
         <Toggle label="Vibration" on={S.settings.vibrate} onChange={vibrate => set({ vibrate })} />
+        {!id && <Toggle label="Count this device (anonymous)" on={!noCount} onChange={on => setPrefs({ noCount: !on, told: true })} />}
       </section>
 
       <section className="card">
@@ -119,7 +121,7 @@ export default function Profile() {
         </div>
         <details>
           <summary>What is stored, and where</summary>
-          <p className="small muted">Your profile, schedule, workouts, cardio sessions, skill progress and weigh-ins are saved in this browser. When you are signed in, the same data is also kept in one private row of a Supabase database that only your account can read, so it follows you between devices. Guest data never leaves this device. There are no ads, analytics or trackers. The <a href="#/privacy">privacy policy</a> has the details.</p>
+          <p className="small muted">Your profile, schedule, workouts, cardio sessions, skill progress and weigh-ins are saved in this browser. When you are signed in, the same data is also kept in one private row of a Supabase database that only your account can read, so it follows you between devices. What you log as a guest never leaves this device; only a random ID is sent, to count guest devices, and you can turn that off above. There are no ads and no third-party analytics or trackers. The <a href="#/privacy">privacy policy</a> has the details.</p>
         </details>
       </section>
 

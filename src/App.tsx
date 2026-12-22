@@ -3,6 +3,7 @@ import { auth } from './cloud/auth';
 import { useIsAdmin } from './cloud/admin';
 import { resetSync, sync } from './cloud/sync';
 import { adoptGuestData, data, guestHasData, openStore, prefs } from './engine/store';
+import { useGuestCount } from './cloud/guest';
 import { AuthScreen, NewPassword } from './screens/Auth';
 import Setup from './screens/Setup';
 import Home from './screens/Home';
@@ -76,6 +77,7 @@ export default function App() {
   const { who, S } = data.use();
   const sy = sync.use();
   const route = useRoute();
+  useGuestCount();
   const [fresh, setFresh] = useState(false);
   const signedIn = a.status === 'in';
   /** The account seen on the last pass, so a sign-in or sign-out (not a reload) returns to Home. */

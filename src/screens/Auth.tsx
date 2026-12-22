@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { auth, sendReset, setPassword, signIn, signOut, signUp, weakPassword } from '../cloud/auth';
-import { setGuest } from '../engine/store';
+import { setPrefs } from '../engine/store';
 import { Btn, Field, Icon } from '../ui/kit';
 import { Logo } from '../ui/Logo';
 import { LegalLinks } from './Legal';
@@ -93,8 +93,8 @@ export function AuthScreen() {
         </div>
       </form>
       <div className="auth-guest">
-        <Btn block onClick={() => setGuest(true)}>Try as a guest</Btn>
-        <p className="small muted">Accounts are invite-only for now. Guest data stays on this device. By continuing you agree to the <a href="#/terms">Terms</a>.</p>
+        <Btn block onClick={() => setPrefs({ guest: true, told: true })}>Try as a guest</Btn>
+        <p className="small muted">Accounts are invite-only for now. What you log as a guest stays on this device. We count guest devices with a random ID, which you can turn off in Profile (<a href="#/privacy">privacy</a>). By continuing you agree to the <a href="#/terms">Terms</a>.</p>
       </div>
     </Shell>
   );
