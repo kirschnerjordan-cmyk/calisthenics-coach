@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import demos from '../data/demos.json';
+import { SKILLS, blankState } from './library';
+import { demoFor, demoName, hasDemo, stepDemo, stretchDemo } from './demo';
+import { buildSteps } from './skillbuild';
+
+const glob = (o: Record<string, unknown>) => new Set(Object.keys(o).map(f => f.split('/').pop()!.replace('.webp', '')));
+const stills = glob(import.meta.glob('/public/fig/stills/*.webp')), thumbs = glob(import.meta.glob('/public/fig/thumbs/*.webp')), maps = glob(import.meta.glob('/public/fig/maps/*.webp'));
+const RECIPES = ['Chin-up', 'L-sit pull-up', 'Typewriter pull-up', 'Front lever pull-up', 'Front lever raise', 'Skin the cat', 'Toes to bar', 'Windshield wipers', 'Ring muscle-up', 'Ring dip', 'Straight bar dip', 'Iron cross', 'Victorian', 'Superman push-up', 'Shrimp squat', 'Dragon squat', 'Sissy squat', 'V-up', 'Standing ab wheel', 'Plank', 'Hollow body', 'Bodyweight squat', 'Split squat', 'Headstand', 'Wall walk', 'Front split'];
+
+describe('exercise figures', () => {
+  it('every figure has a still, a thumbnail, a muscle picture and only main muscles', () => {
+    for (const [id, e] of Object.entries(demos.ex)) {
+      expect([id, stills.has(id), thumbs.has(id), maps.has(id)]).toEqual([id, true, true, true]);
+      const m = new Set(e.ph.flatMap(p => Object.keys(p.m)));
+      expect(m.size, id).toBeGreaterThan(0); expect(m.size, id).toBeLessThanOrEqual(4);
+      expect([...m].filter(k => !Object.hasOwn(demos.mus, k)), id).toEqual([]);
+    }
+    expect(Object.keys(demos.ex.bar_dip.ph[1].m).concat(Object.keys(demos.ex.bar_dip.ph[0].m)).filter((k, i, a) => a.indexOf(k) === i).sort()).toEqual(['chest', 'fdelt', 'lowtraps', 'triceps']);
+  });
+  it('gives every step of a known new skill its own figure', () => {
+    for (const n of RECIPES) {
+      const b = buildSteps(n); if (b.from === 'ask') throw new Error(n);
+      for (const l of b.levels) { const d = demoFor(l.n, l.ex?.[0], b.n); expect(hasDemo(d.id), l.n).toBe(true); expect([n, l.n, d.id, d.exact]).toEqual([n, l.n, d.id, true]); }
+    }
+  });
+  it('finds the closest figure for skills it has never heard of and says so', () => {
+    expect(demoFor('First clean zorro pull-up', null, 'Zorro pull-up')).toEqual({ id: 'strict_pullup', exact: false });
+    expect(demoFor('Wide push ups: 10', null, 'Wide push-up')).toEqual({ id: 'wide_pushup', exact: true });
+    expect(demoFor('Hold it for 10 s', null, 'Zorblax', 'legs')).toEqual({ id: 'bw_squat', exact: false });
+    expect(demoFor('Zorblax', null, 'Zorblax', 'pull').id).toBe('strict_pullup'); expect(hasDemo(demoFor('', null, '').id)).toBe(true);
+    expect(demoFor('Easier version of dragon squat', null, 'Dragon squat')).toEqual({ id: 'x_dragon_squat', exact: false });
+    const S = blankState(); S.customSkills = [{ id: 'c', n: 'Close grip pull-up', levels: [{ n: 'Dead hang: 20 s' }, { n: 'First clean close grip pull-up' }] }];
+    expect(stepDemo(S, 'c', 0)).toEqual({ id: 'dead_hang', exact: true }); expect(stepDemo(S, 'c', 1).id).toBe('strict_pullup');
+  });
+  it('gives your own stretches a figure only when the name says what they are', () => {
+    expect(stretchDemo('neck', 'Neck circles')).toEqual({ id: 'stretch_neck', exact: true }); expect(stretchDemo('my_1', 'Seated hamstring hold')?.id).toBe('stretch_pike');
+    expect(stretchDemo('my_2', 'Sleeper stretch')).toBeNull(); expect(stretchDemo('my_3', 'Band pull apart')).toBeNull(); expect(demoName('stretch_neck')).toBeTruthy();
+  });
+  it('keeps the exercise of every built-in step', () => {
+    const S = blankState();
+    for (const [k, s] of Object.entries(SKILLS)) s.levels.forEach((l, i) => expect(stepDemo(S, k, i)).toEqual({ id: l.ex![0], exact: true }));
+  });
+});

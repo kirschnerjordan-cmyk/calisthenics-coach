@@ -83,7 +83,7 @@ const HINTS: [Kind, RegExp][] = [
   ['legs', /squat|pistol|lunge|jump|calf|calve|leg|nordic|hamstring|glute|hip thrust|box/], ['pull', /pull|chin|row|hang|curl|climb|rope|lever|bar\b|lat/],
   ['push', /push|dip|press|planche|tricep|hspu|ring/], ['core', /ab\b|core|sit|plank|flag|raise|crunch|hollow|twist|v up/],
 ];
-const guessKind = (name: string): Kind | null => { const t = words(name).join(' '); return HINTS.find(([, re]) => re.test(t))?.[0] || null; };
+export const guessKind = (name: string): Kind | null => { const t = words(name).join(' '); return HINTS.find(([, re]) => re.test(t))?.[0] || null; };
 const BASE: Record<Kind, SkillLevel[]> = {
   pull: [s('active_hang', 30), s('scap_pullup', 10), s('strict_pullup', 5), s('strict_pullup', 10)],
   push: [s('plank', 45), s('pushup', 15), s('pushup', 25), s('bar_dip', 8)],

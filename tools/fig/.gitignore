@@ -1,0 +1,7 @@
+/three.min.js
+/body.js
+/figure.js
+/ecorche/
+/makehuman/
+*.pkl
+__pycache__/

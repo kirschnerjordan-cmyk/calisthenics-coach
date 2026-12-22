@@ -80,7 +80,7 @@ export function RoutineSheet({ id, newId, onClose }: { id: string | null; newId:
         {ids.length > 0 && <ol className="stretchlist edit" aria-label="In this routine">
           {ids.map((sid, i) => { const s = findStretch(sid, own); return s && (
             <li key={sid}>
-              <StretchPic id={sid} />
+              <StretchPic id={sid} n={s.n} />
               <span className="grow"><b>{s.n}</b><span className="small muted num">{doseOf(s)}</span></span>
               {sid.startsWith('my_') && <IconBtn n="edit" label={`Edit ${s.n}`} onClick={() => setForm({ was: s })} />}
               <IconBtn n="up" label={`Move ${s.n} up`} disabled={i === 0} onClick={() => move(i, -1)} />

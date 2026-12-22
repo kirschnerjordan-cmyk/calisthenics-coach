@@ -206,7 +206,18 @@ THE SOFTWARE.
 
 
 ======================================================================
-MakeHuman base mesh (exercise figures)
+The 3D body (exercise figure)
 ======================================================================
 
-Released under CC0 1.0 (public domain).
+public/fig/body.js and the pictures in public/fig/stills, thumbs and maps
+are licensed under Creative Commons Attribution-ShareAlike 4.0
+International (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
+
+Muscles adapted from Écorché (github.com/Charleeh/ecorche), CC BY-SA 4.0.
+Based on BodyParts3D, (c) The Database Center for Life Science, CC BY 4.0,
+and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0.
+Changes: muscles selected, simplified and reshaped to an athletic build,
+given a skeleton and joints, recoloured, and posed.
+
+Head, hands, feet and the underlying skin come from the MakeHuman base
+mesh and rig, released under CC0 1.0 (public domain).

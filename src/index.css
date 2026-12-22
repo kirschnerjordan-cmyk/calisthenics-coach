@@ -424,10 +424,21 @@ button.score { color: inherit; font: inherit; text-align: left; cursor: pointer;
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* ---------- exercise visuals ---------- */
 .demo { display: flex; flex-direction: column; gap: 8px; text-align: center; min-width: 0; }
-.demo-stage { position: relative; height: 240px; border-radius: 12px; border: 1px solid var(--line); background: radial-gradient(120% 90% at 50% 20%, #2b343f, #171c22); overflow: hidden; }
+.demo-pair { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 8px; }
+.demo-stage, .demo-map { border-radius: 12px; border: 1px solid var(--line); background: radial-gradient(120% 90% at 50% 20%, #343d49, #171c22); overflow: hidden; }
+.demo-stage { position: relative; height: 270px; }
+.demo-map { height: 270px; padding: 8px 2px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; color: #f2f5f7; }
+.demo-map b { font-size: var(--small); }
+.demo-map img { display: block; width: 100%; min-height: 0; flex: 1; object-fit: contain; }
+.demo-key { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; color: #c3cad4; line-height: 1.2; }
+.demo-key i { width: 12px; height: 12px; border-radius: 3px; }
+.l1 { background: #ff9560; } .l2 { background: #e0381d; } .l3 { background: #9c0d16; }
+.demo-mus { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.demo-mus li { display: grid; grid-template-columns: minmax(104px, 40%) 1fr; align-items: center; gap: 12px; padding: 0; }
+.demo-bar { height: 10px; border-radius: 99px; background: var(--surface2); overflow: hidden; }
+.demo-bar i { display: block; height: 100%; border-radius: 99px; }
 .demo-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .demo-host { position: absolute; inset: 0; }
-.demo-host canvas:not(.fig3d-live) { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .demo-msg { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px; border: 0; background: rgb(11 13 16 / .72); color: #f2f5f7; font-size: var(--small); white-space: nowrap; }
 button.demo-msg { min-height: 44px; font-weight: 700; }
 .demo-ctl { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; z-index: 2; }
@@ -436,7 +447,7 @@ button.demo-msg { min-height: 44px; font-weight: 700; }
 .demo-stage.big { position: fixed; inset: 0; z-index: 50; height: 100dvh; border: 0; border-radius: 0; }
 .demo-stage.big .demo-ctl { bottom: calc(24px + var(--safe-b)); right: 16px; }
 .demo-views { display: flex; justify-content: center; gap: 4px; }
-.demo-views button { min-height: 44px; min-width: 60px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: var(--small); font-weight: 700; }
+.demo-views button { min-height: 44px; min-width: 52px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: var(--small); font-weight: 700; }
 .demo-views button.on { color: var(--text); border-color: var(--acc-text); }
 .demo figcaption { display: flex; flex-direction: column; gap: 4px; }
 .demo-cap { min-height: 2.9em; display: grid; place-items: center; }
@@ -474,7 +485,7 @@ button.thumb { min-height: 52px; }
 .runbox .field { margin-bottom: 0; }
 .runbox .seg { margin: 0 0 8px; }
 @media (max-width: 420px) { .trio { gap: 8px; } }
-@media (min-width: 900px) { .demo-stage:not(.big) { height: 320px; } }
+@media (min-width: 900px) { .demo-stage:not(.big), .demo-map { height: 340px; } }
 .hero .btn.pri { background: var(--ink); color: var(--lime); box-shadow: none; }
 .hero.cardio .btn.pri { color: var(--orange); }
 
@@ -554,3 +565,6 @@ em.dot-cal { background: #3ddc97; } em.dot-cardio { background: #ff8a3d; } em.do
 .calinfo .line { display: flex; flex-direction: column; gap: 2px; }
 .tappable { position: relative; }
 .tappable .cover { position: absolute; inset: 0; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }
+/* long names someone types never push the page sideways */
+.grow { overflow-wrap: anywhere; }
+.sheet h2 { overflow-wrap: anywhere; }

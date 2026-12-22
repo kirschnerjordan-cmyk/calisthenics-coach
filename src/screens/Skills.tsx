@@ -7,9 +7,10 @@ import { toast } from '../ui/toast';
 import { confetti } from '../ui/confetti';
 import { uid } from '../engine/dates';
 import { applyBaseline } from '../engine/baseline';
-import { KINDS, buildSteps, levelsFrom, stepEx, type Kind } from '../engine/skillbuild';
+import { KINDS, buildSteps, levelsFrom, type Kind } from '../engine/skillbuild';
+import { demoFor, stepDemo } from '../engine/demo';
 import { Btn, Choice, Empty, Field, Header, Icon, Sheet, go } from '../ui/kit';
-import { DemoPlayer, HowToText, Thumb, hasDemo } from '../ui/Demo';
+import { DemoPlayer, HowToText, Thumb } from '../ui/Demo';
 import type { Skill, State } from '../engine/types';
 
 // One accent per kind of path, used everywhere that path appears.
@@ -61,7 +62,7 @@ function NewSkillSheet({ onClose }: { onClose: () => void }) {
           <div className="row between"><h3 className="steps-h">Steps to {path ? skillDef(S, path)!.n : built.n}</h3>{!path && <Btn small onClick={() => setEdited(edited == null ? built.levels.map(l => l.n).join('\n') : null)}>{edited == null ? 'Edit' : 'Undo edits'}</Btn>}</div>
           {built.from === 'type' && <p className="small muted">This one isn’t in our list, so these steps are a starting point for {KINDS.find(k => k[0] === built.kind)![1].toLowerCase()} moves. Edit them to fit.</p>}
           {edited != null && !path && <Field label="Steps, easiest first" hint="one per line">{i => <textarea id={i} className="inp" rows={8} value={edited} onChange={e => { setEdited(e.target.value); setErr(''); }} />}</Field>}
-          <ol className="list steplist">{levels.map((l, i) => <li key={i} className="exrow"><b className="num">{i + 1}</b><span className="grow">{l.n}</span><Thumb id={stepEx(S, l)} /></li>)}</ol>
+          <ol className="list steplist">{levels.map((l, i) => <li key={i} className="exrow"><b className="num">{i + 1}</b><span className="grow">{l.n}</span><Thumb id={demoFor(l.n, l.ex?.[0], path ? skillDef(S, path)!.n : built.n, built.from === 'type' ? built.kind : null).id} /></li>)}</ol>
         </>}
         {err && <p className="err" role="alert">{err}</p>}
         <Btn kind="pri" block type="submit">{path && pathSkills(S).includes(path) ? 'Open this skill' : 'Add skill'}</Btn>
@@ -100,7 +101,7 @@ function EditSkillSheet({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 /** The single node component used by every skill path. */
-function NodeRow({ node, onOpen, action }: { node: Node; onOpen: () => void; action?: React.ReactNode }) {
+function NodeRow({ node, demo, onOpen, action }: { node: Node; demo: string; onOpen: () => void; action?: React.ReactNode }) {
   const sub = node.status === 'done' ? `Done ${fmtShort(node.date!)}${node.note ? ` · ${node.note}` : ''}`
     : node.target;
   return (
@@ -112,7 +113,7 @@ function NodeRow({ node, onOpen, action }: { node: Node; onOpen: () => void; act
           <span className="small muted">{sub}</span>
           {(node.status === 'current' || node.status === 'paused' || node.status === 'skipped') && <span className={`tagx ${node.status}`}>{STATUS[node.status]}</span>}
         </span>
-        <Thumb id={node.exId} />
+        <Thumb id={demo} />
       </button>
       {action && <div className="node-act">{action}</div>}
     </li>
@@ -121,15 +122,16 @@ function NodeRow({ node, onOpen, action }: { node: Node; onOpen: () => void; act
 
 function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null; onClose: () => void }) {
   const [note, setNote] = useState('');
-  const tree = skillTree(useS(), skill);
+  const S = useS(), tree = skillTree(S, skill);
   if (!node) return null;
+  const demo = stepDemo(S, skill, node.i);
   const earlierOpen = tree.nodes.some(n => n.i < node.i && n.status !== 'done' && n.status !== 'skipped');
   const act = (msg: string, fn: (s: State) => void) => { undoable(msg, fn); setNote(''); onClose(); };
   return (
     <Sheet open onClose={onClose} title={node.n}>
-      {hasDemo(node.exId) && <DemoPlayer id={node.exId} />}
+      <DemoPlayer id={demo.id} label={demo.exact ? node.n : undefined} similar={!demo.exact} />
       <p className="target">{node.target}</p>
-      {node.exId && <HowToText id={node.exId} />}
+      {(node.exId || demo.exact) && <HowToText id={node.exId || demo.id} />}
       {node.status === 'done' ? <>
         <p className="note ok">{node.manual ? `You marked this done on ${fmtShort(node.date!)}.` : `Done from your logged sets on ${fmtShort(node.date!)}.`}</p>
         {node.manual && <Btn block onClick={() => act('Node reset.', s => resetNode(s, skill, node.i))}>Reset this node</Btn>}
@@ -162,7 +164,7 @@ export function SkillTree({ id }: { id: string }) {
     <main className={`screen ${pathClass(id)}`}>
       <Header title={def.n} back={() => go('/skills')} sub="Tap a step to see how to do it, mark it done or skip to it." />
       {!cur && <section className="hero done"><span className="tag">Path complete</span><h2 className="display">Every node is done</h2></section>}
-      <ol className="tree">{tree.nodes.map(n => <NodeRow key={n.i} node={n} onOpen={() => setOpen(n.i)} action={cur && n.i === cur.i ? (tree.paused
+      <ol className="tree">{tree.nodes.map(n => <NodeRow key={n.i} node={n} demo={stepDemo(S, id, n.i).id} onOpen={() => setOpen(n.i)} action={cur && n.i === cur.i ? (tree.paused
         ? <Btn kind="pri" block onClick={() => update(s => setPaused(s, id, false))}>Resume this path</Btn>
         : cur.exId
           ? <Btn kind="pri" block onClick={() => { startNode(id, cur.exId!); go('/workout'); }}>Log it now</Btn>
@@ -183,7 +185,7 @@ export function SkillTree({ id }: { id: string }) {
 }
 
 /** The exercise that stands for a whole path: its hardest step that has a picture. */
-const goalEx = (S: State, k: string) => [...skillDef(S, k)!.levels].reverse().map(l => stepEx(S, l)).find(Boolean) || null;
+const goalEx = (S: State, k: string) => stepDemo(S, k, skillDef(S, k)!.levels.length - 1).id;
 
 export default function Skills() {
   const S = useS();
@@ -199,7 +201,7 @@ export default function Skills() {
         const t = skillTree(S, k);
         return (
           <button key={k} type="button" className={`card pathcard ${pathClass(k)}`} onClick={() => go(`/skills/${k}`)}>
-            <Thumb id={t.cur?.exId || goalEx(S, k)} />
+            <Thumb id={t.cur ? stepDemo(S, k, t.cur.i).id : goalEx(S, k)} />
             <span className="grow">
               <b>{skillDef(S, k)!.n}</b>{i === 0 && <span className="tagx current">Main goal</span>}
               <span className="small muted">{t.cur ? `${t.paused ? 'Paused at' : 'Next up'}: ${t.cur.n}` : 'Every node is done'}</span>

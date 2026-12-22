@@ -85,7 +85,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>Fair use</h2>
       <p>Don’t try to break into the app or other people’s accounts, overload it, use it to break the law, or copy and resell it. We may limit or close accounts that do.</p>
       <h2>Ownership</h2>
-      <p>The Goalrep name, logo, design and text belong to Goalrep’s owner. Open-source parts belong to their authors and are listed under <a href="#/licenses">Open-source licenses</a>.</p>
+      <p>The Goalrep name, logo, design and text belong to Goalrep’s owner. Open-source parts, including the 3D exercise figure, belong to their authors and are listed under <a href="#/licenses">Open-source licenses</a>.</p>
       <h2>The service</h2>
       <p>Goalrep is free and provided “as is” and “as available”, without warranties of any kind, as far as the law allows. It may change, have errors, be unavailable or end. If it ends, we will try to give you time to export your data.</p>
       <h2>Liability</h2>
@@ -102,8 +102,11 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <ul>
         <li><b>Archivo</b>, the typeface. Copyright 2020 The Archivo Project Authors. SIL Open Font License 1.1, which allows free use in websites and apps, commercial ones included.</li>
         <li><b>React, React DOM and Scheduler.</b> Copyright Meta Platforms, Inc. and affiliates. MIT License.</li>
+        <li><b>three.js</b>, which draws the exercise figure. Copyright three.js authors. MIT License.</li>
+        <li><b>The figure’s muscles</b> are adapted from <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener noreferrer">Écorché</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>, based on BodyParts3D (© The Database Center for Life Science, CC BY 4.0) and Z-Anatomy (Gauthier Kervyn, CC BY-SA 4.0). They were reshaped, given joints and recoloured. The adapted 3D body, and the pictures and animations made with it, are shared under CC BY-SA 4.0 as well.</li>
+        <li><b>The figure’s head, hands and feet</b> come from MakeHuman, released into the public domain (CC0).</li>
       </ul>
-      <p>The icons, logo and charts were drawn for this app. It uses no stock photos, music or sound files.</p>
+      <p>The icons, logo and charts were drawn for this app. The app uses no stock photos, music or sound files.</p>
     </>,
   },
 };

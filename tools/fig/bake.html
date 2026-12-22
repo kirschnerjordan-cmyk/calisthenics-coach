@@ -1,0 +1,20 @@
+<body style="margin:0;background:#23262b"><script src="three.min.js"></script><script src="body.js"></script><script src="figure.js"></script><script src="conv.js"></script><script src="poses.js"></script><script src="build.js"></script><script>
+window.SHOT=1;(async()=>{window.D=await(await fetch('source.json')).json();window.st=await Stage.make();document.body.append(st.r.domElement);st.resize(innerWidth,innerHeight);st.r.domElement.style.cssText='width:100vw;height:100vh';
+window.MV={};
+window.make=(id,over)=>{const B=st.body,b=buildMove(B,D,id,over);const mv={keys:b.keys,ph:b.ph,props:b.props,az:b.az,kind:b.kind};if(b.el)mv.el=b.el;if(D.ex[id].one)mv.one=D.ex[id].one;if(b.hold)mv.hold=1;if(b.hold&&b.keys[0].name===b.keys[1].name)mv.still=1;if(/negative|^neg_/.test(id))mv.slow=1;
+ // extents over the whole move, plus checks
+ st.mv=mv;st.ph=[{m:{}}];st.dyn=[];const n=mv.keys.length-1,lo=[9,9,9],hi=[-9,-9,-9],N=B.names,h=new Uint8Array(B.n);for(let i=0;i<B.n;i++){const k=N[B.A.ci[i*4]];h[i]=/^(hand|farm|f[1-5])/.test(k)?1:/^(foot|toe)/.test(k)?2:0;}
+ const rep={floor:9,at:'',bar:9,barAt:'',off:0,offAt:'',slide:0,jump:0};let prev=null,f0=null;const pl=mv.keys.every(k=>k.legL.ankle);
+ const box=mv.props.filter(p=>p[0]==='box'||p[0]==='bench');rep.box=0;
+ for(let q=0;q<=n*14;q++){const u=q/14;st.at(u);const c=B.cur;for(let i=0;i<B.n;i++){const x=c[i*3],y=c[i*3+1],z=c[i*3+2];lo[0]=Math.min(lo[0],x);hi[0]=Math.max(hi[0],x);lo[1]=Math.min(lo[1],y);hi[1]=Math.max(hi[1],y);lo[2]=Math.min(lo[2],z);hi[2]=Math.max(hi[2],z);
+   if(y<rep.floor){rep.floor=y;rep.at=u.toFixed(1)+N[B.A.ci[i*4]];}
+   if(h[i]!==1){for(const p of mv.props){let d=9;if(p[0]==='bar')d=Math.hypot(y-p[1],z)-.015;if(p[0]==='para'&&Math.abs(z)<.42)d=Math.hypot(Math.abs(x)-p[2],y-p[1])-.019;if(p[0]==='pole')d=Math.hypot(x,z)-.028;if(p[0]==='plet'&&Math.abs(z)<.17)d=Math.hypot(Math.abs(x)-p[2],y-p[1])-.018;if(d<rep.bar){rep.bar=d;rep.barAt=u.toFixed(1)+N[B.A.ci[i*4]];}}
+   for(const p of box){const[t,z0,z1]=p[0]==='box'?[p[1],p[2],p[3]]:[p[1],p[2],p[3]],hw=p[4];if(z>z0+.005&&z<z1-.005&&y<t&&y>(p[0]==='box'?0:t-.07)&&Math.abs(x)<hw){const dd=Math.min(t-y,z-z0,z1-z);if(dd>rep.box){rep.box=dd;rep.boxAt=u.toFixed(1)+N[B.A.ci[i*4]];}}}}}
+  for(const s of'LR'){const H=st.P['hand'+s];const e=Math.max(0,B.rs[s]-1)*.52;if(e>rep.off){rep.off=e;rep.offAt=u.toFixed(1)+s;}}
+  if(pl){const f=B.p[B.ix.footL];const want=st.P.legL.ankle;rep.slide=Math.max(rep.slide,Math.hypot(f.y-want[1],f.z-want[2]));}
+  if(prev){let m=0;for(let i=0;i<c.length;i+=3)m=Math.max(m,Math.hypot(c[i]-prev[i],c[i+1]-prev[i+1],c[i+2]-prev[i+2]));if(m>rep.jump){rep.jump=m;rep.jAt=u.toFixed(1);}}prev=c.slice();}
+ for(const p of mv.props){if(p[0]==='bar')hi[1]=Math.max(hi[1],2.42);if(p[0]==='bench'||p[0]==='box'){lo[2]=Math.min(lo[2],Math.max(p[2],lo[2]-.25));lo[1]=Math.min(lo[1],0);}if(p[0]==='plet'||p[0]==='para')lo[1]=Math.min(lo[1],p[0]==='para'?.35:0);if(p[0]==='pole'){lo[0]=Math.min(lo[0],-.12);}if(p[0]==='cable')hi[2]=1.2,hi[1]=Math.max(hi[1],2.1);}
+ mv.bb=[lo,hi];rep.kind=mv.kind;MV[id]=mv;return rep;};
+window.show=(id,u,az)=>{const e=D.ex[id];st.set(MV[id],e.ph);if(az!==undefined)st.az=az;st.at(u);st.render();};
+window.READY=true;})();
+</script></body>

@@ -248,7 +248,7 @@ def _(t):
 
 @test('stretch: timer moves on by itself; early exit after half counts')
 def _(t):
-    t.ctx.route('**/fig3d.js*', lambda r: r.abort())  # fast-forwarding the clock would draw thousands of 3D frames
+    t.ctx.route('**/figure.js*', lambda r: r.abort())  # fast-forwarding the clock would draw thousands of 3D frames
     t.guest(); t.p.clock.install(time=FIXED); t.p.reload(); t.p.locator('.stretchcta').click()
     t.p.get_by_role('radio', name=re.compile('^Quick')).click(); t.click('Start stretching'); t.see('Wrist stretch')
     t.p.clock.run_for(41000); t.see('Cat-cow'); t.p.clock.run_for(41000); t.see('Left side'); t.p.clock.run_for(31000); t.see('Right side')
@@ -405,17 +405,21 @@ def _(t):
     t.guest(); n = t.p.locator('.exrow').count(); assert n >= 3 and t.p.locator('.exrow .thumb img').count() == n, 'home list is missing pictures'
     t.p.locator('.exrow').first.click(); expect(t.p.locator('.demo[data-state=on]')).to_be_visible(timeout=60000); t.see('How to do it')
     for v in ['Side', 'Front', 'Back', '3D']: t.sheet().get_by_role('radio', name=v, exact=True).click()
-    t.click('Zoom in'); t.click('Zoom out'); t.click('Full screen'); t.p.keyboard.press('Escape'); expect(t.sheet()).to_be_visible(); t.close_sheet()
+    t.click('Slow'); t.click('Full screen'); t.click('Zoom in'); t.click('Zoom out'); t.p.keyboard.press('Escape'); expect(t.sheet()).to_be_visible(); t.close_sheet()
     t.click('Start workout'); expect(t.p.locator('.demo[data-state=on]')).to_be_visible(timeout=60000)
     a = t.p.locator('.demo-stage').screenshot(); t.p.wait_for_timeout(900); b = t.p.locator('.demo-stage').screenshot(); assert a != b or not t.b('Pause the animation').count(), 'the figure is not moving'
+    expect(t.p.locator('.demo-map img')).to_be_visible(); assert 1 <= t.p.locator('.demo-mus li').count() <= 4, 'only the main muscles should show'
     t.click('Exit'); t.open('/skills/muscleup'); assert t.p.locator('.node').count() == t.p.locator('.node .thumb').count()
     t.p.locator('.node > button').first.click(); expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); t.close_sheet()
+    # a skill nobody has heard of still gets a figure on every step, and says when it is only similar
+    t.open('/skills'); t.click('New skill'); t.fill('Skill name', 'Typhoon pull-up'); t.click('Add skill'); expect(t.p.locator('ol.tree')).to_be_visible(); assert t.p.locator('.node').count() == t.p.locator('.node .thumb').count()
+    t.p.locator('.node > button').last.click(); t.see('This is the closest match: Strict pull-ups'); expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); t.close_sheet()
     bad = t.p.evaluate("Promise.all([...document.images].map(i => fetch(i.src).then(r => r.ok ? null : i.src))).then(x => x.filter(Boolean))"); assert not bad, bad
 
 @test('visuals: a broken connection keeps the picture and offers a retry')
 def _(t):
-    t.ctx.route('**/fig3d.js*', lambda r: r.abort()); t.guest(); t.p.locator('.exrow').first.click(); t.see('Try again'); expect(t.p.locator('.demo-stage > img')).to_be_visible()
-    t.ctx.unroute('**/fig3d.js*'); t.click('Animation didn’t load'); expect(t.p.locator('.demo[data-state=on]')).to_be_visible(timeout=60000)
+    t.ctx.route('**/figure.js*', lambda r: r.abort()); t.guest(); t.p.locator('.exrow').first.click(); t.see('Try again'); expect(t.p.locator('.demo-stage > img')).to_be_visible()
+    t.ctx.unroute('**/figure.js*'); t.click('Animation didn’t load'); expect(t.p.locator('.demo[data-state=on]')).to_be_visible(timeout=60000)
 
 @test('cardio: fill any two, other activities, calories, miles')
 def _(t):

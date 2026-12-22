@@ -1,0 +1,13 @@
+# The exercise figure
+
+One 3D body plays every exercise. A move is a short list of key positions; the figure works out the joints in between.
+
+- `source.json`: every exercise, its positions, captions and main muscles. `src/data/demos.json` is the trimmed copy the app reads; change both.
+- `poses.js`: every position (how it touches the bar or floor, joint angles). `build.js` turns an exercise into a move and adds its equipment.
+- `engine.js`, `solve.js`, `stage.js`, `api.js`: what runs on the phone. `sh pack.sh` joins them into `public/fig/figure.js`.
+- `python3 bake.py ../../public/fig [id,id]` (after `sh pack.sh`): writes `moves.js`, the stills, thumbnails and muscle pictures. Needs `pip install playwright pillow`.
+- `python3 check.py`: looks at 14 frames between every pair of positions and prints anything that goes through the floor, a bar or a bench, or a hand that leaves its grip.
+- `a_body.py`, `mh.py`, `b_fit.py`, `c_export.py`: rebuild `body.js` from the source models (clone Charleeh/ecorche into `ecorche/`, MakeHuman's `base.obj`, `default.mhskel`, `default_weights.mhw` and the two body targets into `makehuman/`). Needs `pip install bpy trimesh scipy`.
+
+Colour only the main muscles: four at most. Raise `VER` in `src/ui/Demo.tsx` after any change to `public/fig`.
+New skills that people add are matched to a figure by name in `src/engine/demo.ts`.

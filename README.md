@@ -19,8 +19,8 @@ GitHub Pages serves this branch as it is. `npm run build` writes the finished si
 
 ## Exercise visuals
 
-Every exercise has a picture and a 3D figure that performs it. `public/fig` holds the engine (`fig3d.js`), the body, the baked movements (`clips`) and the pictures. `src/data/demos.json` says which poses, captions and muscles belong to each exercise, and `src/ui/Demo.tsx` shows them. A test fails if any exercise in a skill path has no visual.
-To add one: put its poses in `tools/fig`, run `python3 tools/fig/build_demos.py --bake` and `python3 tools/fig/thumbs.py`, then raise `VER` in `Demo.tsx`.
+Every exercise has a 3D figure that performs it and a standing picture of the muscles it works, main muscles only, darker for harder work. `public/fig` holds the figure (`figure.js`), the body, the moves and the pictures. `src/data/demos.json` has the captions and muscles, and `src/ui/Demo.tsx` shows them. Tests fail if any exercise or skill step has no visual.
+Steps of skills that people add themselves are matched to a figure by `src/engine/demo.ts`; when only a similar move exists, the app says so. See `tools/fig/README.md` to add or change a move. The 3D body is CC BY-SA 4.0 (`public/fig/BODY-LICENSE.txt`).
 
 ## Brand
 

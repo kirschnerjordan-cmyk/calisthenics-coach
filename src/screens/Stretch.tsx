@@ -6,7 +6,8 @@ import { hms } from '../engine/units';
 import { xpOf } from '../engine/xp';
 import { Bar, Btn, Header, Icon, IconBtn, Seg, go, useNow } from '../ui/kit';
 import { toast } from '../ui/toast';
-import { DemoPlayer, Thumb, hasDemo } from '../ui/Demo';
+import { stretchDemo } from '../engine/demo';
+import { DemoPlayer, Thumb } from '../ui/Demo';
 import { confetti } from '../ui/confetti';
 import { beep } from './Workout';
 import { RoutineSheet } from './RoutineSheet';
@@ -18,15 +19,15 @@ export function markStretched(): number {
   return xpOf(data.get().S) - before;
 }
 
-/** A stretch's picture, or a plain icon for the person's own. */
-export const StretchPic = ({ id }: { id: string }) => (hasDemo(`stretch_${id}`) ? <Thumb id={`stretch_${id}`} /> : <span className="thumb own" aria-hidden="true"><Icon n="stretch" size={24} /></span>);
+/** A stretch's picture, or a plain icon for the person's own when its name doesn't say what it is. */
+export const StretchPic = ({ id, n }: { id: string; n: string }) => { const d = stretchDemo(id, n); return d ? <Thumb id={d.id} /> : <span className="thumb own" aria-hidden="true"><Icon n="stretch" size={24} /></span>; };
 
 function StretchList({ ids }: { ids: string[] }) {
   const S = useS();
   return (
     <ol className="stretchlist">
       {ids.map((id, i) => { const s = findStretch(id, S.myStretches); return s && (
-        <li key={`${id}-${i}`}><StretchPic id={id} /><b className="grow">{s.n}</b><span className="muted small num">{doseOf(s)}</span></li>
+        <li key={`${id}-${i}`}><StretchPic id={id} n={s.n} /><b className="grow">{s.n}</b><span className="muted small num">{doseOf(s)}</span></li>
       ); })}
     </ol>
   );
@@ -116,7 +117,7 @@ export function StretchRun({ id }: { id: string }) {
   );
 
   const next = list[idx + 1];
-  const demo = `stretch_${step.s.id}`;
+  const demo = stretchDemo(step.s.id, step.s.n);
   const togglePause = () => { if (left != null) { setEnd(Date.now() + left); setLeft(null); } else setLeft(Math.max(0, end - Date.now())); };
   return (
     <main className="screen runner">
@@ -133,7 +134,7 @@ export function StretchRun({ id }: { id: string }) {
           <p className="display timer num" role="timer" aria-live="off">{hms(Math.max(0, Math.ceil(msLeft / 1000)))}</p>
           <Bar value={step.sec - msLeft / 1000} max={step.sec} label="Time in this stretch" />
         </> : <p className="display timer num">{step.reps} reps</p>}
-        {hasDemo(demo) && <DemoPlayer key={demo} id={demo} label={step.s.n} />}
+        {demo && <DemoPlayer key={demo.id} id={demo.id} label={demo.exact ? step.s.n : undefined} similar={demo.exact ? undefined : 'stretch'} />}
         {step.s.cue && <p>{step.s.cue}</p>}
         <div className="grid3">
           <Btn onClick={() => goTo(Math.max(0, idx - 1))} disabled={idx === 0}>Back</Btn>
