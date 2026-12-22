@@ -204,6 +204,7 @@ export default function Home() {
         <Bar value={week.completed} max={week.planned} label="Sessions completed this week" />
       </section>}
       <DaySheet date={open} onClose={() => setOpen(null)} />
+      <a className="card coachcta" href="#/coach"><i className="dot" aria-hidden="true"><Icon n="bot" size={24} /></i><span className="grow"><b>Coach Max</b><span className="small muted">Your AI coach isn’t ready yet. See what it will do</span></span><Icon n="chev" size={16} /></a>
     </main>
   );
 }

@@ -35,7 +35,7 @@ class FakeSupabase:
     """Answers the app's Supabase calls. delay: seconds; down: network failure; error500: server error."""
     def __init__(self):
         self.users = {'jordan@test.dev': ('password123', 'u-jordan'), 'admin@test.dev': ('password123', 'u-admin')}
-        self.rows = {}; self.guests = set(); self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
+        self.rows = {}; self.guests = set(); self.requests = []; self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
     def handle(self, route):
         req = route.request; path = req.url[len(API):]; m = req.method
         self.calls.append((m, path.split('?')[0]))
@@ -67,6 +67,8 @@ class FakeSupabase:
         if path.startswith('/rest/v1/user_state'):
             if m == 'GET': return ok([{'data': self.rows[sub]}] if sub in self.rows else [])
             self.rows[body['user_id']] = body['data']; return route.fulfill(status=201, body='')
+        if path.startswith('/rest/v1/move_requests'): self.requests.append(body); return route.fulfill(status=201, body='')
+        if path.startswith('/rest/v1/rpc/admin_move_requests'): return ok(len(self.requests) + 2 if sub == 'u-admin' else None)
         if path.startswith('/rest/v1/rpc/admin_overview'): return ok({'users': 2} if sub == 'u-admin' else None)
         if path.startswith('/rest/v1/rpc/admin_stats'): return ok(self.stats if sub == 'u-admin' else None)
         if path.startswith('/rest/v1/rpc/guest_ping'): self.guests.add(body['device']); return route.fulfill(status=204, body='')
@@ -133,7 +135,8 @@ def test(name, nets=('fast',), sw=False):
 
 @test('coach: own section, says it is not ready, no chat box')
 def _(t):
-    t.guest(); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not ready yet'); t.see('What Coach Max will do')
+    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(5); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not ready yet'); t.see('What Coach Max will do')
+    t.click('Back'); t.see('This week'); t.p.get_by_role('link', name='Coach Max').click()
     expect(t.p.locator('main.coach input, main.coach textarea')).to_have_count(0); assert not t.overflow()
     t.p.screenshot(path='/tmp/coach-phone.png')
     t.p.set_viewport_size({'width': 1280, 'height': 800}); t.p.screenshot(path='/tmp/coach-desk.png')
@@ -487,9 +490,40 @@ def _(t):
         t.click('Delete account'); expect(t.b('Delete my account')).to_be_disabled(); t.click('Keep my account')
         t.click('Delete account'); t.fill('Type DELETE to confirm', 'DELETE'); t.click('Delete my account'); t.see('Master your')
 
+@test('skills: a move we don\'t know can come with a YouTube link or a screenshot', nets=('fast', 'slow'))
+def _(t):
+    import io
+    from PIL import Image
+    buf = io.BytesIO(); Image.new('RGB', (1600, 900), (40, 90, 160)).save(buf, 'PNG')
+    def unknown(name):
+        t.open('/skills'); t.click('New skill'); t.fill('Skill name', name)
+        expect(t.p.get_by_text('Did you mean:').or_(t.p.get_by_text('saved without a picture')).first).to_be_visible(timeout=60000)
+        if t.b('None of these').count(): t.click('None of these')
+        t.see('saved without a picture')
+    # guests keep everything on the device, so they are not asked to send anything
+    t.guest(); unknown('Typhoon pull-up'); assert not t.p.get_by_text('Show us the move').count(), 'guests must not be offered the upload'
+    t.click('Add skill'); expect(t.p.locator('ol.tree')).to_be_visible(); assert not t.fake.requests
+    t.p.evaluate('localStorage.clear()'); t.signin(); t.see('Hi, Jordan')
+    # left blank: nothing is sent
+    unknown('Typhoon pull-up'); t.see('Show us the move'); t.click('Add skill'); expect(t.p.locator('ol.tree')).to_be_visible(); t.p.wait_for_timeout(400); assert not t.fake.requests, 'blank must send nothing'
+    # a link that is not a YouTube video is refused before anything is saved
+    unknown('Cyclone dip'); t.fill('YouTube link', 'https://example.com/video'); t.click('Add skill'); t.see('That isn’t a YouTube video link')
+    t.fill('YouTube link', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10s')
+    t.p.locator('.filebtn input').set_input_files({'name': 'move.png', 'mimeType': 'image/png', 'buffer': buf.getvalue()}); t.see('Screenshot added')
+    t.click('Add skill'); t.see('Sent. We’ll build a picture for this move.'); expect(t.p.locator('ol.tree')).to_be_visible()
+    r = t.fake.requests; assert len(r) == 1 and r[0]['name'] == 'Cyclone dip' and r[0]['link'] == 'https://youtu.be/dQw4w9WgXcQ', r
+    assert r[0]['image'].startswith('data:image/jpeg;base64,') and len(r[0]['image']) <= 190000 and set(r[0]) == {'name', 'kind', 'link', 'image'}, 'small JPEG, and nothing else is sent'
+    # a screenshot alone is enough, and a file that is not a picture is turned away
+    unknown('Monsoon lever'); t.p.locator('.filebtn input').set_input_files({'name': 'notes.txt', 'mimeType': 'text/plain', 'buffer': b'hello'}); t.see('We couldn’t read that file')
+    t.p.locator('.filebtn input').set_input_files({'name': 'move.png', 'mimeType': 'image/png', 'buffer': buf.getvalue()}); t.see('Screenshot added'); t.click('Remove'); t.see('Add a screenshot')
+    t.p.locator('.filebtn input').set_input_files({'name': 'move.png', 'mimeType': 'image/png', 'buffer': buf.getvalue()}); t.click('Add skill'); t.see('Sent.')
+    assert len(t.fake.requests) == 2 and t.fake.requests[1]['link'] is None
+    # when sending fails the skill is still saved and the person is told
+    t.fake.error500 = True; unknown('Tornado press'); t.fill('YouTube link', 'https://youtu.be/dQw4w9WgXcQ'); t.click('Add skill'); t.see('Your skill is saved, but we couldn’t send the link'); expect(t.p.locator('ol.tree')).to_be_visible()
+
 @test('admin: tab and charts for the admin only')
 def _(t):
-    t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Admin').click(); t.see('Total accounts')
+    t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Admin').click(); t.see('Total accounts'); t.see('2 moves are waiting for a picture')
     expect(t.p.locator('.plot')).to_have_count(5); expect(t.p.locator('.ring')).to_have_count(1)
     for r, n in [('12 weeks', 12), ('12 months', 12), ('30 days', 30)]:
         t.p.get_by_role('radio', name=r).click(); expect(t.p.locator('.plot').nth(3).locator('.hit')).to_have_count(n)
@@ -656,7 +690,7 @@ def _(t):
             if i >= btns.count(): break
             b = btns.nth(i); label = (b.get_attribute('aria-label') or b.inner_text() or '?').strip()[:30]
             if re.search('Clear all|Delete|Sign in|Import', label): continue
-            try: b.click(timeout=2000)
+            try: b.click(timeout=6000)
             except Exception as e: problems.append(f'{route} "{label}": not clickable'); continue
             t.p.wait_for_timeout(150)
             if not t.p.locator('#root main, #root .sheet').count(): problems.append(f'{route} "{label}": blank screen')

@@ -1,4 +1,4 @@
-import { Icon } from '../ui/kit';
+import { Header, Icon, go } from '../ui/kit';
 
 /** What Coach Max is meant to do. None of it is built, so there is no chat box. */
 const IDEAS = [
@@ -12,8 +12,7 @@ const IDEAS = [
 export default function Coach() {
   return (
     <main className="screen coach">
-      <h1 className="display">Coach Max</h1>
-      <p className="sub">Your AI training coach.</p>
+      <Header title="Coach Max" sub="Your AI training coach." back={() => go('/')} />
 
       <section className="card soon" aria-label="Status">
         <Icon n="bot" />

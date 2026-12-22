@@ -142,7 +142,7 @@ export function Header({ title, sub, back }: { title: string; sub?: string; back
     <header className="hdr">
       <div className="hdr-top">
         {back ? <IconBtn n="back" label="Back" onClick={back} /> : <span className="brand"><Logo size={40} mark label="" /><b aria-label="Goalrep">GOAL<em>REP</em></b></span>}
-        <SyncPill />
+        <span className="hdr-end"><SyncPill />{!back && !location.hash.startsWith('#/profile') && <a className="iconbtn" href="#/profile" aria-label="Profile" title="Profile"><Icon n="profile" /></a>}</span>
       </div>
       <h1 className="display">{title}</h1>
       {sub && <p className="sub">{sub}</p>}

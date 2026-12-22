@@ -25,9 +25,8 @@ const TABS = [
   { to: '/cardio', label: 'Cardio', icon: 'cardio' },
   { to: '/stretch', label: 'Stretch', icon: 'stretch' },
   { to: '/progress', label: 'Progress', icon: 'progress' },
-  { to: '/coach', label: 'Coach Max', icon: 'bot' },
-  { to: '/profile', label: 'Profile', icon: 'profile' },
 ];
+// Profile opens from the icon at the top of every screen, and Coach Max from its card on Home, so the bar stays at five.
 
 /** Shown only when the server confirms the signed-in account is the admin. */
 const ADMIN = { to: '/admin', label: 'Admin', icon: 'chart' };
@@ -35,7 +34,7 @@ const ADMIN = { to: '/admin', label: 'Admin', icon: 'chart' };
 function TabBar({ route }: { route: string }) {
   const admin = useIsAdmin();
   return (
-    <nav className={`tabbar ${admin ? 'eight' : 'seven'}`} aria-label="Main">
+    <nav className={`tabbar ${admin ? 'six' : 'five'}`} aria-label="Main">
       {(admin ? [...TABS, ADMIN] : TABS).map(t => {
         const on = t.to === '/' ? route === '/' : route.startsWith(t.to);
         return <a key={t.to} href={`#${t.to}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon n={t.icon} /><span>{t.label}</span></a>;

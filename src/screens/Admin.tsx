@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { auth, rpc } from '../cloud/auth';
+import { moveRequestsWaiting } from '../cloud/requests';
 import { todayStr } from '../engine/dates';
 import { buckets, niceMax, runningTotal, sumInto, type Bucket, type Range } from '../engine/buckets';
 import { Btn, Header, Seg } from '../ui/kit';
@@ -98,6 +99,8 @@ export default function Admin() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [state, setState] = useState<'loading' | 'denied' | 'error' | 'ready'>('loading');
   const [range, setRange] = useState<Range>('30d');
+  const [waiting, setWaiting] = useState(0); // moves people showed us with a link or screenshot, not built yet
+  useEffect(() => { void moveRequestsWaiting().then(r => { if (r.ok && typeof r.data === 'number') setWaiting(r.data); }); }, [id]);
 
   const load = useCallback(() => {
     if (!id) { setState('denied'); return; }
@@ -121,6 +124,7 @@ export default function Admin() {
       {state === 'denied' && <p className="muted">This page is only for the admin account.</p>}
       {state === 'error' && <div className="card"><p className="muted">Couldn’t load the charts. Check your connection.</p><Btn onClick={load}>Try again</Btn></div>}
       {stats && state !== 'denied' && state !== 'error' && <>
+        {waiting > 0 && <p className="note info">{n(waiting)} {waiting === 1 ? 'move is' : 'moves are'} waiting for a picture. People sent a link or screenshot for {waiting === 1 ? 'it' : 'them'}. Ask Claude to build the requested moves.</p>}
         <Seg label="Time shown" value={range} onChange={setRange} options={RANGES} />
         <div className="charts">
           <ChartCard title="Total accounts" big={n(stats.users)} note={`${stats.newUsers7d ? `+${n(stats.newUsers7d)}` : 'None new'} in the last 7 days`} line b={b} empty="No accounts yet."

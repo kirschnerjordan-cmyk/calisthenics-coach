@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { loadCatalog, type Item, type Lookup } from '../engine/catalog';
 import { Thumb } from './Demo';
+import { Btn, Field } from './kit';
+import { shrink, type Reference } from '../cloud/requests';
 
 /** Looks a typed name up in the exercise list, a moment after typing stops. */
 export function useLookup(name: string, stretch: boolean): Lookup | null {
@@ -29,6 +31,31 @@ export function Matches({ look, picked, onPick }: { look: Lookup | null; picked:
           <button type="button" className="chip more" onClick={() => onPick('none')}>None of these</button>
         </div>
       </>}
+    </div>
+  );
+}
+
+/** Lets a person show us a move we have no picture for: a YouTube link, a screenshot, both, or nothing. */
+export function ReferenceBox({ value, onChange, error }: { value: Reference; onChange: (r: Reference) => void; error?: string }) {
+  const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState('');
+  const pick = async (file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    const image = await shrink(file);
+    setBusy(false);
+    setBad(image ? '' : 'We couldn’t read that file. Try a screenshot or a photo.');
+    if (image) onChange({ ...value, image });
+  };
+  return (
+    <div className="refbox">
+      <h3>Show us the move <span className="muted small">optional</span></h3>
+      <p className="small muted">Add a YouTube link or a screenshot of someone doing it, and we’ll build its picture and steps. Leave both empty to skip.</p>
+      <Field label="YouTube link" error={error}>{(id, d) => <input id={id} aria-describedby={d} className="inp" type="url" inputMode="url" autoComplete="off" maxLength={200} placeholder="https://youtu.be/…" value={value.link} onChange={e => onChange({ ...value, link: e.target.value })} />}</Field>
+      {value.image
+        ? <p className="note ok row"><span className="grow">Screenshot added</span><Btn small onClick={() => onChange({ ...value, image: null })}>Remove</Btn></p>
+        : <label className={`btn plain block filebtn${busy ? ' busy' : ''}`}>{busy ? 'Reading the picture…' : 'Add a screenshot'}<input type="file" accept="image/*" disabled={busy} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>}
+      {bad && <p className="err" role="alert">{bad}</p>}
     </div>
   );
 }

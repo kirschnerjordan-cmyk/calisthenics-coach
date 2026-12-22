@@ -35,8 +35,10 @@ export function blankState(): State {
 
 const UNKNOWN: Exercise = { id: '?', n: 'Unknown exercise', t: 'reps' };
 
+/** A readable name for an exercise the app no longer lists: 'lat_pulldown' reads 'Lat pulldown'. */
+const nameFromId = (id: string) => { const t = id.replace(/^(my|x)_/, '').replace(/_/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : id; };
 export function exOf(S: State, id: string): Exercise {
-  return (Object.hasOwn(EX, id) && EX[id]) || (S.customExercises || []).find(x => x.id === id) || { ...UNKNOWN, id, n: id };
+  return (Object.hasOwn(EX, id) && EX[id]) || (S.customExercises || []).find(x => x.id === id) || { ...UNKNOWN, id, n: nameFromId(id) };
 }
 export const isTimeEx = (S: State, id: string) => exOf(S, id).t === 'time';
 

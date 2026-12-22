@@ -50,6 +50,10 @@ Coach Max (the AI chat) has its own section describing the idea. No chat UI or A
 - Saved and imported data is repaired by `src/engine/clean.ts` before use, and fuzz-tested.
 - Signing out removes the account's data from the device once it is safely in the cloud.
 
+## Moves people show us
+
+When a signed-in person adds a skill the app has no picture for, they can send a YouTube link, a screenshot, or neither. Requests land in `move_requests` (`supabase/007_move_requests.sql`): only the sender can read their own, ten waiting per account, screenshots are redrawn as a small JPEG in the browser first. The admin page shows how many are waiting. Building them is manual: add the figure and path, ship it, then mark the request `built`.
+
 ## Before opening sign-ups to the public
 
 1. Replace `CONTACT` in `src/screens/Legal.tsx` with an email address, and have the legal pages reviewed.
