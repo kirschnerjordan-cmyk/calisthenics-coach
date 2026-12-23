@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { auth, rpc } from '../cloud/auth';
-import { moveRequestsWaiting } from '../cloud/requests';
+import { decideMoveRequest, listMoveRequests, type MoveRequest } from '../cloud/requests';
 import { todayStr } from '../engine/dates';
 import { buckets, niceMax, runningTotal, sumInto, type Bucket, type Range } from '../engine/buckets';
 import { Btn, Header, Seg } from '../ui/kit';
@@ -91,6 +91,40 @@ function Ring({ part, whole, children }: { part: number; whole: number; children
   );
 }
 
+/** Moves people asked for. Build each one, then mark it built or decline it. Shows what was asked, never who asked. */
+function MoveRequests() {
+  const [items, setItems] = useState<MoveRequest[] | null>(null);
+  const [error, setError] = useState('');
+  const load = useCallback(() => {
+    void listMoveRequests().then(r => {
+      if (r.ok) { setItems(r.data); setError(''); } else setError(r.error);
+    });
+  }, []);
+  useEffect(load, [load]);
+  const decide = (id: string, status: 'built' | 'declined') => {
+    void decideMoveRequest(id, status).then(r => { if (r.ok) load(); else setError(r.error); });
+  };
+  if (!items) return error ? <section className="card"><p className="muted">{error}</p><Btn onClick={load}>Try again</Btn></section> : null;
+  return (
+    <section className="card requests">
+      <h2>Moves people asked for</h2>
+      <p className="small muted">{items.length === 0 ? 'Nothing waiting.' : `${n(items.length)} waiting. Build each one, then mark it built. Declined ones leave the list.`}</p>
+      {error && <p className="note info">{error}</p>}
+      {items.map(m => (
+        <article key={m.id} className="request">
+          <p><b>{m.name}</b> <span className="small muted">{m.kind ? `${m.kind} · ` : ''}{new Date(m.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></p>
+          {m.link && <p className="small"><a href={m.link} target="_blank" rel="noopener noreferrer">Watch the video</a></p>}
+          {m.image && <img src={m.image} alt={`Picture sent for ${m.name}`} style={{ maxWidth: 240, borderRadius: 8, display: 'block' }} />}
+          <div className="row">
+            <Btn onClick={() => decide(m.id, 'built')}>Built</Btn>
+            <Btn onClick={() => decide(m.id, 'declined')}>Decline</Btn>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
 const RANGES: [Range, string][] = [['30d', '30 days'], ['12w', '12 weeks'], ['12m', '12 months']];
 const SPAN: Record<Range, string> = { '30d': 'per day', '12w': 'per week', '12m': 'per month' };
 
@@ -99,8 +133,6 @@ export default function Admin() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [state, setState] = useState<'loading' | 'denied' | 'error' | 'ready'>('loading');
   const [range, setRange] = useState<Range>('30d');
-  const [waiting, setWaiting] = useState(0); // moves people showed us with a link or screenshot, not built yet
-  useEffect(() => { void moveRequestsWaiting().then(r => { if (r.ok && typeof r.data === 'number') setWaiting(r.data); }); }, [id]);
 
   const load = useCallback(() => {
     if (!id) { setState('denied'); return; }
@@ -124,7 +156,7 @@ export default function Admin() {
       {state === 'denied' && <p className="muted">This page is only for the admin account.</p>}
       {state === 'error' && <div className="card"><p className="muted">Couldn’t load the charts. Check your connection.</p><Btn onClick={load}>Try again</Btn></div>}
       {stats && state !== 'denied' && state !== 'error' && <>
-        {waiting > 0 && <p className="note info">{n(waiting)} {waiting === 1 ? 'move is' : 'moves are'} waiting for a picture. People sent a link or screenshot for {waiting === 1 ? 'it' : 'them'}. Ask Claude to build the requested moves.</p>}
+        <MoveRequests />
         <Seg label="Time shown" value={range} onChange={setRange} options={RANGES} />
         <div className="charts">
           <ChartCard title="Total accounts" big={n(stats.users)} note={`${stats.newUsers7d ? `+${n(stats.newUsers7d)}` : 'None new'} in the last 7 days`} line b={b} empty="No accounts yet."

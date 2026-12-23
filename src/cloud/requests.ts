@@ -44,3 +44,13 @@ export const sendMoveRequest = (name: string, kind: Kind | null, ref: Reference)
 
 /** How many requests are waiting. Answers null for anyone but the admin. */
 export const moveRequestsWaiting = () => rpc<number | null>('admin_move_requests');
+
+/** A move someone asked for, as the admin sees it. Nothing here says who sent it. */
+export interface MoveRequest { id: string; name: string; kind: string | null; link: string | null; image: string | null; created_at: string }
+
+/** The requests still waiting, oldest first. Fails for anyone but the admin. */
+export const listMoveRequests = () => rpc<MoveRequest[]>('admin_list_move_requests');
+
+/** Marks one request built or declined. Declined requests leave the list. */
+export const decideMoveRequest = (id: string, status: 'built' | 'declined') =>
+  api<null>('/rest/v1/rpc/admin_set_move_request', { body: { request_id: id, new_status: status } });
