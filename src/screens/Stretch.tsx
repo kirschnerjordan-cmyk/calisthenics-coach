@@ -10,7 +10,7 @@ import { toast } from '../ui/toast';
 import { stretchDemo } from '../engine/demo';
 import { ReferenceBox, useLookup } from '../ui/Matches';
 import { auth } from '../cloud/auth';
-import { NO_REFERENCE, sendMoveRequest } from '../cloud/requests';
+import { NO_REFERENCE, sendMoveRequest, youtubeLink } from '../cloud/requests';
 import { DemoPlayer, PastList, Thumb } from '../ui/Demo';
 import { confetti } from '../ui/confetti';
 import { beep } from './Workout';
@@ -104,16 +104,16 @@ export default function StretchHome() {
   const close = useCallback(() => setEdit(null), []);
   const streak = stretchStreak(S), done = S.stretch.includes(todayStr());
   const start = (id: string) => go(`/stretch/${id}`);
-  // Typing a stretch finds it in our lists. If we don't have it, the person can send it to us, like a missing exercise.
+  // Typing a stretch finds it in our lists. If we don't have it, the person can ask us for it, like a missing exercise.
   const signedIn = auth.use().status === 'in';
   const [query, setQuery] = useState('');
   const [ref, setRef] = useState(NO_REFERENCE);
   const q = query.trim().toLowerCase();
   const hits = q ? [...new Set([...STRETCHES, ...MORE_STRETCHES, ...WAKERS, ...S.myStretches].filter(x => x.n.toLowerCase().includes(q)).map(x => x.id))] : [];
   const sendMissing = () => {
-    if (!ref.link.trim() && !ref.image) { toast('Add a YouTube link or a screenshot so we know which stretch you mean.', { error: true }); return; }
+    if (ref.link.trim() && !youtubeLink(ref.link)) { toast('That isn’t a YouTube video link. Paste the link to one video, or clear the box.', { error: true }); return; }
     void sendMoveRequest(query.trim(), null, ref).then(r => {
-      toast(r.ok ? 'Sent. We’ll look at it.' : r.error, { error: !r.ok });
+      toast(r.ok ? 'Request sent. We’ll look at it.' : r.error, { error: !r.ok });
       if (r.ok) { setQuery(''); setRef(NO_REFERENCE); }
     });
   };
@@ -149,10 +149,9 @@ export default function StretchHome() {
         {q.length >= 3 && hits.length === 0 && <>
           <p className="note info">We don’t have “{query.trim()}” yet.</p>
           {signedIn ? <>
-            <p className="small muted">Send it to us with a YouTube link or a screenshot, and we’ll add it.</p>
             <ReferenceBox value={ref} onChange={setRef} />
-            <Btn kind="pri" block onClick={sendMissing}>Send it to us</Btn>
-          </> : <p className="small muted">Sign in to send it to us.</p>}
+            <Btn kind="pri" block onClick={sendMissing}>Send request</Btn>
+          </> : <p className="small muted">Sign in to request a video of it.</p>}
         </>}
         <div className="grid3" role="group" aria-label="Body to stretch">
           {(Object.keys(ROUTINES) as RoutineId[]).map(id => { const on = body === id; return <button key={id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setBody(on ? null : id); setAreas([]); }}>{ROUTINES[id].n.replace(' stretch', '')}</button>; })}

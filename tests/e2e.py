@@ -502,25 +502,29 @@ def _(t):
         if t.b('None of these').count(): t.click('None of these')
         t.see('saved without a picture')
     # guests keep everything on the device, so they are not asked to send anything
-    t.guest(); unknown('Typhoon pull-up'); assert not t.p.get_by_text('Show us the move').count(), 'guests must not be offered the upload'
+    t.guest(); unknown('Typhoon pull-up'); assert not t.p.get_by_text('Request a video').count(), 'guests must not be offered the upload'
     t.click('Add skill'); expect(t.p.locator('ol.tree')).to_be_visible(); assert not t.fake.requests
     t.p.evaluate('localStorage.clear()'); t.signin(); t.see('Hi, Jordan')
-    # left blank: nothing is sent
-    unknown('Typhoon pull-up'); t.see('Show us the move'); t.click('Add skill'); expect(t.p.locator('ol.tree')).to_be_visible(); t.p.wait_for_timeout(400); assert not t.fake.requests, 'blank must send nothing'
+    # switched off: just the name is saved and nothing is sent
+    unknown('Typhoon pull-up'); t.see('Request a video'); t.click('Add skill'); expect(t.p.locator('ol.tree')).to_be_visible(); t.p.wait_for_timeout(400); assert not t.fake.requests, 'nothing to send'
+    ask = lambda: t.p.get_by_role('switch', name='Request a video').click()
+    # switched on with no link or picture: the name alone is a request
+    unknown('Blizzard press'); ask(); t.click('Add skill'); t.see('Request sent.'); r = t.fake.requests; assert len(r) == 1 and r[0]['link'] is None and r[0]['image'] is None, r
+    t.fake.requests.clear()
     # a link that is not a YouTube video is refused before anything is saved
-    unknown('Cyclone dip'); t.fill('YouTube link', 'https://example.com/video'); t.click('Add skill'); t.see('That isn’t a YouTube video link')
+    unknown('Cyclone dip'); ask(); t.fill('YouTube link', 'https://example.com/video'); t.click('Add skill'); t.see('That isn’t a YouTube video link')
     t.fill('YouTube link', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10s')
     t.p.locator('.filebtn input').set_input_files({'name': 'move.png', 'mimeType': 'image/png', 'buffer': buf.getvalue()}); t.see('Screenshot added')
-    t.click('Add skill'); t.see('Sent. We’ll build a picture for this move.'); expect(t.p.locator('ol.tree')).to_be_visible()
+    t.click('Add skill'); t.see('Request sent.'); expect(t.p.locator('ol.tree')).to_be_visible()
     r = t.fake.requests; assert len(r) == 1 and r[0]['name'] == 'Cyclone dip' and r[0]['link'] == 'https://youtu.be/dQw4w9WgXcQ', r
     assert r[0]['image'].startswith('data:image/jpeg;base64,') and len(r[0]['image']) <= 190000 and set(r[0]) == {'name', 'kind', 'link', 'image'}, 'small JPEG, and nothing else is sent'
     # a screenshot alone is enough, and a file that is not a picture is turned away
-    unknown('Monsoon lever'); t.p.locator('.filebtn input').set_input_files({'name': 'notes.txt', 'mimeType': 'text/plain', 'buffer': b'hello'}); t.see('We couldn’t read that file')
+    unknown('Monsoon lever'); ask(); t.p.locator('.filebtn input').set_input_files({'name': 'notes.txt', 'mimeType': 'text/plain', 'buffer': b'hello'}); t.see('We couldn’t read that file')
     t.p.locator('.filebtn input').set_input_files({'name': 'move.png', 'mimeType': 'image/png', 'buffer': buf.getvalue()}); t.see('Screenshot added'); t.click('Remove'); t.see('Add a screenshot')
-    t.p.locator('.filebtn input').set_input_files({'name': 'move.png', 'mimeType': 'image/png', 'buffer': buf.getvalue()}); t.click('Add skill'); t.see('Sent.')
+    t.p.locator('.filebtn input').set_input_files({'name': 'move.png', 'mimeType': 'image/png', 'buffer': buf.getvalue()}); t.click('Add skill'); t.see('Request sent.')
     assert len(t.fake.requests) == 2 and t.fake.requests[1]['link'] is None
     # when sending fails the skill is still saved and the person is told
-    t.fake.error500 = True; unknown('Tornado press'); t.fill('YouTube link', 'https://youtu.be/dQw4w9WgXcQ'); t.click('Add skill'); t.see('Your skill is saved, but we couldn’t send the link'); expect(t.p.locator('ol.tree')).to_be_visible()
+    t.fake.error500 = True; unknown('Tornado press'); ask(); t.fill('YouTube link', 'https://youtu.be/dQw4w9WgXcQ'); t.click('Add skill'); t.see('Your skill is saved, but we couldn’t send your request'); expect(t.p.locator('ol.tree')).to_be_visible()
 
 @test('admin: tab and charts for the admin only')
 def _(t):

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loadCatalog, type Item, type Lookup } from '../engine/catalog';
 import { Thumb } from './Demo';
-import { Btn, Field } from './kit';
+import { Btn, Field, Toggle } from './kit';
 import { shrink, type Reference } from '../cloud/requests';
 
 /** Looks a typed name up in the exercise list, a moment after typing stops. */
@@ -35,8 +35,11 @@ export function Matches({ look, picked, onPick }: { look: Lookup | null; picked:
   );
 }
 
-/** Lets a person show us a move we have no picture for: a YouTube link, a screenshot, both, or nothing. */
-export function ReferenceBox({ value, onChange, error }: { value: Reference; onChange: (r: Reference) => void; error?: string }) {
+/**
+ * Asks for a video of a move we don't have. A YouTube link or a screenshot can come with it, but neither is needed.
+ * With `onWant`, the person first switches the request on; without it, the fields are always shown.
+ */
+export function ReferenceBox({ value, onChange, error, want, onWant }: { value: Reference; onChange: (r: Reference) => void; error?: string; want?: boolean; onWant?: (v: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState('');
   const pick = async (file?: File) => {
@@ -49,13 +52,18 @@ export function ReferenceBox({ value, onChange, error }: { value: Reference; onC
   };
   return (
     <div className="refbox">
-      <h3>Show us the move <span className="muted small">optional</span></h3>
-      <p className="small muted">Add a YouTube link or a screenshot of someone doing it, and we’ll build its picture and steps. Leave both empty to skip.</p>
-      <Field label="YouTube link" error={error}>{(id, d) => <input id={id} aria-describedby={d} className="inp" type="url" inputMode="url" autoComplete="off" maxLength={200} placeholder="https://youtu.be/…" value={value.link} onChange={e => onChange({ ...value, link: e.target.value })} />}</Field>
+      {onWant ? <>
+        <Toggle label="Request a video" on={!!want} onChange={onWant} />
+        <p className="small muted">Leave this off to save just the name.</p>
+      </> : <h3>Request a video</h3>}
+      {(!onWant || want) && <>
+      <p className="small muted">A YouTube link or a screenshot helps us get the right move, but you don’t need one.</p>
+      <Field label="YouTube link" hint="optional" error={error}>{(id, d) => <input id={id} aria-describedby={d} className="inp" type="url" inputMode="url" autoComplete="off" maxLength={200} placeholder="https://youtu.be/…" value={value.link} onChange={e => onChange({ ...value, link: e.target.value })} />}</Field>
       {value.image
         ? <p className="note ok row"><span className="grow">Screenshot added</span><Btn small onClick={() => onChange({ ...value, image: null })}>Remove</Btn></p>
-        : <label className={`btn plain block filebtn${busy ? ' busy' : ''}`}>{busy ? 'Reading the picture…' : 'Add a screenshot'}<input type="file" accept="image/*" disabled={busy} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>}
+        : <label className={`btn plain block filebtn${busy ? ' busy' : ''}`}>{busy ? 'Reading the picture…' : 'Add a screenshot (optional)'}<input type="file" accept="image/*" disabled={busy} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>}
       {bad && <p className="err" role="alert">{bad}</p>}
+      </>}
     </div>
   );
 }

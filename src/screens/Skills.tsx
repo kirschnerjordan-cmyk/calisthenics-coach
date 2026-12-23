@@ -54,10 +54,11 @@ function NewSkillSheet({ onClose }: { onClose: () => void }) {
   const unknown = !!built && built.from !== 'known' && built.from !== 'path' && !path;
   const look = useLookup(unknown ? name : '', false);
   const [busy, setBusy] = useState(false); // the exercise list can take a while to arrive on a slow connection
-  // A move we have no picture for can come with a link or a screenshot, so we can build one. Accounts only: it is sent to us.
+  // For a move we have no picture for, a person can ask for a video. A link or a screenshot is optional. Accounts only: it is sent to us.
   const signedIn = auth.use().status === 'in';
   const [ref, setRef] = useState(NO_REFERENCE);
   const [refErr, setRefErr] = useState('');
+  const [want, setWant] = useState(false);
   const noPicture = unknown && !!look && !look.found && (picked === 'none' || !look.options.length);
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,9 +75,9 @@ function NewSkillSheet({ onClose }: { onClose: () => void }) {
       item = res.found || (picked && picked !== 'none' ? picked : null);
       if (!item && res.options.length && picked !== 'none') { setErr('Pick what you meant above, or choose “None of these”.'); return; }
     }
-    const show = signedIn && !item && (ref.link.trim() || ref.image) ? ref : null;
+    const show = signedIn && !item && want ? ref : null;
     if (show && show.link.trim() && !youtubeLink(show.link)) { setRefErr('That isn’t a YouTube video link. Paste the link to one video, or clear the box.'); return; }
-    if (show) void sendMoveRequest(built.n, built.from === 'type' ? built.kind ?? null : null, show).then(r => toast(r.ok ? 'Sent. We’ll build a picture for this move.' : `Your skill is saved, but we couldn’t send the ${show.image ? 'screenshot' : 'link'}. ${r.error}`, { error: !r.ok }));
+    if (show) void sendMoveRequest(built.n, built.from === 'type' ? built.kind ?? null : null, show).then(r => toast(r.ok ? 'Request sent. We’ll work on a video for this move.' : `Your skill is saved, but we couldn’t send your request. ${r.error}`, { error: !r.ok }));
     // Steps about the new move itself show its picture when we have one, and nothing when we don't.
     const made = built.from === 'type' ? structuredClone(levels).map(l => (l.ex?.length || demoFor(l.n, null).exact ? l : { ...l, pic: item?.fig || '', how: item?.how })) : structuredClone(levels);
     const skill: Skill & { id: string } = { id: `custom-${uid()}`, n: built.n, diff: 5, levels: honest(made, built.n) };
@@ -88,7 +89,7 @@ function NewSkillSheet({ onClose }: { onClose: () => void }) {
       <form onSubmit={save} noValidate>
         <Field label="Skill name">{i => <input id={i} className="inp" maxLength={40} autoComplete="off" placeholder="e.g. Dragon flag" value={name} onChange={e => type(e.target.value)} />}</Field>
         {unknown && <Matches look={look} picked={picked} onPick={p => { setErr(''); if (p === 'none') setPicked(p); else { type(p.n.slice(0, 40)); setPicked(p); } }} />}
-        {noPicture && signedIn && <ReferenceBox value={ref} onChange={r => { setRef(r); setRefErr(''); }} error={refErr} />}
+        {noPicture && signedIn && <ReferenceBox want={want} onWant={v => { setWant(v); setRefErr(''); }} value={ref} onChange={r => { setRef(r); setRefErr(''); }} error={refErr} />}
         {!ready && <div className="chips recent">{SUGGEST.map(n => <button key={n} type="button" className="chip" onClick={() => type(n)}>{n}</button>)}</div>}
         {built && (built.from === 'ask' || (built.from === 'type' && kind)) && <Choice label="We don’t know this one yet. What kind of move is it?" value={kind ?? undefined} options={KINDS} onChange={k => { setKind(k); setEdited(null); setErr(''); }} />}
         {levels.length > 0 && built && built.from !== 'ask' && <>
