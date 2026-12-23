@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { createStore, readJSON, writeJSON } from '../engine/tiny';
 import { activity, isSpeed, paceText } from '../engine/stats';
-import { useS } from '../engine/store';
+import { data, useS } from '../engine/store';
 import { ActivityPicker } from './Cardio';
 import { fmtD, hms } from '../engine/units';
 import { Btn, Sheet, Toggle, useNow } from '../ui/kit';
 import type { CardioType } from '../engine/types';
 
-/** A cardio session being timed right now. Kept in the browser so a reload does not lose it. */
+/** A cardio session being timed right now. Kept in the browser for accounts, so a reload does not lose it. */
 export interface Live { act: CardioType; startedAt: number; pausedAt: number | null; pausedMs: number; gps: boolean; km: number; last: { lat: number; lon: number } | null }
 const KEY = 'calicoach-live-v1';
 export const live = createStore<Live | null>(readJSON<Live | null>(KEY, null));
-const put = (next: Live | null) => { live.set(next); writeJSON(KEY, next); };
+/** Guests keep nothing. Clearing is always allowed. */
+const keep = (next: Live | null) => { if (!next || data.get().who) writeJSON(KEY, next); };
+const put = (next: Live | null) => { live.set(next); keep(next); };
 
 export const elapsedSec = (l: Live, now = Date.now()) => Math.max(0, Math.round(((l.pausedAt ?? now) - l.startedAt - l.pausedMs) / 1000));
 
@@ -44,7 +46,7 @@ export function LiveSheet({ open, initial, onClose, onStop }: { open: boolean; i
           if (!cur) return cur;
           const step = cur.last ? metres(cur.last, here) : 0;
           const next = step < 3 ? { ...cur, last: cur.last || here } : { ...cur, km: cur.km + step / 1000, last: here };
-          writeJSON(KEY, next);
+          keep(next);
           return next;
         });
       },

@@ -14,6 +14,7 @@ import { Bar, Btn, Empty, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
 import { ExRow, HowToSheet } from '../ui/Demo';
 import { openCardioLog } from './Cardio';
 import type { Session, State } from '../engine/types';
+import { createAccount } from './Auth';
 
 const STATUS_TEXT = { done: 'done', partial: 'partly done', missed: 'missed', rest: 'rest day', planned: 'planned' } as const;
 const STATUS_ICON = { done: 'check', partial: 'minus', missed: 'x', rest: '', planned: '' } as const;
@@ -144,7 +145,6 @@ function Scoreboard() {
   );
 }
 
-/** Home answers one question: what do I do right now? */
 /** Told once to people who were guests before devices were counted. Nothing is sent until they close it. */
 function GuestNotice() {
   const { id } = auth.use();
@@ -159,6 +159,19 @@ function GuestNotice() {
   );
 }
 
+/** Guests can try everything, and are reminded that none of it is kept. */
+function GuestSave() {
+  if (auth.use().id) return null;
+  return (
+    <section className="card">
+      <h2>Your progress isn’t being saved</h2>
+      <p className="small muted">You’re touring as a guest. Data only saves once you create an account.</p>
+      <Btn small kind="pri" onClick={createAccount}>Create account</Btn>
+    </section>
+  );
+}
+
+/** Home answers one question: what do I do right now? */
 export default function Home() {
   const S = useS();
   const today = todayStr();
@@ -168,6 +181,7 @@ export default function Home() {
   return (
     <main className="screen">
       <Header title={name ? `Hi, ${name}` : 'Welcome'} sub={fmt(today, { weekday: 'long', month: 'long', day: 'numeric' })} />
+      <GuestSave />
       <GuestNotice />
       <Scoreboard />
       <Hero day={week.days.find(d => d.date === today)!} openDay={() => setOpen(today)} />

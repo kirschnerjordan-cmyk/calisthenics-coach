@@ -7,12 +7,11 @@ import { cleanUnits } from './units';
 import type { Entry, Log, State } from './types';
 import { toast } from '../ui/toast';
 
-// The single source of truth. Guest data and each account's data live under separate keys and never mix.
-const GUEST_KEY = 'calicoach-guest-v2';
+// The single source of truth. Only accounts are saved. What a guest logs lives in memory and is gone on reload.
 const LEGACY_KEY = 'calicoach-state-v1';
 const PREFS_KEY = 'calicoach-prefs-v1';
-const stateKey = (who: string | null) => (who ? `calicoach-user-${who}` : GUEST_KEY);
-const activeKey = (who: string | null) => `calicoach-active-${who || 'guest'}`;
+const stateKey = (who: string) => `calicoach-user-${who}`;
+const activeKey = (who: string) => `calicoach-active-${who}`;
 
 /** Fills in anything missing, so saves from earlier versions load. Guests get the sample plan; accounts never do. */
 export function normalize(raw: unknown, sample: boolean): State {
@@ -47,17 +46,18 @@ export function normalize(raw: unknown, sample: boolean): State {
 
 /** Saves on this device and says so plainly when the browser is out of space. */
 function save(who: string | null, s: State) {
-  if (!writeJSON(stateKey(who), s)) toast('This device is out of storage, so the last change may be lost when you close the app. Export your data from Profile, then free up space.', { error: true });
+  if (who && !writeJSON(stateKey(who), s)) toast('This device is out of storage, so the last change may be lost when you close the app. Export your data from Profile, then free up space.', { error: true });
 }
 
 function loadState(who: string | null): State {
+  if (!who) return normalize(null, true);
   let raw = readJSON<unknown>(stateKey(who), null);
   if (!raw) {
-    // Data saved by the earlier version of the site moves to whoever opens the app first.
+    // Data saved by the earlier version of the site moves to the first account that opens the app.
     raw = readJSON<unknown>(LEGACY_KEY, null);
     if (raw) { writeJSON(stateKey(who), raw); writeJSON('calicoach-legacy-backup', raw); writeJSON(LEGACY_KEY, null); }
   }
-  return normalize(raw, !who);
+  return normalize(raw, false);
 }
 
 export interface Active {
@@ -68,12 +68,12 @@ export interface Active {
   rest: { end: number; total: number; left: number | null } | null;
 }
 
-export const data = createStore<{ who: string | null; S: State; active: Active | null }>({ who: null, S: loadState(null), active: readJSON<Active | null>(activeKey(null), null) });
+export const data = createStore<{ who: string | null; S: State; active: Active | null }>({ who: null, S: loadState(null), active: null });
 export const useS = () => data.use().S;
 
 /** Switches between guest data and an account's data. */
 export function openStore(who: string | null) {
-  data.set({ who, S: loadState(who), active: readJSON<Active | null>(activeKey(who), null) });
+  data.set({ who, S: loadState(who), active: who ? readJSON<Active | null>(activeKey(who), null) : null });
 }
 
 const listeners: (() => void)[] = [];
@@ -116,16 +116,6 @@ export function resetAll(): State {
 }
 /** Removes an account's copy from this device (after the account is deleted). */
 export function wipeAccount(id: string) { writeJSON(stateKey(id), null); writeJSON(activeKey(id), null); }
-export const guestHasData = () => (readJSON<{ updatedAt?: number } | null>(GUEST_KEY, null)?.updatedAt || 0) > 0;
-/** Copies what a guest logged into the open account, then empties the guest store. */
-export function adoptGuestData() {
-  const g = normalize(readJSON<unknown>(GUEST_KEY, null), true);
-  update(s => {
-    s.logs = g.logs; s.running = g.running; s.bw = g.bw; s.skills = g.skills; s.rx = { ...s.rx, ...g.rx };
-    s.profile = g.profile; s.settings = g.settings; s.skillOrder = g.skillOrder; s.calDays = g.calDays; s.cardioDays = g.cardioDays; s.customSkills = g.customSkills; s.customExercises = g.customExercises; s.stretch = g.stretch; s.myStretches = g.myStretches; s.myRoutines = g.myRoutines; s.stretchKg = g.stretchKg; s.stretchLog = g.stretchLog;
-  });
-  writeJSON(GUEST_KEY, null); writeJSON(activeKey(null), null);
-}
 
 // ---------- preferences kept on this device only ----------
 /** told: this guest has been shown that devices are counted. noCount: they turned it off. */
@@ -136,7 +126,7 @@ export const setGuest = (guest: boolean) => setPrefs({ guest });
 // ---------- the workout in progress ----------
 function setActive(a: Active | null) {
   const cur = data.get();
-  writeJSON(activeKey(cur.who), a);
+  if (cur.who) writeJSON(activeKey(cur.who), a);
   data.set({ ...cur, active: a });
 }
 export function patchActive(fn: (a: Active) => void) {

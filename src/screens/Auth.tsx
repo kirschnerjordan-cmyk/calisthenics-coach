@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { auth, sendReset, setPassword, signIn, signOut, signUp, weakPassword } from '../cloud/auth';
-import { setPrefs } from '../engine/store';
+import { setGuest, setPrefs } from '../engine/store';
 import { Btn, Field, Icon } from '../ui/kit';
 import { Logo } from '../ui/Logo';
 import { LegalLinks } from './Legal';
@@ -32,10 +32,15 @@ function Password({ id, describedBy, value, onChange, isNew }: { id: string; des
   );
 }
 
+let wantSignUp = false;
+/** Leaves guest mode and opens the create-account form. */
+export const createAccount = () => { wantSignUp = true; setGuest(false); };
+
 /** Sign in, create an account, or ask for a password-reset link. */
 export function AuthScreen() {
   const { notice } = auth.use();
-  const [mode, setMode] = useState<'in' | 'up' | 'forgot'>('in');
+  const [mode, setMode] = useState<'in' | 'up' | 'forgot'>(wantSignUp ? 'up' : 'in');
+  useEffect(() => { wantSignUp = false; }, []);
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
@@ -94,7 +99,7 @@ export function AuthScreen() {
       </form>
       <div className="auth-guest">
         <Btn block onClick={() => setPrefs({ guest: true, told: true })}>Try as a guest</Btn>
-        <p className="small muted">Accounts are invite-only for now. What you log as a guest stays on this device. We count guest devices with a random ID, which you can turn off in Profile (<a href="#/privacy">privacy</a>). By continuing you agree to the <a href="#/terms">Terms</a>.</p>
+        <p className="small muted">Accounts are invite-only for now. Look around as a guest: nothing is saved until you create an account. We count guest devices with a random ID, which you can turn off in Profile (<a href="#/privacy">privacy</a>). By continuing you agree to the <a href="#/terms">Terms</a>.</p>
       </div>
     </Shell>
   );

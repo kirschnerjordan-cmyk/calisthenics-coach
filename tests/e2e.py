@@ -227,9 +227,9 @@ def _(t):
     t.p.locator('nav.week button.today').click(); expect(t.sheet().get_by_role('button', name='Delete this workout')).to_be_visible()
     t.sheet().get_by_role('button', name='Delete this workout').click(); t.see('Workout deleted.'); t.click('Undo'); t.see('Partly done')
 
-@test('workout: finish a whole session, exit without saving, resume after reload')
+@test('workout: finish a whole session, exit without saving')
 def _(t):
-    t.guest(); t.click('Start workout'); t.click('Done set'); t.p.reload(); t.see('Rest'); t.open('/'); t.see('Resume workout'); t.click('Resume workout')
+    t.guest(); t.click('Start workout'); t.click('Done set'); t.see('Rest'); t.open('/'); t.see('Resume workout'); t.click('Resume workout')
     for _ in range(400):
         if t.p.get_by_text('Nice work').count(): break
         t.p.wait_for_selector('.restcard, .setcard, .tiles', timeout=10000)
@@ -286,7 +286,7 @@ def _(t):
     t.click('Add your own stretch'); t.fill('Stretch name', 'Band pull apart'); t.p.get_by_role('radio', name='Reps').click(); t.fill('Times through', '2'); t.click('Add to routine')
     t.p.get_by_text('Add one from the list').click(); t.click('Add Cat-cow'); t.click('Move Cat-cow up'); t.click('Save routine')
     card = t.p.get_by_role('region', name='Shoulder rehab'); expect(card.locator('.stretchlist li')).to_have_count(3); expect(card).to_contain_text('10 reps × 2')
-    t.p.reload(); t.see('Shoulder rehab'); t.click('Start Shoulder rehab'); t.see('1 of 4'); t.see('Sleeper stretch'); t.see('Lie on the sore side.')
+    t.see('Shoulder rehab'); t.click('Start Shoulder rehab'); t.see('1 of 4'); t.see('Sleeper stretch'); t.see('Lie on the sore side.')
     t.click('Next', True); t.see('Cat-cow'); t.click('Next', True); t.see('10 reps'); t.see('Round 1 of 2'); expect(t.b('Pause', True)).to_have_count(0)
     t.click('Next', True); t.see('Round 2 of 2'); t.click('Finish'); t.see('+25 XP'); t.click('Back to Home'); t.see('This week')
     t.p.get_by_role('link', name='Stretch').click(); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); expect(t.b('Save routine')).to_be_visible(timeout=90000); t.click('Save routine'); expect(t.p.get_by_role('region', name='Shoulder rehab')).to_contain_text('Sleeper hold', timeout=30000)
@@ -557,15 +557,18 @@ def _(t):
     t.p.add_init_script("Object.defineProperty(navigator, 'globalPrivacyControl', {value: true})")
     t.p.reload(); t.see('Start workout'); t.p.wait_for_timeout(600); assert not t.fake.guests
 
-@test('account: guest data offer after sign-in')
+@test('account: a workout in progress survives a reload')
 def _(t):
-    t.guest(); t.p.get_by_role('link', name='Progress').click(); t.click('Add weigh-in'); t.fill('Body weight (kg)', '70'); t.click('Save weigh-in')
-    t.fake.users['new@approved.dev'] = ('password123', 'u-new2')
-    t.p.get_by_role('link', name='Profile').click(); t.click('Sign in')
-    t.fill('Email', 'new@approved.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click()
-    t.see('Keep your guest data?'); t.click('Keep my guest data'); t.see('Step 1 of 5')
+    t.signin(); t.see('Hi, Jordan'); t.click('Train anyway'); t.sheet().get_by_role('button', name=re.compile('^Start ')).first.click(); t.click('Done set'); t.p.reload(); t.see('Rest')
 
-# ---------- Security and legal ----------
+@test('guest: nothing is saved, and an account never takes guest data')
+def _(t):
+    t.guest(); t.see('Data only saves once you create an account'); t.p.get_by_role('link', name='Progress').click(); t.click('Add weigh-in'); t.fill('Body weight (kg)', '70'); t.click('Save weigh-in')
+    t.click('Start workout') if t.b('Start workout').count() else None
+    assert not t.p.evaluate("Object.keys(localStorage).filter(k => /calicoach-(guest|active|live|user)/.test(k))"), 'guest data was written'
+    t.p.reload(); t.p.get_by_role('link', name='Progress').click(); expect(t.p.get_by_role('button', name=re.compile('Delete the weigh-in'))).to_have_count(0)
+    t.open('/'); t.click('Create account'); t.see('Create your account')
+
 @test('legal: pages open without signing in, from sign-in and from Profile', nets=('fast', 'slow'))
 def _(t):
     t.open()

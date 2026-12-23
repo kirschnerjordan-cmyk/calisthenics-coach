@@ -17,7 +17,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <p>Goalrep is a free training tracker run by an individual in the United States. This page says what the app stores, where, and what you can do about it. The short version: your data is used to run your tracker and to count totals for the whole service, such as how many accounts, guest devices and logged workouts there are. The person running Goalrep sees those totals on an admin page, which shows nothing about any one person. Your data is never sold, and there are no ads or third-party analytics or trackers.</p>
       <h2>What is stored</h2>
       <ul>
-        <li><b>As a guest:</b> everything you enter stays in your browser on your device. We never receive it.</li>
+        <li><b>As a guest:</b> what you log is not saved. It is gone when you close or reload the app, and we never receive it.</li>
         <li><b>Guest device count:</b> as a guest, your browser makes up a random ID and sends it to us at most once a day. We keep the ID and the first and last day it was seen, only to count how many devices use the app. It holds no name, email or anything you logged. Turn it off in Profile, which also removes the ID from our database. Browsers that send Global Privacy Control or Do Not Track are not counted.</li>
         <li><b>With an account:</b> your email address, a scrambled (hashed) form of your password, when you signed up and signed in, and your agreement to these terms.</li>
         <li><b>Your training data, with an account:</b> the name you enter, height, body weight, goals, schedule, workouts, stretches, cardio sessions, skill progress, notes and app settings.</li>
@@ -61,7 +61,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>What we collect, and from where</h2>
       <p>Body weight, height, workouts, stretches, cardio sessions, skill progress, training goals and any notes you write. It all comes from what you enter, or from your device’s GPS if you turn that on, in which case only the distance is saved.</p>
       <h2>Why</h2>
-      <p>To show your progress, plan your sessions and sync them between your devices. We also add up combined totals from accounts, such as workouts logged and skill steps reached, to see how the app is used. We ask for your consent before you create an account. What guests log stays on their device.</p>
+      <p>To show your progress, plan your sessions and sync them between your devices. We also add up combined totals from accounts, such as workouts logged and skill steps reached, to see how the app is used. We ask for your consent before you create an account. What guests log is not saved or sent to us.</p>
       <h2>Who receives it</h2>
       <p>Supabase, which stores all of the data listed above for us. We share it with no one else, have no affiliates, and never sell it.</p>
       <h2>Your rights</h2>

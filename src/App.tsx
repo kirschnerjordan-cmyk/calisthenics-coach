@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { auth } from './cloud/auth';
 import { useIsAdmin } from './cloud/admin';
 import { resetSync, sync } from './cloud/sync';
-import { adoptGuestData, data, guestHasData, openStore, prefs } from './engine/store';
+import { data, openStore, prefs } from './engine/store';
 import { useGuestCount } from './cloud/guest';
 import { AuthScreen, NewPassword } from './screens/Auth';
 import Setup from './screens/Setup';
@@ -17,7 +17,7 @@ import Workout from './screens/Workout';
 import StretchHome, { StretchRun } from './screens/Stretch';
 import { LegalScreen, isLegal } from './screens/Legal';
 import { Boundary } from './ui/Boundary';
-import { Btn, Icon, Skeleton, Toasts, useRoute } from './ui/kit';
+import { Icon, Skeleton, Toasts, useRoute } from './ui/kit';
 
 const TABS = [
   { to: '/', label: 'Home', icon: 'home' },
@@ -41,20 +41,6 @@ function TabBar({ route }: { route: string }) {
         return <a key={t.to} href={`#${t.to}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon n={t.icon} /><span>{t.label}</span></a>;
       })}
     </nav>
-  );
-}
-
-/** Asked once, right after a guest creates an account. */
-function GuestOffer({ onSkip }: { onSkip: () => void }) {
-  return (
-    <main className="screen setup">
-      <h1 className="display">Keep your guest data?</h1>
-      <p className="sub">You logged things as a guest on this device. You can move them into your new account, or start with a clean slate.</p>
-      <div className="actions col">
-        <Btn kind="pri" block onClick={adoptGuestData}>Keep my guest data</Btn>
-        <Btn block onClick={onSkip}>Start fresh</Btn>
-      </div>
-    </main>
   );
 }
 
@@ -83,7 +69,6 @@ export default function App() {
   const sy = sync.use();
   const route = useRoute();
   useGuestCount();
-  const [fresh, setFresh] = useState(false);
   const signedIn = a.status === 'in';
   /** The account seen on the last pass, so a sign-in or sign-out (not a reload) returns to Home. */
   const seen = useRef<string | null | undefined>(undefined);
@@ -92,7 +77,6 @@ export default function App() {
     if (a.status === 'boot') return;
     if (data.get().who !== a.id) openStore(a.id);
     resetSync(!!a.id);
-    setFresh(false);
     if (seen.current !== undefined && seen.current !== a.id && location.hash.length > 2) location.hash = '/';
     seen.current = a.id;
   }, [a.status, a.id]);
@@ -117,7 +101,6 @@ export default function App() {
   else if (a.status === 'boot' || (signedIn && !a.recovery && (who !== a.id || !sy.ready))) view = <Skeleton />;
   else if (signedIn && a.recovery) view = <NewPassword />;
   else if (!signedIn && !guest) view = <AuthScreen />;
-  else if (signedIn && sy.fresh && !fresh && S.updatedAt === 0 && guestHasData()) view = <GuestOffer onSkip={() => setFresh(true)} />;
   else if (signedIn && !S.setupDone) view = <Setup />;
   else view = <><div key={route} className="page"><Screen route={route} /></div>{!['/workout', '/setup'].includes(route) && !route.startsWith('/stretch/') && <TabBar route={route} />}</>;
   return <><Boundary key={route}>{view}</Boundary><Toasts /></>;

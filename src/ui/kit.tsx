@@ -134,7 +134,7 @@ export function SyncPill() {
   const st = signedIn ? (state === 'local' ? 'syncing' : state) : 'local';
   const icon = st === 'offline' ? 'offline' : st === 'error' ? 'alert' : st === 'local' ? 'check' : 'cloud';
   if (st === 'error') return <button type="button" className="pill bad" onClick={() => void syncNow()}><Icon n={icon} size={16} />{SYNC_TEXT[st]} · Retry</button>;
-  return <span className={`pill ${st === 'offline' ? 'warn' : ''}`} role="status"><Icon n={icon} size={16} />{signedIn ? SYNC_TEXT[st] : 'Guest · ' + SYNC_TEXT.local.toLowerCase()}</span>;
+  return <span className={`pill ${st === 'offline' ? 'warn' : ''}`} role="status"><Icon n={icon} size={16} />{signedIn ? SYNC_TEXT[st] : 'Guest · not saved'}</span>;
 }
 
 export function Header({ title, sub, back }: { title: string; sub?: string; back?: () => void }) {

@@ -83,7 +83,7 @@ export default function Profile() {
       <Header title="Profile" sub="Your details, goals and settings." />
       <section className="card">
         <div className="row between wrap">
-          <span className="grow"><b>{email || 'Guest'}</b><span className="small muted">{id ? 'Your data follows you to any device you sign in on.' : 'Sign in to keep your data on every device.'}</span></span>
+          <span className="grow"><b>{email || 'Guest'}</b><span className="small muted">{id ? 'Your data follows you to any device you sign in on.' : 'Nothing is saved as a guest. Data only saves once you create an account.'}</span></span>
           {id ? <Btn small onClick={() => void leave()}>Sign out</Btn> : <Btn small kind="pri" onClick={() => setGuest(false)}>Sign in</Btn>}
         </div>
       </section>
@@ -121,7 +121,7 @@ export default function Profile() {
         </div>
         <details>
           <summary>What is stored, and where</summary>
-          <p className="small muted">Your profile, schedule, workouts, cardio sessions, skill progress and weigh-ins are saved in this browser. When you are signed in, the same data is also kept in one private row of a Supabase database that only your account can read, so it follows you between devices. What you log as a guest never leaves this device; only a random ID is sent, to count guest devices, and you can turn that off above. There are no ads and no third-party analytics or trackers. The <a href="#/privacy">privacy policy</a> has the details.</p>
+          <p className="small muted">Your profile, schedule, workouts, cardio sessions, skill progress and weigh-ins are saved only when you have an account: in this browser, and in one private row of a Supabase database that only your account can read, so it follows you between devices. What you log as a guest is not saved and is gone when you close or reload the app; only a random ID is sent, to count guest devices, and you can turn that off above. There are no ads and no third-party analytics or trackers. The <a href="#/privacy">privacy policy</a> has the details.</p>
         </details>
       </section>
 
