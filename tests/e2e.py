@@ -135,8 +135,8 @@ def test(name, nets=('fast',), sw=False):
 
 @test('coach: own section, says it is not ready, no chat box')
 def _(t):
-    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(5); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not ready yet'); t.see('What Coach Max will do')
-    t.click('Back'); t.see('This week'); t.p.get_by_role('link', name='Coach Max').click()
+    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(6); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not ready yet'); t.see('What Coach Max will do')
+    t.p.get_by_role('link', name='Home').click(); t.see('This week'); t.p.get_by_role('link', name='Coach Max').click()
     expect(t.p.locator('main.coach input, main.coach textarea')).to_have_count(0); assert not t.overflow()
     t.p.screenshot(path='/tmp/coach-phone.png')
     t.p.set_viewport_size({'width': 1280, 'height': 800}); t.p.screenshot(path='/tmp/coach-desk.png')
