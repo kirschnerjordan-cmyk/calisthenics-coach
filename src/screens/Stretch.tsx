@@ -141,8 +141,9 @@ export default function StretchHome() {
           </section>
         );
       })}
-      <h2>Find a stretch</h2>
+      <h2>Stretch a muscle</h2>
       <section className="card">
+        <p className="muted small">Pick your whole body, half of it, or just what feels tight.</p>
         <Field label="Type the stretch you want">{i => <input id={i} className="inp" maxLength={60} autoComplete="off" placeholder="e.g. hip flexor" value={query} onChange={e => setQuery(e.target.value)} />}</Field>
         {q && hits.length > 0 && <StretchList ids={hits} />}
         {q.length >= 3 && hits.length === 0 && <>
@@ -153,10 +154,6 @@ export default function StretchHome() {
             <Btn kind="pri" block onClick={sendMissing}>Send it to us</Btn>
           </> : <p className="small muted">Sign in to send it to us.</p>}
         </>}
-      </section>
-      <h2>Stretch a muscle</h2>
-      <section className="card">
-        <p className="muted small">Pick your whole body, half of it, or just what feels tight.</p>
         <div className="grid3" role="group" aria-label="Body to stretch">
           {(Object.keys(ROUTINES) as RoutineId[]).map(id => { const on = body === id; return <button key={id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setBody(on ? null : id); setAreas([]); }}>{ROUTINES[id].n.replace(' stretch', '')}</button>; })}
         </div>
