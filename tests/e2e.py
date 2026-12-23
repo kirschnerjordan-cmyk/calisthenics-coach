@@ -1,4 +1,4 @@
-"""Goalrep end-to-end QA. Clicks every screen, button and input as a guest and as a signed-in user,
+"""FlexIQ end-to-end QA. Clicks every screen, button and input as a guest and as a signed-in user,
 against a fake Supabase server, on a normal, a slow and an offline connection.
 Usage: python3 qa.py [filter]"""
 import base64, json, re, sys, time, traceback, threading, http.server, functools, os
@@ -729,7 +729,7 @@ with sync_playwright() as pw:
             except Exception as e:
                 ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.name == '_'][-1:] or [0]; ln = ln[0]
                 msg = f'line {ln}: ' + str(e).split('\n')[0][:200]
-                try: t.p.screenshot(path=f'/tmp/goalrep-fail-{re.sub("[^a-z]+","-",name.lower())[:40]}-{net}.png')
+                try: t.p.screenshot(path=f'/tmp/flexiq-fail-{re.sub("[^a-z]+","-",name.lower())[:40]}-{net}.png')
                 except Exception: pass
                 t.done(False, msg)
     browser.close()

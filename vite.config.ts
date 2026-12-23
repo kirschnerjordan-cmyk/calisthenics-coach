@@ -10,7 +10,7 @@ const CSP = [
 
 /** Adds the security policy to the built page and ships the license texts of everything bundled into the app. */
 const publish = {
-  name: 'goalrep-publish',
+  name: 'flexiq-publish',
   apply: 'build' as const,
   transformIndexHtml: () => [
     { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' as const },

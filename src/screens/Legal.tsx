@@ -14,7 +14,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
   '/privacy': {
     title: 'Privacy policy',
     body: <>
-      <p>Goalrep is a free training tracker run by an individual in the United States. This page says what the app stores, where, and what you can do about it. The short version: your data is used to run your tracker and to count totals for the whole service, such as how many accounts, guest devices and logged workouts there are. The person running Goalrep sees those totals on an admin page, which shows nothing about any one person. Your data is never sold, and there are no ads or third-party analytics or trackers.</p>
+      <p>FlexIQ is a free training tracker run by an individual in the United States. This page says what the app stores, where, and what you can do about it. The short version: your data is used to run your tracker and to count totals for the whole service, such as how many accounts, guest devices and logged workouts there are. The person running FlexIQ sees those totals on an admin page, which shows nothing about any one person. Your data is never sold, and there are no ads or third-party analytics or trackers.</p>
       <h2>What is stored</h2>
       <ul>
         <li><b>As a guest:</b> what you log is not saved. It is gone when you close or reload the app, and we never receive it.</li>
@@ -46,7 +46,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       </ul>
       <p>These choices are open to everyone, wherever you live.</p>
       <h2>Age</h2>
-      <p>Goalrep is not for children under 13, or under the older minimum age for online services where you live. If you believe a child has made an account, tell us and we will delete it.</p>
+      <p>FlexIQ is not for children under 13, or under the older minimum age for online services where you live. If you believe a child has made an account, tell us and we will delete it.</p>
       <h2>Security</h2>
       <p>Data travels over encrypted connections, and database rules let each account read only its own data. No service is perfectly secure. If a breach affects your data, we will tell you and the authorities as the law requires.</p>
       <h2>Changes and contact</h2>
@@ -75,9 +75,9 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
   '/terms': {
     title: 'Terms of use',
     body: <>
-      <p>By using Goalrep you agree to these terms. If you don’t agree, please don’t use the app.</p>
+      <p>By using FlexIQ you agree to these terms. If you don’t agree, please don’t use the app.</p>
       <h2>Train safely: this is not medical advice</h2>
-      <p>Goalrep gives general fitness information. It is not medical advice, a diagnosis or a personal training service, and nobody reviews your plan. Calisthenics, stretching and cardio can cause serious injury. <b>Talk to a doctor before you start</b> if you have a heart condition, high blood pressure, an injury, are pregnant or recently gave birth, take medication that affects exercise, or haven’t trained in a while.</p>
+      <p>FlexIQ gives general fitness information. It is not medical advice, a diagnosis or a personal training service, and nobody reviews your plan. Calisthenics, stretching and cardio can cause serious injury. <b>Talk to a doctor before you start</b> if you have a heart condition, high blood pressure, an injury, are pregnant or recently gave birth, take medication that affects exercise, or haven’t trained in a while.</p>
       <p><b>Stop right away</b> if you feel chest pain, dizziness, faintness, unusual shortness of breath or sharp pain, and get medical help. In an emergency, call your local emergency number. Check that bars, rings and other equipment are secure and can hold you, and don’t use the app while driving or where looking at a screen is unsafe. You choose what to attempt, and you do it at your own risk.</p>
       <h2>Who can use it</h2>
       <p>You must be at least 13, or the older minimum age for online services where you live. If you are under 18, a parent or guardian must agree to these terms for you.</p>
@@ -86,14 +86,14 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>Fair use</h2>
       <p>Don’t try to break into the app or other people’s accounts, overload it, use it to break the law, or copy and resell it. We may limit or close accounts that do.</p>
       <h2>Ownership</h2>
-      <p>The Goalrep name, logo, design and text belong to Goalrep’s owner. Open-source parts, including the 3D exercise figure, belong to their authors and are listed under <a href="#/licenses">Open-source licenses</a>.</p>
+      <p>The FlexIQ name, logo, design and text belong to FlexIQ’s owner. Open-source parts, including the 3D exercise figure, belong to their authors and are listed under <a href="#/licenses">Open-source licenses</a>.</p>
       <h2>The service</h2>
-      <p>Goalrep is free and provided “as is” and “as available”, without warranties of any kind, as far as the law allows. It may change, have errors, be unavailable or end. If it ends, we will try to give you time to export your data.</p>
+      <p>FlexIQ is free and provided “as is” and “as available”, without warranties of any kind, as far as the law allows. It may change, have errors, be unavailable or end. If it ends, we will try to give you time to export your data.</p>
       <h2>Liability</h2>
-      <p>As far as the law allows, Goalrep’s owner is not liable for injuries, lost data or indirect losses from using the app. Nothing here limits liability that can’t legally be limited, or takes away rights you have as a consumer where you live.</p>
+      <p>As far as the law allows, FlexIQ’s owner is not liable for injuries, lost data or indirect losses from using the app. Nothing here limits liability that can’t legally be limited, or takes away rights you have as a consumer where you live.</p>
       <h2>Law, changes and contact</h2>
       <h2>Copyright complaints</h2>
-      <p>If you believe something in Goalrep copies your work without permission, write to <Contact /> with what the work is, where it appears in the app and how to reach you. We will look at it and remove what should not be there.</p>
+      <p>If you believe something in FlexIQ copies your work without permission, write to <Contact /> with what the work is, where it appears in the app and how to reach you. We will look at it and remove what should not be there.</p>
       <p>These terms follow the laws of the State of New York, USA, along with any consumer protections of the place where you live. If they change in a way that matters, the app will say so. Questions: <Contact />.</p>
       <p><a href="#/privacy">Privacy policy</a></p>
     </>,
@@ -101,7 +101,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
   '/licenses': {
     title: 'Open-source licenses',
     body: <>
-      <p>Goalrep is built with these projects, used under licenses that allow it. The <a href="./third-party-licenses.txt" target="_blank" rel="noopener noreferrer">full license texts</a> ship with the app.</p>
+      <p>FlexIQ is built with these projects, used under licenses that allow it. The <a href="./third-party-licenses.txt" target="_blank" rel="noopener noreferrer">full license texts</a> ship with the app.</p>
       <ul>
         <li><b>Archivo</b>, the typeface. Copyright 2020 The Archivo Project Authors. SIL Open Font License 1.1, which allows free use in websites and apps, commercial ones included.</li>
         <li><b>React, React DOM and Scheduler.</b> Copyright Meta Platforms, Inc. and affiliates. MIT License.</li>

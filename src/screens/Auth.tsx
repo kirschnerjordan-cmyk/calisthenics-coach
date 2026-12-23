@@ -84,7 +84,7 @@ export function AuthScreen() {
           {mode !== 'forgot' && <Field label="Password" error={errs.pw} hint={mode === 'up' ? 'at least 8 characters' : undefined}>{(id, d) => <Password id={id} describedBy={d} value={pw} onChange={setPw} isNew={mode === 'up'} />}</Field>}
           {mode === 'up' && <div className="agree">
             <label className="check"><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} /><span>I am 13 or older (or the minimum age where I live) and agree to the <a href="#/terms" target="_blank" rel="noopener">Terms</a> and <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a>.</span></label>
-            <label className="check"><input type="checkbox" checked={health} onChange={e => setHealth(e.target.checked)} /><span>I agree that Goalrep may store my <a href="#/health-data" target="_blank" rel="noopener">body and training data</a> to run my tracker.</span></label>
+            <label className="check"><input type="checkbox" checked={health} onChange={e => setHealth(e.target.checked)} /><span>I agree that FlexIQ may store my <a href="#/health-data" target="_blank" rel="noopener">body and training data</a> to run my tracker.</span></label>
             {errs.agree && !(terms && health) && <p className="err" role="alert">{errs.agree}</p>}
           </div>}
           {errs.form && <p className="note bad" role="alert">{errs.form}</p>}

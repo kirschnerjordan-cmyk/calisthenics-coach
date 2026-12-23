@@ -19,5 +19,5 @@ if ('serviceWorker' in navigator && window.top === window.self && (location.prot
 }
 
 createRoot(document.getElementById('root')!).render(framed
-  ? <main className="screen setup"><h1 className="display">Goalrep</h1><p><a href={location.href} target="_top">Open Goalrep in its own page</a></p></main>
+  ? <main className="screen setup"><h1 className="display">FlexIQ</h1><p><a href={location.href} target="_top">Open FlexIQ in its own page</a></p></main>
   : <StrictMode><App /></StrictMode>);

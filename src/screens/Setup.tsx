@@ -25,7 +25,7 @@ export default function Setup({ again = false }: { again?: boolean }) {
       </div>
       <p className="eyebrow">Step {step + 1} of {STEPS.length}</p>
       <h1 className="display">{STEPS[step]}</h1>
-      {step === 0 && <p className="note info">Goalrep is general fitness information, not medical advice. If you have a health condition or an injury, or are pregnant, talk to a doctor first. Stop if anything hurts. <a href="#/terms" target="_blank" rel="noopener">Terms</a></p>}
+      {step === 0 && <p className="note info">FlexIQ is general fitness information, not medical advice. If you have a health condition or an injury, or are pregnant, talk to a doctor first. Stop if anything hurts. <a href="#/terms" target="_blank" rel="noopener">Terms</a></p>}
       {step === 0 && <AboutForm {...form} />}
       {step === 1 && <AbilityForm {...form} />}
       {step === 2 && <GoalsForm {...form} />}

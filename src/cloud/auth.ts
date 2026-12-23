@@ -124,7 +124,7 @@ export const rpc = <T,>(name: string) => api<T>(`/rest/v1/rpc/${name}`, { body: 
 export const publicRpc = (name: string, body: unknown) => call<null>(`/rest/v1/rpc/${name}`, { body });
 
 const here = () => encodeURIComponent(location.origin + location.pathname);
-const COMMON = /^(password|passw0rd|qwerty|letmein|welcome|iloveyou|admin|abc|goalrep|12345678|11111111)[\d!.@#]*$/i;
+const COMMON = /^(password|passw0rd|qwerty|letmein|welcome|iloveyou|admin|abc|goalrep|flexiq|12345678|11111111)[\d!.@#]*$/i;
 /** Catches the passwords attackers try first. Returns a message, or null when the password is acceptable. */
 export function weakPassword(pw: string, email: string): string | null {
   if (pw.length < 8) return 'Passwords have at least 8 characters.';

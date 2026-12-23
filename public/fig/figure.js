@@ -1,4 +1,4 @@
-/* Goalrep exercise figure. Skeleton, skin, movement and equipment. Built from tools/fig. */
+/* FlexIQ exercise figure. Skeleton, skin, movement and equipment. Built from tools/fig. */
 /* Anatomical figure: a jointed skeleton moves a smooth skin cage, and every muscle is attached to that cage. */
 (function(global){'use strict';
 const T=()=>global.THREE;

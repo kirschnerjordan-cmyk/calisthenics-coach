@@ -1,6 +1,6 @@
-# Goalrep
+# FlexIQ
 
-Goalrep (formerly Calisthenics Coach) is a personal training tracker: short calisthenics sessions, a skippable skill tree, cardio logs and progress. Installable on a phone, works offline, syncs to a private account.
+FlexIQ (formerly Calisthenics Coach) is a personal training tracker: short calisthenics sessions, a skippable skill tree, cardio logs and progress. Installable on a phone, works offline, syncs to a private account.
 
 ## Run it
 
@@ -24,9 +24,9 @@ Names people type for their own stretches and skills are checked against `src/en
 
 ## Brand
 
-Name: Goalrep. Tagline: "Set the goal. Count the reps." The logo is a rainbow-bordered tile with a progress ring and check, drawn in `src/ui/Logo.tsx` and `public/icon.svg`. Black (#0b0d10) by default, with a pair of rainbow colours per tab: lime #c6ff3d, cyan #3de7ff, magenta #ff3dcb, orange #ff8a3d, violet #a78bff, yellow #ffe03d. The home-screen PNG icons are embedded in `index.html` and `public/manifest.webmanifest` as data URIs.
+Name: FlexIQ. Tagline: "Set the goal. Count the reps." The logo is a rainbow-bordered tile with a progress ring and check, drawn in `src/ui/Logo.tsx` and `public/icon.svg`. Black (#0b0d10) by default, with a pair of rainbow colours per tab: lime #c6ff3d, cyan #3de7ff, magenta #ff3dcb, orange #ff8a3d, violet #a78bff, yellow #ffe03d. The home-screen PNG icons are embedded in `index.html` and `public/manifest.webmanifest` as data URIs.
 
-The repository, the live path and the saved-data keys (`calicoach-*`) keep their old names so existing links and data keep working.
+The repository, the live path and the saved-data keys (`calicoach-*`, `goalrep-device`) keep their old names so existing links and data keep working.
 
 ## Layout
 
@@ -64,4 +64,4 @@ When a signed-in person adds a skill the app has no picture for, they can send a
 
 ## Copyright
 
-Copyright 2026 Goalrep. All rights reserved. The code is public so GitHub Pages can serve it; no license to reuse it is given. Open-source parts keep their own licenses, listed in `third-party-licenses.txt` on the site.
+Copyright 2026 FlexIQ. All rights reserved. The code is public so GitHub Pages can serve it; no license to reuse it is given. Open-source parts keep their own licenses, listed in `third-party-licenses.txt` on the site.
