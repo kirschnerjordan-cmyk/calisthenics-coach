@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { data, restore, update, useS } from '../engine/store';
-import { AREAS, ROUTINES, areaRoutine, areaRouteId, doseOf, findStretch, minutesOf, routineOf, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
+import { AREAS, MORE_STRETCHES, ROUTINES, STRETCHES, WAKERS, areaRoutine, areaRouteId, doseOf, findStretch, minutesOf, routineOf, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
 import { todayStr, uid } from '../engine/dates';
 import { fmtW, hms, wIn, wOut } from '../engine/units';
 import { check, num } from '../engine/validate';
@@ -8,7 +8,9 @@ import { xpOf } from '../engine/xp';
 import { Bar, Btn, Field, Header, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { stretchDemo } from '../engine/demo';
-import { useLookup } from '../ui/Matches';
+import { ReferenceBox, useLookup } from '../ui/Matches';
+import { auth } from '../cloud/auth';
+import { NO_REFERENCE, sendMoveRequest } from '../cloud/requests';
 import { DemoPlayer, PastList, Thumb } from '../ui/Demo';
 import { confetti } from '../ui/confetti';
 import { beep } from './Workout';
@@ -102,6 +104,19 @@ export default function StretchHome() {
   const close = useCallback(() => setEdit(null), []);
   const streak = stretchStreak(S), done = S.stretch.includes(todayStr());
   const start = (id: string) => go(`/stretch/${id}`);
+  // Typing a stretch finds it in our lists. If we don't have it, the person can send it to us, like a missing exercise.
+  const signedIn = auth.use().status === 'in';
+  const [query, setQuery] = useState('');
+  const [ref, setRef] = useState(NO_REFERENCE);
+  const q = query.trim().toLowerCase();
+  const hits = q ? [...new Set([...STRETCHES, ...MORE_STRETCHES, ...WAKERS, ...S.myStretches].filter(x => x.n.toLowerCase().includes(q)).map(x => x.id))] : [];
+  const sendMissing = () => {
+    if (!ref.link.trim() && !ref.image) { toast('Add a YouTube link or a screenshot so we know which stretch you mean.', { error: true }); return; }
+    void sendMoveRequest(query.trim(), null, ref).then(r => {
+      toast(r.ok ? 'Sent. We’ll look at it.' : r.error, { error: !r.ok });
+      if (r.ok) { setQuery(''); setRef(NO_REFERENCE); }
+    });
+  };
   const remove = (id: string) => { const prev = update(s => { s.myRoutines = s.myRoutines.filter(r => r.id !== id); }); toast('Routine deleted.', { undo: () => restore(prev) }); };
   return (
     <main className="screen stretch">
@@ -126,6 +141,19 @@ export default function StretchHome() {
           </section>
         );
       })}
+      <h2>Find a stretch</h2>
+      <section className="card">
+        <Field label="Type the stretch you want">{i => <input id={i} className="inp" maxLength={60} autoComplete="off" placeholder="e.g. hip flexor" value={query} onChange={e => setQuery(e.target.value)} />}</Field>
+        {q && hits.length > 0 && <StretchList ids={hits} />}
+        {q.length >= 3 && hits.length === 0 && <>
+          <p className="note info">We don’t have “{query.trim()}” yet.</p>
+          {signedIn ? <>
+            <p className="small muted">Send it to us with a YouTube link or a screenshot, and we’ll add it.</p>
+            <ReferenceBox value={ref} onChange={setRef} />
+            <Btn kind="pri" block onClick={sendMissing}>Send it to us</Btn>
+          </> : <p className="small muted">Sign in to send it to us.</p>}
+        </>}
+      </section>
       <h2>Stretch a muscle</h2>
       <section className="card">
         <p className="muted small">Pick your whole body, half of it, or just what feels tight.</p>
