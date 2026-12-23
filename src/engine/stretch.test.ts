@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, areaRoutine, areaRouteId, findStretch, minutesOf, routineOf, steps } from './stretch';
+import { AREAS, ROUTINES, areaRoutine, areaRouteId, findStretch, minutesOf, routineOf, steps } from './stretch';
 import { stretchDemo } from './demo';
 
 describe('stretching by body area', () => {
@@ -10,6 +10,9 @@ describe('stretching by body area', () => {
       expect(new Set(a.ids).size).toBe(a.ids.length);
       for (const id of a.ids) { const s = findStretch(id); expect([a.id, id, !!s]).toEqual([a.id, id, true]); expect([id, !!stretchDemo(id, s!.n, s!.fig)]).toEqual([id, true]); }
     }
+  });
+  it('full, upper and lower body routines exist and show a figure', () => {
+    for (const r of Object.values(ROUTINES)) for (const id of r.ids) { const s = findStretch(id); expect([r.n, id, !!s && !!stretchDemo(id, s.n, s.fig)]).toEqual([r.n, id, true]); }
   });
   it('one area gives all of its stretches, in order', () => {
     expect(areaRoutine(['glutes'])).toEqual({ n: 'Glutes stretch', ids: ['figure4', 'pigeon', 'bridge', 'kneeschest'] });

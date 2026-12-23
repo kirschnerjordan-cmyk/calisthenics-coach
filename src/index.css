@@ -296,10 +296,6 @@ details ol, details ul { list-style: revert; padding-left: 24px; display: flex; 
 @media (max-width: 359px) { .grid2 { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .node-act { padding: 8px 16px 4px 72px; }
-.stretchcta { display: flex; flex-direction: row; align-items: center; gap: 16px; width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
-.stretchcta .dot { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--violet) 18%, transparent); color: var(--violet); font-style: normal; }
-.stretchcta.done .dot { background: var(--acc); color: var(--ink); }
-.stretchcta .grow { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .stretchlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .stretchlist li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .stretchlist li:last-child { border-bottom: 0; }
@@ -405,7 +401,6 @@ button.score { color: inherit; font: inherit; text-align: left; cursor: pointer;
 .node.done .dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 18%, transparent), 0 0 18px var(--acc); }
 .node.current .dot { animation: ping 1.8s ease-in-out infinite; }
 @keyframes ping { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--acc) 0%, transparent); } 0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); } }
-.stretchcta { border-color: color-mix(in srgb, var(--violet) 55%, var(--line)); background: linear-gradient(100deg, color-mix(in srgb, var(--violet) 24%, var(--surface)), var(--surface) 70%); }
 
 /* cardio activity tiles */
 .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -480,6 +475,7 @@ button.thumb { min-height: 52px; }
 .kcal { padding: 8px 0 16px; border-top: 0; }
 .recent { margin: -4px 0 16px; }
 .chip.more { border-style: dashed; }
+.grid3 > .chip { padding: 0 6px; white-space: nowrap; }
 .runbox { margin-bottom: 16px; background: var(--bg); }
 .runbox .toggle { border-top: 0; font-weight: 700; }
 .runbox .field { margin-bottom: 0; }

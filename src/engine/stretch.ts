@@ -25,7 +25,7 @@ export const STRETCHES: Stretch[] = [
   { id: 'squat', n: 'Deep squat hold', cue: 'Feet shoulder width, heels down, elbows pushing the knees out. Hold a door frame if you need to.', sec: 40 },
 ];
 
-/** More stretches to build routines from. They are not part of the daily ones. */
+/** More stretches to build routines from. They go beyond the basic set above. */
 export const MORE_STRETCHES: Stretch[] = [
   { id: 'quad', n: 'Standing quad stretch', cue: 'Stand tall, bring one heel to your glute and keep the knees together.', sec: 30, sides: true },
   { id: 'triceps', n: 'Overhead triceps stretch', cue: 'Reach one hand down your back and ease the elbow in with the other.', sec: 30, sides: true },
@@ -83,10 +83,12 @@ export function areaRoutine(picked: string[]): { n: string; ids: string[] } | un
 /** A picked-areas routine has no saved copy: its route names the areas, as in "for-glutes-hams". */
 export const areaRouteId = (picked: string[]) => `for-${AREAS.filter(a => picked.includes(a.id)).map(a => a.id).join('-')}`;
 
-export type RoutineId = 'full' | 'quick';
+/** Ready-made routines, offered above the single muscles. */
+export type RoutineId = 'full' | 'upper' | 'lower';
 export const ROUTINES: Record<RoutineId, { n: string; ids: string[] }> = {
-  full: { n: 'Full stretch', ids: STRETCHES.map(s => s.id) },
-  quick: { n: 'Quick stretch', ids: ['wrists', 'catcow', 'hipflex', 'pike', 'squat'] },
+  full: { n: 'Full body stretch', ids: ['neck', 'chest', 'cross', 'wrists', 'catcow', 'child', 'hipflex', 'figure4', 'lyingham', 'quad', 'calf'] },
+  upper: { n: 'Upper body stretch', ids: ['neck', 'arms', 'cross', 'chest', 'triceps', 'upperback', 'child', 'wrists'] },
+  lower: { n: 'Lower body stretch', ids: ['hipflex', 'quad', 'lyingham', 'figure4', 'pigeon', 'butterfly', 'squat', 'calf'] },
 };
 
 export const findStretch = (id: string, own: Stretch[] = []) => STRETCHES.find(x => x.id === id) || MORE_STRETCHES.find(x => x.id === id) || WAKERS.find(x => x.id === id) || own.find(x => x.id === id);

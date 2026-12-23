@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { data, restore, update, useS } from '../engine/store';
-import { AREAS, ROUTINES, STRETCHES, areaRoutine, areaRouteId, doseOf, findStretch, minutesOf, routineOf, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
+import { AREAS, ROUTINES, areaRoutine, areaRouteId, doseOf, findStretch, minutesOf, routineOf, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
 import { todayStr, uid } from '../engine/dates';
 import { fmtW, hms, wIn, wOut } from '../engine/units';
 import { check, num } from '../engine/validate';
 import { xpOf } from '../engine/xp';
-import { Bar, Btn, Field, Header, Icon, IconBtn, Seg, Sheet, go, useNow } from '../ui/kit';
+import { Bar, Btn, Field, Header, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
 import { toast } from '../ui/toast';
 import { stretchDemo } from '../engine/demo';
 import { useLookup } from '../ui/Matches';
@@ -89,14 +89,16 @@ function StretchSheet({ s, onClose }: { s: Stretch; onClose: () => void }) {
   );
 }
 
-/** The stretching section: the person's own routines, then the daily ones. */
+/** The stretching section: the person's own routines, then stretching by body part or muscle. */
 export default function StretchHome() {
   const S = useS();
-  const [routine, setRoutine] = useState<RoutineId>('full');
+  const [body, setBody] = useState<RoutineId | null>(null); // full, upper or lower body; picking one clears the muscles
   const [edit, setEdit] = useState<string | null>(null); // routine id, or 'new'
   const [opened, setOpened] = useState<Record<string, boolean>>({}); // which routines are open; they start closed
   const [areas, setAreas] = useState<string[]>([]); // body areas picked for a made-for-you routine
   const forAreas = areaRoutine(areas);
+  const pickedId = body || (forAreas ? areaRouteId(areas) : null);
+  const picked = body ? ROUTINES[body] : forAreas;
   const close = useCallback(() => setEdit(null), []);
   const streak = stretchStreak(S), done = S.stretch.includes(todayStr());
   const start = (id: string) => go(`/stretch/${id}`);
@@ -126,20 +128,17 @@ export default function StretchHome() {
       })}
       <h2>Stretch a muscle</h2>
       <section className="card">
-        <p className="muted small">Pick what feels tight and we’ll choose the stretches.</p>
-        <div className="chips" role="group" aria-label="Areas to stretch">
-          {AREAS.map(a => { const on = areas.includes(a.id); return <button key={a.id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setAreas(on ? areas.filter(x => x !== a.id) : [...areas, a.id])}>{a.n}</button>; })}
+        <p className="muted small">Pick your whole body, half of it, or just what feels tight.</p>
+        <div className="grid3" role="group" aria-label="Body to stretch">
+          {(Object.keys(ROUTINES) as RoutineId[]).map(id => { const on = body === id; return <button key={id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setBody(on ? null : id); setAreas([]); }}>{ROUTINES[id].n.replace(' stretch', '')}</button>; })}
         </div>
-        {forAreas && <>
-          <Btn kind="pri" block onClick={() => start(areaRouteId(areas))}><Icon n="play" size={16} />Start · about {minutesOf(areaRouteId(areas))} min</Btn>
-          <StretchList ids={forAreas.ids} />
+        <div className="chips" role="group" aria-label="Areas to stretch">
+          {AREAS.map(a => { const on = areas.includes(a.id); return <button key={a.id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setAreas(on ? areas.filter(x => x !== a.id) : [...areas, a.id]); setBody(null); }}>{a.n}</button>; })}
+        </div>
+        {picked && pickedId && <>
+          <Btn kind="pri" block onClick={() => start(pickedId)}><Icon n="play" size={16} />Start · about {minutesOf(pickedId)} min</Btn>
+          <StretchList ids={picked.ids} />
         </>}
-      </section>
-      <h2>Daily stretch</h2>
-      <section className="card">
-        <Seg label="Routine" value={routine} onChange={setRoutine} options={[['full', `Full · ${minutesOf('full')} min`], ['quick', `Quick · ${minutesOf('quick')} min`]]} />
-        <Btn kind="pri" block onClick={() => start(routine)}><Icon n="play" size={16} />Start stretching</Btn>
-        <StretchList ids={ROUTINES[routine].ids.filter(id => STRETCHES.some(s => s.id === id))} />
       </section>
       {edit && <RoutineSheet id={edit === 'new' ? null : edit} newId={`r_${uid()}`} onClose={close} />}
     </main>

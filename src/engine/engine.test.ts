@@ -179,11 +179,11 @@ describe('body weight, validation and import', () => {
 import { steps, stretchStreak, minutesOf } from './stretch';
 import { addDays as add, todayStr as today } from './dates';
 import { normalize as norm } from './store';
-describe('daily stretch', () => {
+describe('stretching', () => {
   it('splits two-sided stretches into left and right steps', () => {
-    const s = steps('quick');
+    const s = steps('lower');
     expect(s.filter(x => x.s.id === 'hipflex').map(x => x.side)).toEqual(['Left side', 'Right side']);
-    expect(minutesOf('quick')).toBeLessThan(minutesOf('full'));
+    expect(minutesOf('upper')).toBeLessThan(minutesOf('full'));
   });
   it('counts a streak back from today or yesterday', () => {
     const S = norm({ logs: [], profile: {}, stretch: [add(today(), -1), add(today(), -2), add(today(), -4)] }, false);

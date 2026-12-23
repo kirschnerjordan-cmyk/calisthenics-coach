@@ -251,29 +251,30 @@ def _(t):
 
 @test('stretch: every control, finish, streak, exit early', nets=('fast', 'slow'))
 def _(t):
-    t.guest(); t.see('Daily stretch'); t.p.locator('.stretchcta').click(); t.see('Start stretching')
-    t.p.get_by_role('radio', name=re.compile('^Quick')).click(); expect(t.p.locator('.stretchlist li')).to_have_count(5)
-    t.p.get_by_role('radio', name=re.compile('^Full')).click(); expect(t.p.locator('.stretchlist li')).to_have_count(10)
-    t.p.get_by_role('link', name='Home').click(); t.p.locator('.stretchcta').click()
-    t.p.get_by_role('radio', name=re.compile('^Quick')).click(); t.click('Start stretching'); t.see('1 of 6'); t.see('Wrist stretch')
+    t.guest(); assert not t.p.get_by_text('Daily stretch').count(); t.p.get_by_role('link', name='Stretch').click(); assert not t.p.get_by_text('Daily stretch').count()
+    for name, n in [('Upper body', 8), ('Lower body', 8), ('Full body', 11)]:
+        t.click(name, True); expect(t.p.locator('.stretchlist li')).to_have_count(n)
+    t.click('Glutes', True); expect(t.b('Full body', True)).to_have_attribute('aria-pressed', 'false'); expect(t.p.locator('.stretchlist li')).to_have_count(4)
+    t.click('Full body', True); expect(t.b('Glutes', True)).to_have_attribute('aria-pressed', 'false'); assert not t.overflow(); t.p.screenshot(path='/tmp/stretch.png')
+    t.click('Start · about'); t.see('1 of'); t.see('Neck circles')
     expect(t.b('Back', True)).to_be_disabled()
     t.click('Pause', True); v = t.p.get_by_role('timer').inner_text(); t.p.wait_for_timeout(1500); assert t.p.get_by_role('timer').inner_text() == v, 'timer kept running while paused'
     t.click('Resume', True); t.p.wait_for_timeout(1300); assert t.p.get_by_role('timer').inner_text() != v, 'timer did not resume'
-    t.click('Next', True); t.see('Cat-cow'); t.click('Back', True); t.see('Wrist stretch')
-    t.click('Next', True); t.click('Next', True); t.see('Left side'); t.click('Next', True); t.see('Right side')
+    t.click('Next', True); t.see('Doorway chest stretch'); t.click('Back', True); t.see('Neck circles')
+    t.click('Next', True); t.see('Left side'); t.click('Next', True); t.see('Right side')
     t.p.locator('.runner-top .iconbtn').click(); t.p.locator('.runner-top .iconbtn').click()
-    for _ in range(2): t.click('Next', True)
-    t.click('Finish'); t.see('Nice and loose'); t.click('Back to Home'); t.see('Stretched today')
-    t.p.locator('.stretchcta').click(); t.click('Start stretching'); t.click('Exit'); t.see('Done for today')
+    while not t.b('Finish', True).count(): t.click('Next', True)
+    t.click('Finish'); t.see('Nice and loose'); t.click('Back to Home'); t.p.get_by_role('link', name='Stretch').click(); t.see('Done for today')
     assert not t.overflow()
 
 @test('stretch: timer moves on by itself; early exit after half counts')
 def _(t):
     t.ctx.route('**/figure.js*', lambda r: r.abort())  # fast-forwarding the clock would draw thousands of 3D frames
-    t.guest(); t.p.clock.install(time=FIXED); t.p.reload(); t.p.locator('.stretchcta').click()
-    t.p.get_by_role('radio', name=re.compile('^Quick')).click(); t.click('Start stretching'); t.see('Wrist stretch')
-    t.p.clock.run_for(41000); t.see('Cat-cow'); t.p.clock.run_for(41000); t.see('Left side'); t.p.clock.run_for(31000); t.see('Right side')
-    t.click('Next', True); t.see('5 of 6'); t.click('Exit'); t.see('Stretch saved for today.'); t.see('Done for today')
+    t.guest(); t.p.clock.install(time=FIXED); t.p.reload(); t.p.get_by_role('link', name='Stretch').click()
+    t.click('Upper body', True); t.click('Start · about'); t.see('Neck circles')
+    t.p.clock.run_for(31000); t.see('Arm circles'); t.p.clock.run_for(31000); t.see('Left side'); t.p.clock.run_for(31000); t.see('Right side')
+    for _ in range(3): t.click('Next', True)
+    t.click('Exit'); t.see('Stretch saved for today.'); t.see('Done for today')
 
 @test('stretch: your own stretches in your own routine', nets=('fast', 'slow'))
 def _(t):
@@ -287,7 +288,7 @@ def _(t):
     card = t.p.get_by_role('region', name='Shoulder rehab'); expect(card.locator('.stretchlist li')).to_have_count(3); expect(card).to_contain_text('10 reps × 2')
     t.p.reload(); t.see('Shoulder rehab'); t.click('Start Shoulder rehab'); t.see('1 of 4'); t.see('Sleeper stretch'); t.see('Lie on the sore side.')
     t.click('Next', True); t.see('Cat-cow'); t.click('Next', True); t.see('10 reps'); t.see('Round 1 of 2'); expect(t.b('Pause', True)).to_have_count(0)
-    t.click('Next', True); t.see('Round 2 of 2'); t.click('Finish'); t.see('+25 XP'); t.click('Back to Home'); t.see('Stretched today')
+    t.click('Next', True); t.see('Round 2 of 2'); t.click('Finish'); t.see('+25 XP'); t.click('Back to Home'); t.see('This week')
     t.p.get_by_role('link', name='Stretch').click(); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); expect(t.b('Save routine')).to_be_visible(timeout=90000); t.click('Save routine'); expect(t.p.get_by_role('region', name='Shoulder rehab')).to_contain_text('Sleeper hold', timeout=30000)
     t.click('Delete Shoulder rehab'); t.see('Routine deleted.'); t.click('Undo'); t.see('Shoulder rehab'); assert not t.overflow()
     head = t.p.get_by_role('region', name='Shoulder rehab').locator('.routine-head'); expect(t.p.get_by_role('region', name='Shoulder rehab').locator('.stretchlist')).to_be_hidden()

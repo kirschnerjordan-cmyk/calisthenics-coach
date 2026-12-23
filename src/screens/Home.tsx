@@ -14,7 +14,6 @@ import { Bar, Btn, Empty, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
 import { ExRow, HowToSheet } from '../ui/Demo';
 import { openCardioLog } from './Cardio';
 import type { Session, State } from '../engine/types';
-import { minutesOf } from '../engine/stretch';
 
 const STATUS_TEXT = { done: 'done', partial: 'partly done', missed: 'missed', rest: 'rest day', planned: 'planned' } as const;
 const STATUS_ICON = { done: 'check', partial: 'minus', missed: 'x', rest: '', planned: '' } as const;
@@ -146,22 +145,6 @@ function Scoreboard() {
 }
 
 /** Home answers one question: what do I do right now? */
-/** Daily stretch: one tap to start, and a quiet tick once it is done today. */
-function StretchCard() {
-  const S = useS();
-  const done = S.stretch.includes(todayStr());
-  return (
-    <button type="button" className={`card stretchcta${done ? ' done' : ''}`} onClick={() => go('/stretch')}>
-      <i className="dot" aria-hidden="true"><Icon n={done ? 'check' : 'stretch'} size={24} /></i>
-      <span className="grow">
-        <b>{done ? 'Stretched today' : 'Daily stretch'}</b>
-        <span className="small muted">{done ? 'Tap to go again' : `${minutesOf('quick')} or ${minutesOf('full')} minutes`}</span>
-      </span>
-      <Icon n="chev" size={16} />
-    </button>
-  );
-}
-
 /** Told once to people who were guests before devices were counted. Nothing is sent until they close it. */
 function GuestNotice() {
   const { id } = auth.use();
@@ -189,7 +172,6 @@ export default function Home() {
       <Scoreboard />
       <Hero day={week.days.find(d => d.date === today)!} openDay={() => setOpen(today)} />
       <TodayList day={week.days.find(d => d.date === today)!} />
-      <StretchCard />
       <nav className="week" aria-label="This week">
         {week.days.map(d => (
           <button key={d.date} type="button" className={`${d.status}${d.date === today ? ' today' : ''}`} onClick={() => setOpen(d.date)}
