@@ -10,3 +10,6 @@ export function eachOf(exId: string): string {
   const part = (Object.keys(ONE_SIDED) as (keyof typeof ONE_SIDED)[]).find(k => ONE_SIDED[k].split(' ').includes(exId));
   return part ? ` each ${part}` : '';
 }
+
+/** Moves counted in reps that people often add a weight to. The weight box is optional on these. */
+export const canHoldWeight = (exId: string) => 'bw_squat split_squat bulgarian_squat cossack_squat step_up jump_squat sl_calf_raise x_calf_raise x_glute_bridge sl_glute_bridge x_sl_rdl pistol_squat shrimp_squat'.split(' ').includes(exId);

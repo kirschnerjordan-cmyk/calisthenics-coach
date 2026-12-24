@@ -105,7 +105,7 @@ export function steps(r: string, mine: Routine[] = [], own: Stretch[] = []): Ste
     if (!s) continue;
     const rounds = s.rounds || 1;
     for (let i = 1; i <= rounds; i++) {
-      const one: Step = { s, sec: s.reps ? 0 : s.sec, reps: s.reps, round: rounds > 1 ? `Round ${i} of ${rounds}` : undefined };
+      const one: Step = { s, sec: s.reps ? 0 : s.sec, reps: s.reps, round: rounds > 1 ? `Set ${i} of ${rounds}` : undefined };
       if (s.sides) out.push({ ...one, side: 'Left side' }, { ...one, side: 'Right side' });
       else out.push(one);
     }
@@ -125,6 +125,9 @@ export function partOf(name: string): 'leg' | 'arm' | 'side' {
 }
 /** "Left leg", "Right arm". */
 export const sideName = (x: Step) => x.side?.replace('side', partOf(x.s.n));
+
+/** Moves whose name says a weight is part of them, so the weight box is not "if you use any". */
+export const needsWeight = (name: string) => /goblet|dumb ?bell|kettle ?bell|barbell|weighted/i.test(name);
 
 /** "30 s", "10 reps × 3, each leg". */
 export const doseOf = (s: Stretch) => `${s.reps ? `${s.reps} reps` : `${s.sec} s`}${s.rounds && s.rounds > 1 ? ` × ${s.rounds}` : ''}${s.sides ? `, each ${partOf(s.n)}` : ''}`;

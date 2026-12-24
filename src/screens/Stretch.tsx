@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { data, restore, update, useS } from '../engine/store';
-import { AREAS, MORE_STRETCHES, ROUTINES, STRETCHES, WAKERS, areaRoutine, areaRouteId, doseOf, findStretch, minutesOf, routineOf, sideName, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
+import { AREAS, MORE_STRETCHES, ROUTINES, STRETCHES, WAKERS, areaRoutine, areaRouteId, doseOf, findStretch, minutesOf, needsWeight, routineOf, sideName, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
 import { todayStr, uid } from '../engine/dates';
 import { fmtW, hms, wIn, wOut } from '../engine/units';
 import { check, num } from '../engine/validate';
@@ -203,6 +203,18 @@ export function StretchRun({ id }: { id: string }) {
   const running = idx < list.length;
   const step = list[idx];
   const repsAt = (i: number) => typed[i] ?? String(list[i]?.reps ?? '');
+  const [weights, setWeights] = useState<Record<string, string>>({}); // weight typed, by stretch
+  const [weightErr, setWeightErr] = useState<string | null>(null);
+  const u = S.settings.units;
+  const weightOf = (sid: string) => weights[sid] ?? (S.stretchKg[sid] ? String(wOut(S.stretchKg[sid], u)) : '');
+  /** Remembers the weights typed here for next time and for the history. A blank or 0 clears it. */
+  const saveWeights = () => {
+    const changed = Object.entries(weights).flatMap(([sid, w]) => {
+      const v = w.trim() ? num(w) : 0, kg = v ? wIn(v, u) : 0;
+      return v != null && (!kg || !check('kg', kg, u)) ? [[sid, kg] as const] : [];
+    });
+    if (changed.length) update(s => { for (const [sid, kg] of changed) { if (kg) s.stretchKg[sid] = kg; else delete s.stretchKg[sid]; } });
+  };
   /** The first `n` steps with the reps the person really did. A set entered as 0 was not done. */
   const doneTo = (n: number) => list.slice(0, n).flatMap((x, i) => {
     if (!x.reps) return [x];
@@ -217,7 +229,11 @@ export function StretchRun({ id }: { id: string }) {
     // Going on checks what was typed; going back never traps anyone.
     const bad = i > idx && step?.reps ? check('reps', num(repsAt(idx))) : null;
     setRepErr(bad);
-    if (bad) return;
+    const w = step ? weightOf(step.s.id).trim() : '', typedKg = w && w !== '0' ? num(w) : null;
+    const badW = i > idx && w && w !== '0' ? check('kg', typedKg == null ? null : wIn(typedKg, u), u) : null;
+    setWeightErr(badW);
+    if (bad || badW) return;
+    saveWeights();
     if (i >= list.length) { setGained(markStretched(doneTo(list.length))); confetti(110); setIdx(list.length); return; }
     setIdx(i); setEnd(Date.now() + list[i].sec * 1000); setLeft(null);
   };
@@ -230,6 +246,7 @@ export function StretchRun({ id }: { id: string }) {
 
   const exit = () => {
     // Most of the routine counts as a stretch day.
+    saveWeights();
     if (idx >= list.length / 2) { markStretched(doneTo(idx)); toast('Stretch saved for today.'); }
     go('/stretch');
   };
@@ -258,7 +275,7 @@ export function StretchRun({ id }: { id: string }) {
       </div>
       <Bar value={idx} max={list.length} label="Stretches done" />
       <section className="card restcard stretchcard" aria-live="polite">
-        <span className="eyebrow">{[sideName(step) || (step.reps ? 'Reps' : 'Hold'), step.side ? '' : step.round, kg ? fmtW(kg, S.settings.units) : ''].filter(Boolean).join(' · ')}</span>
+        <p className="setline">{[sideName(step) || (step.reps ? 'Reps' : 'Hold'), step.round].filter(Boolean).join(' · ')}</p>
         <h2 className="display">{step.s.n}</h2>
         {timed ? <>
           <p className="display timer num" role="timer" aria-live="off">{hms(Math.max(0, Math.ceil(msLeft / 1000)))}</p>
@@ -270,12 +287,14 @@ export function StretchRun({ id }: { id: string }) {
           <Stopwatch key={idx} />
           <Stepper label={step.side ? `Reps done, ${sideName(step)!.toLowerCase()}` : 'Reps done'} value={repsAt(idx)} onChange={v => { setTyped({ ...typed, [idx]: v }); setRepErr(null); }} step={1} error={repErr} />
         </>}
+        {(!timed || !!kg || needsWeight(step.s.n)) && <Stepper key={step.s.id} label={needsWeight(step.s.n) ? `Weight (${u.w})` : `Weight (${u.w}), if any`} value={weightOf(step.s.id)}
+          onChange={v => { setWeights({ ...weights, [step.s.id]: v }); setWeightErr(null); }} step={u.w === 'lb' ? 5 : 2.5} error={weightErr} />}
         <div className="grid3">
           <Btn onClick={() => goTo(Math.max(0, idx - 1))} disabled={idx === 0}>Back</Btn>
           {timed ? <Btn onClick={togglePause}>{left != null ? 'Resume' : 'Pause'}</Btn> : <span />}
           <Btn kind="pri" onClick={() => goTo(idx + 1)}>{next ? 'Next' : 'Finish'}</Btn>
         </div>
-        {next && <p className="muted small">Up next: {next.s.n}{next.side ? `, ${sideName(next)!.toLowerCase()}` : ''}</p>}
+        {next && <p className="muted small">Up next: {next.s.n}{next.side ? `, ${sideName(next)!.toLowerCase()}` : ''}{next.round ? `, ${next.round.toLowerCase()}` : ''}</p>}
       </section>
     </main>
   );

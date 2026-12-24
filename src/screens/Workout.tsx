@@ -5,7 +5,7 @@ import { doneSets, rxText } from '../engine/training';
 import { check, num } from '../engine/validate';
 import { hms, wIn, wOut } from '../engine/units';
 import { DemoPlayer, HowToText, Thumb, hasDemo } from '../ui/Demo';
-import { eachOf } from '../engine/sides';
+import { canHoldWeight, eachOf } from '../engine/sides';
 import { xpOf } from '../engine/xp';
 import { confetti } from '../ui/confetti';
 import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
@@ -72,24 +72,25 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
   const e = a.entries[a.idx], ex = exOf(S, e.exId), rx = S.rx[e.exId];
   const u = S.settings.units;
   const setNo = doneSets(e).length, last = doneSets(e).pop();
-  const time = ex.t === 'time', loadKey = ex.t === 'assist' ? 'assistKg' : ex.t === 'weight' || ex.t === 'weighted' ? 'kg' : null;
+  const time = ex.t === 'time', optional = ex.t === 'reps' && canHoldWeight(e.exId);
+  const loadKey = ex.t === 'assist' ? 'assistKg' : ex.t === 'weight' || ex.t === 'weighted' || optional ? 'kg' : null;
   const [val, setVal] = useState(''), [load, setLoad] = useState(''), [errs, setErrs] = useState<{ val: string | null; load: string | null }>({ val: null, load: null });
   useEffect(() => {
     setVal(String((time ? last?.sec : last?.reps) ?? rx?.hi ?? (time ? 20 : 5)));
-    setLoad(loadKey ? String(wOut(+(last?.[loadKey] ?? rx?.[loadKey] ?? (loadKey === 'assistKg' ? 20 : 0)), u)) : '');
+    setLoad(optional ? (last?.kg ? String(wOut(+last.kg, u)) : '') : loadKey ? String(wOut(+(last?.[loadKey] ?? rx?.[loadKey] ?? (loadKey === 'assistKg' ? 20 : 0)), u)) : '');
     setErrs({ val: null, load: null });
     // Runs only when the exercise or set changes, so typing is never overwritten.
   }, [a.idx, setNo]);
   const kgOf = (v: string) => { const n = num(v); return n == null ? null : wIn(n, u); };
   const done = () => {
-    const bad = { val: check(time ? 'sec' : 'reps', num(val)), load: loadKey ? check('kg', kgOf(load), u) : null };
+    const bad = { val: check(time ? 'sec' : 'reps', num(val)), load: loadKey && !(optional && !load.trim()) ? check('kg', kgOf(load), u) : null };
     setErrs(bad);
     if (bad.val || bad.load) return;
     let finished = false;
     patchActive(x => {
       const cur = x.entries[x.idx], s = cur.sets[setNo];
       s.done = true; s[time ? 'sec' : 'reps'] = num(val)!;
-      if (loadKey) s[loadKey] = kgOf(load)!;
+      if (loadKey && !(optional && !kgOf(load))) s[loadKey] = kgOf(load)!;
       const restSec = x.rests[x.idx];
       if (doneSets(cur).length >= cur.sets.length) {
         const nextIdx = x.entries.findIndex((en, i) => i > x.idx && doneSets(en).length < en.sets.length);
@@ -118,7 +119,7 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
       {hasDemo(e.exId) && <DemoPlayer id={e.exId} />}
       <div className={loadKey ? 'grid2' : ''}>
         <Stepper label={time ? 'Seconds held' : 'Reps done'} value={val} onChange={setVal} step={time ? 5 : 1} error={errs.val} />
-        {loadKey && <Stepper label={loadKey === 'assistKg' ? `Help (${u.w})` : `Added weight (${u.w})`} value={load} onChange={setLoad} step={u.w === 'lb' ? 5 : 2.5} error={errs.load} />}
+        {loadKey && <Stepper label={loadKey === 'assistKg' ? `Help (${u.w})` : optional ? `Weight (${u.w}), if any` : `Added weight (${u.w})`} value={load} onChange={setLoad} step={u.w === 'lb' ? 5 : 2.5} error={errs.load} />}
       </div>
       <Btn kind="pri" block className="big" onClick={done}>Done set</Btn>
       <HowToText id={e.exId} />
