@@ -35,7 +35,7 @@ class FakeSupabase:
     """Answers the app's Supabase calls. delay: seconds; down: network failure; error500: server error."""
     def __init__(self):
         self.users = {'jordan@test.dev': ('password123', 'u-jordan'), 'admin@test.dev': ('password123', 'u-admin')}
-        self.rows = {}; self.guests = set(); self.requests = []; self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
+        self.rows = {}; self.guests = set(); self.requests = []; self.waiting = [{'id': 'm1', 'name': 'Typhoon pull-up', 'kind': 'pull', 'link': 'https://youtu.be/dQw4w9WgXcQ', 'image': None, 'created_at': '2026-12-20T10:00:00Z'}, {'id': 'm2', 'name': 'Blizzard press', 'kind': None, 'link': None, 'image': None, 'created_at': '2026-12-21T10:00:00Z'}]; self.decided = []; self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
     def handle(self, route):
         req = route.request; path = req.url[len(API):]; m = req.method
         self.calls.append((m, path.split('?')[0]))
@@ -68,6 +68,10 @@ class FakeSupabase:
             if m == 'GET': return ok([{'data': self.rows[sub]}] if sub in self.rows else [])
             self.rows[body['user_id']] = body['data']; return route.fulfill(status=201, body='')
         if path.startswith('/rest/v1/move_requests'): self.requests.append(body); return route.fulfill(status=201, body='')
+        if path.startswith('/rest/v1/rpc/admin_list_move_requests'): return ok(self.waiting) if sub == 'u-admin' else route.fulfill(status=403, json={'code': '42501', 'message': 'not allowed'})
+        if path.startswith('/rest/v1/rpc/admin_set_move_request'):
+            if sub != 'u-admin': return route.fulfill(status=403, json={'code': '42501', 'message': 'not allowed'})
+            self.decided.append((body['request_id'], body['new_status'])); self.waiting = [m for m in self.waiting if m['id'] != body['request_id']]; return route.fulfill(status=204, body='')
         if path.startswith('/rest/v1/rpc/admin_move_requests'): return ok(len(self.requests) + 2 if sub == 'u-admin' else None)
         if path.startswith('/rest/v1/rpc/admin_overview'): return ok({'users': 2} if sub == 'u-admin' else None)
         if path.startswith('/rest/v1/rpc/admin_stats'): return ok(self.stats if sub == 'u-admin' else None)
@@ -549,7 +553,9 @@ def _(t):
 
 @test('admin: tab and charts for the admin only')
 def _(t):
-    t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Admin').click(); t.see('Total accounts'); t.see('2 moves are waiting for a picture')
+    t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Admin').click(); t.see('Total accounts'); t.see('2 waiting')
+    row = lambda n: t.p.locator('.request').filter(has_text=n); expect(row('Typhoon pull-up').get_by_role('link', name='Watch the video')).to_have_attribute('href', 'https://youtu.be/dQw4w9WgXcQ')
+    row('Typhoon pull-up').get_by_role('button', name='Built').click(); t.see('1 waiting'); row('Blizzard press').get_by_role('button', name='Decline').click(); t.see('Nothing waiting'); assert t.fake.decided == [('m1', 'built'), ('m2', 'declined')], t.fake.decided
     expect(t.p.locator('.plot')).to_have_count(5); expect(t.p.locator('.ring')).to_have_count(1)
     for r, n in [('12 weeks', 12), ('12 months', 12), ('30 days', 30)]:
         t.p.get_by_role('radio', name=r).click(); expect(t.p.locator('.plot').nth(3).locator('.hit')).to_have_count(n)
@@ -643,7 +649,7 @@ def _(t):
 
 @test('data: a full device warns instead of losing changes silently')
 def _(t):
-    t.guest(); t.p.evaluate("(() => { let s = 'x'.repeat(1 << 20); for (let i = 0; s.length; i++) { try { localStorage.setItem('fill' + i, s); } catch { s = s.slice(0, s.length >> 1); } } })()")
+    t.signin(); t.see('Hi, Jordan'); t.p.evaluate("(() => { let s = 'x'.repeat(1 << 20); for (let i = 0; s.length; i++) { try { localStorage.setItem('fill' + i, s); } catch { s = s.slice(0, s.length >> 1); } } })()")
     t.p.get_by_role('link', name='Progress').click(); t.click('Add weigh-in'); t.fill('Body weight (kg)', '70'); t.click('Save weigh-in'); t.see('out of storage')
 
 @test('data: ten years of training loads, and an oversized save is not sent')
