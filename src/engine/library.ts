@@ -23,7 +23,7 @@ export const SKILLS: Record<string, Skill> = {
 };
 
 // ---------- how the skill library is organized: category, then type of move, then level ----------
-export type Cat = 'push' | 'pull' | 'core' | 'legs' | 'balance' | 'flex';
+export type Cat = 'push' | 'pull' | 'core' | 'legs' | 'balance' | 'flex' | 'tricks';
 export const CATS: { id: Cat; n: string; about: string; pic: string; subs: string[] }[] = [
   { id: 'push', n: 'Push', about: 'Chest, shoulders and triceps', pic: 'full_planche', subs: ['Push-ups', 'Dips', 'Planche', 'Rings'] },
   { id: 'pull', n: 'Pull', about: 'Back, biceps and grip', pic: 'strict_pullup', subs: ['Pull-ups', 'Hangs & rows', 'Muscle-ups', 'Levers'] },
@@ -31,6 +31,7 @@ export const CATS: { id: Cat; n: string; about: string; pic: string; subs: strin
   { id: 'legs', n: 'Legs', about: 'Quads, glutes, hamstrings and calves', pic: 'pistol_squat', subs: ['Squats & lunges', 'Single leg', 'Holds & jumps', 'Glutes, hamstrings & calves'] },
   { id: 'balance', n: 'Handstands', about: 'Handstands and arm balances', pic: 'freestanding_hs', subs: ['Handstands', 'Handstand push-ups', 'Arm balances'] },
   { id: 'flex', n: 'Flexibility', about: 'Splits, hips, back and shoulders', pic: 'back_bridge', subs: ['Splits', 'Hips & hamstrings', 'Back & shoulders'] },
+  { id: 'tricks', n: 'Flips & tricks', about: 'Backflips, rolls, cartwheels and bar tricks', pic: 'layout_backflip', subs: ['Rolls & cartwheels', 'Handsprings & kip-ups', 'Flips', 'Bar tricks'] },
 ];
 export type Level = 'Beginner' | 'Intermediate' | 'Advanced' | 'Elite';
 export const LEVELS: Level[] = ['Beginner', 'Intermediate', 'Advanced', 'Elite'];

@@ -55,7 +55,7 @@ class Body{
   place(k){const i=this.ix[k],p=this.par[i];this.p[i].copy(this.rest[i]).sub(this.rest[p]).applyQuaternion(this.q[p]).add(this.p[p]);return i;}
   pose(P){
     const q=this.q,p=this.p,ix=this.ix,ax=V(1,0,0),rx=a=>Q().setFromAxisAngle(ax,a*D2R);
-    q[0].copy(rx(P.pitch||0));if(P.roll)q[0].premultiply(Q().setFromAxisAngle(V(0,0,1),P.roll*D2R));if(P.yaw)q[0].premultiply(Q().setFromAxisAngle(V(0,1,0),P.yaw*D2R));p[0].set(...P.root);
+    q[0].copy(rx(P.pitch||0));if(P.twist)q[0].multiply(Q().setFromAxisAngle(V(0,1,0),P.twist*D2R));if(P.roll)q[0].premultiply(Q().setFromAxisAngle(V(0,0,1),P.roll*D2R));if(P.yaw)q[0].premultiply(Q().setFromAxisAngle(V(0,1,0),P.yaw*D2R));p[0].set(...P.root);
     const sp=P.spine||[0,0,0,0,0];['spine1','spine2','chest','neck','head'].forEach((k,j)=>{const i=this.place(k);q[i].copy(q[this.par[i]]).multiply(rx(sp[j]));if(P.spine_tw&&j<3)q[i].multiply(Q().setFromAxisAngle(V(0,1,0),P.spine_tw/3*D2R));if(P.spine_side&&j<3)q[i].multiply(Q().setFromAxisAngle(V(0,0,1),P.spine_side/3*D2R));if(P.tilt&&j>2)q[i].multiply(Q().setFromAxisAngle(V(0,0,1),-P.tilt*.5*D2R));});
     for(const s of 'LR'){this.arm(s,P);this.leg(s,P);}
   }
@@ -192,7 +192,8 @@ g.settle=(body,P)=>{
   for(let i=0;i<7;i++){body.pose(P);const S=body.Ss[s],W=body.Ws[s];const a=P.arm.ang*Math.PI/180;const dx=P.arm.side?0:S.x-W.x;const pl=Math.sqrt(Math.max(.0004,(P.arm.r*L)**2-dx*dx));
    P.root[1]+=W.y+Math.cos(a)*pl-S.y;P.root[2]+=W.z+Math.sin(a)*pl-S.z;if(P.arm.side)P.root[0]+=(W.x+(P.arm.dx||0))-S.x;}}
  if(P.kn&&!P.arm){body.pose(P);const k=body.p[body.ix.shinL];P.root[1]+=P.kn[0]-k.y;P.root[2]+=P.kn[1]-k.z;}
- body.pose(P);let ex=0;for(const s of'LR'){const H=P['hand'+s];if(H.free&&H.fr){const S=body.Ss[s],W=body.Ws[s],d=W.clone().sub(S),l=d.length(),w=H.fr*(body.side.L.l1+body.side.L.l2);if(l>.05&&Math.abs(l-w)>.004){d.multiplyScalar(w/l).add(S);H.p=[d.x*(s==='L'?1:-1),d.y,d.z];ex=1;}}}
+ if(P.ct){body.pose(P);const c=P.ct[0],p=body.p,i=body.ix,a=p[c==='R'?i.toeR:i.toeL],b=p[c==='L'?i.toeL:i.toeR];for(let k=0;k<3;k++)P.root[k]+=P.ct[1][k]-(a.getComponent(k)+b.getComponent(k))/2;}
+ body.pose(P);let ex=0;for(const s of'LR'){const H=P['hand'+s];if((H.free||H.xr)&&H.fr){const S=body.Ss[s],W=body.Ws[s],d=W.clone().sub(S),l=d.length(),w=H.fr*(body.side.L.l1+body.side.L.l2);if(l>.05&&Math.abs(l-w)>.004){d.multiplyScalar(w/l).add(S);H.p=[d.x*(s==='L'?1:-1),d.y,d.z];ex=1;}}}
  if(ex)body.pose(P);return P;};
 })(window);
 /* The figure on screen: plays a move, lights the main muscles, draws the equipment. One 3D view is shared by the whole app. */
@@ -200,6 +201,9 @@ g.settle=(body,P)=>{
 const D=Math.PI/180,clamp=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);},ease=x=>x*x*x*(x*(6*x-15)+10);
 const cubic=(p,q,r,s,t)=>{const m0=(r-p)/2,m1=(s-q)/2,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*q+(t3-2*t2+t)*m0+(-2*t3+3*t2)*r+(t3-t2)*m1;};
 const cat=(a,b,c,d,t)=>typeof b==='number'?cubic(a??b,b,c??b,d??c??b,t):Array.isArray(b)?b.map((v,j)=>cat(a?.[j],v,c?.[j],d?.[j],t)):b&&typeof b==='object'?Object.fromEntries(Object.keys(b).map(k=>[k,cat(a?.[k],b[k],c?.[k],d?.[k],t)])):b;
+// One-way moves (flips) run on seconds: smooth through every position, and never past one, so a planted foot stays planted.
+const mono=(p,q,r,s,t,h0,h,h2)=>{const d=(r-q)/h,d0=(q-p)/h0,d1=(s-r)/h2,sl=(a,b,x,y)=>a*b<=0?0:(x+y)/(x/a+y/b),m0=h*sl(d0,d,h0,h),m1=h*sl(d,d1,h,h2),t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*q+(t3-2*t2+t)*m0+(-2*t3+3*t2)*r+(t3-t2)*m1;};
+const cam=(a,b,c,d,t,h)=>typeof b==='number'?mono(a??b,b,c??b,d??c??b,t,...h):Array.isArray(b)?b.map((v,j)=>cam(a?.[j],v,c?.[j],d?.[j],t,h)):b&&typeof b==='object'?Object.fromEntries(Object.keys(b).map(k=>[k,cam(a?.[k],b[k],c?.[k],d?.[k],t,h)])):b;
 class Stage{
  static async make(){const s=new Stage();const TH=g.THREE;
   s.r=new TH.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:!!g.SHOT});s.r.setPixelRatio(Math.min(2,g.devicePixelRatio||1));s.r.shadowMap.enabled=true;s.r.shadowMap.type=TH.PCFSoftShadowMap;s.r.toneMapping=TH.ACESFilmicToneMapping;s.r.toneMappingExposure=1.1;
@@ -215,8 +219,10 @@ class Stage{
  set(mv,phases){this.mv=mv;this.ph=phases;this.az=mv.az;this.elv=mv.el??.09;this.zoom=1;this.bb=mv.bb;this.t=0;this.body.oneSide(mv.one);this.props(mv.props);}
  /** u runs along the key positions, 0 to n-1 */
  at(u,breath=0){const K=this.mv.keys,n=K.length-1;u=clamp(u,0,n);const i=Math.min(Math.max(0,n-1),Math.floor(u)),t=u-i;
-  const P=n?cat(K[Math.max(0,i-1)],K[i],K[i+1],K[Math.min(n,i+2)],t):JSON.parse(JSON.stringify(K[0]));
+  const T=this.mv.tm,h=(j,k)=>Math.max(.05,T[Math.min(n,k)]-T[Math.max(0,j)]),e=K[Math.min(n,i+1)];
+  const P=T?cam(K[Math.max(0,i-1)],K[i],e,K[Math.min(n,i+2)],t,[h(i-1,i),h(i,i+1),h(i+1,i+2)]):n?cat(K[Math.max(0,i-1)],K[i],K[i+1],K[Math.min(n,i+2)],t):JSON.parse(JSON.stringify(K[0]));
   if(P.arm){const a=K[i].arm,b=K[Math.min(n,i+1)].arm;P.arm.r=Math.min(.985,Math.max(Math.min(a.r,b.r),Math.min(Math.max(a.r,b.r),P.arm.r)));}
+  if(T){this.s=(T[i]+(T[Math.min(n,i+1)]-T[i])*t)/T[n];if(!e.ct||!K[i].ct||e.ct[0]!==K[i].ct[0])delete P.ct;for(const s of['handL','handR'])if(!K[i][s].xr||!e[s].xr)delete P[s].xr;}
   if(breath){P.spine[2]-=breath*.9;if(P.sh)P.sh.el+=breath*.9;}
   g.settle(this.body,P);this.body.skin();this.P=P;
   const F=this.mv.ph,f=F[i]+((F[i+1]??F[i])-F[i])*t,N=this.ph.length;this.f=f;const lo=clamp(Math.floor(f),0,N-1),hi=clamp(lo+1,0,N-1),w=clamp(f-lo,0,1),a=this.ph[lo].m,b=this.ph[hi].m,m={};
@@ -224,16 +230,17 @@ class Stage{
   this.m=m;this.body.activate(m);const B=this.body.U.uBulge.value;this.body.groups.forEach((gr,j)=>B[j]=j>2?.0045*(m[gr]||0):0);
   for(const d of this.dyn)d();}
  /** seconds for a full cycle, and where the move is at second t */
- get total(){const n=this.mv.keys.length-1,s=Math.max(1,Math.min(n,3)*.72);return this.mv.hold?(this.mv.still?4:1.2*s+3.4+1.1*s+.5):.4+1.15*s+.45+1.7*s;}
+ get total(){if(this.mv.tm)return .5+this.mv.tm[this.mv.keys.length-1]+.9;const n=this.mv.keys.length-1,s=Math.max(1,Math.min(n,3)*.72);return this.mv.hold?(this.mv.still?4:1.2*s+3.4+1.1*s+.5):.4+1.15*s+.45+1.7*s;}
  where(t){const n=this.mv.keys.length-1,s=Math.max(1,Math.min(n,3)*.72);t=((t%this.total)+this.total)%this.total;
+  if(this.mv.tm){const T=this.mv.tm;t-=.5;if(t<=0)return[0,0];if(t>=T[n])return[n,0];let i=0;while(T[i+1]<=t)i++;return[i+(t-T[i])/(T[i+1]-T[i]),0];}
   if(this.mv.still)return[n*(.5-.5*Math.cos(t/4*Math.PI*2)),0];
   if(this.mv.hold){if(t<.5)return[0,0];t-=.5;if(t<1.2*s)return[ease(t/(1.2*s))*n,0];t-=1.2*s;if(t<3.4)return[n,Math.sin(t/3.4*Math.PI*2)];t-=3.4;return[(1-ease(clamp(t/(1.1*s),0,1)))*n,0];}
   const up=this.mv.slow?1.9*s:1.15*s,dn=this.mv.slow?1.0*s:1.7*s;if(t<.4)return[0,0];t-=.4;if(t<up)return[ease(t/up)*n,0];t-=up;if(t<.45)return[n,0];t-=.45;return[(1-ease(clamp(t/dn,0,1)))*n,0];}
- render(){const c=this.cam,[a,b]=this.bb,cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,cz=(a[2]+b[2])/2,sn=Math.sin(this.az),cs=Math.cos(this.az),ce=Math.cos(this.elv),se=Math.sin(this.elv);
+ render(){const c=this.cam,[a,b]=this.bb,tk=this.mv&&this.mv.tk,mx=k=>tk?tk[0][k]+(tk[1][k]-tk[0][k])*(this.s||0):0,cx=(a[0]+b[0])/2+mx(0),cy=(a[1]+b[1])/2,cz=(a[2]+b[2])/2+mx(1),sn=Math.sin(this.az),cs=Math.cos(this.az),ce=Math.cos(this.elv),se=Math.sin(this.elv);
   const X=(b[0]-a[0])/2,Y=(b[1]-a[1])/2,Z=(b[2]-a[2])/2;const hw=Math.abs(cs)*X+Math.abs(sn)*Z,dp=Math.abs(sn)*X+Math.abs(cs)*Z,hh=Y*ce+dp*Math.abs(se);
   const tn=Math.tan(13.5*D);const d=(Math.max(hh/tn,hw/(tn*c.aspect))*1.13+dp*.8)/this.zoom;
   c.position.set(cx+sn*ce*d,cy+se*d,cz+cs*ce*d);c.lookAt(cx,cy,cz);
-  const R=Math.max(1.2,X,Y,Z)*1.35,sc=this.key.shadow.camera;sc.left=sc.bottom=-R;sc.right=sc.top=R;sc.near=.5;sc.far=12;sc.updateProjectionMatrix();
+  this.floor.position.set(tk?cx:0,0,tk?cz:0);const R=Math.max(1.2,X,Y,Z)*1.35,sc=this.key.shadow.camera;sc.left=sc.bottom=-R;sc.right=sc.top=R;sc.near=.5;sc.far=12;sc.updateProjectionMatrix();
   const p=(l,q,h,r)=>{l.position.set(cx+Math.sin(this.az+q)*r,cy+h,cz+Math.cos(this.az+q)*r);l.target.position.set(cx,cy,cz);};p(this.key,-.75,3,3.4);p(this.rim,2.7,1.8,3);p(this.fill,.9,.3,3);
   for(const o of this.pg.children)if(o.userData.fade){const v=o.userData.fade===2?ss(.0,.5,-o.position.z*0+Math.cos(this.az)*Math.sign(o.position.z-cz||1)):ss(.5,.9,o.userData.side*sn);o.material.opacity=(o.userData.base||1)*(1-.92*v);o.material.transparent=true;o.castShadow=v<.5;}
   this.r.render(this.sc,c);}

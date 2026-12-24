@@ -46,9 +46,10 @@ function pathTo(ex: string): SkillLevel[] | null {
   return best;
 }
 
-export type Kind = 'pull' | 'push' | 'core' | 'legs' | 'balance' | 'stretch';
-export const KINDS: [Kind, string][] = [['pull', 'Pulling'], ['push', 'Pushing'], ['core', 'Core'], ['legs', 'Legs'], ['balance', 'Balance'], ['stretch', 'Flexibility']];
+export type Kind = 'pull' | 'push' | 'core' | 'legs' | 'balance' | 'stretch' | 'tricks';
+export const KINDS: [Kind, string][] = [['pull', 'Pulling'], ['push', 'Pushing'], ['core', 'Core'], ['legs', 'Legs'], ['balance', 'Balance'], ['stretch', 'Flexibility'], ['tricks', 'Flips & tricks']];
 const HINTS: [Kind, RegExp][] = [
+  ['tricks', /flip|somersault|salto|cartwheel|handspring|aerial|tumbl|round ?off/],
   ['stretch', /split|stretch|bridge|flexib|pancake|mobility/], ['balance', /handstand|headstand|balance|crow|frog|stand\b|walk/],
   ['legs', /squat|pistol|lunge|jump|calf|calve|leg|nordic|hamstring|glute|hip thrust|box/], ['pull', /pull|chin|row|hang|curl|climb|rope|lever|bar\b|lat/],
   ['push', /push|dip|press|planche|tricep|hspu|ring/], ['core', /ab\b|core|sit|plank|flag|raise|crunch|hollow|twist|v up/],
@@ -60,6 +61,7 @@ const BASE: Record<Kind, SkillLevel[]> = {
   core: [s('plank', 60), s('hollow_hold', 30), s('hanging_knee_raise', 12), s('hanging_leg_raise', 8)],
   legs: [s('bw_squat', 20), s('split_squat', 12), s('box_pistol', 5)],
   balance: [s('plank', 45), s('hollow_hold', 30), s('crow_pose', 15), s('wall_hs', 30)],
+  tricks: [s('fwd_roll', 10), s('back_roll', 8), s('jump_squat', 15), s('tuck_jump', 10), own('With a spotter on a soft mat'), own('On your own on a soft mat')],
   stretch: [own('Easy version: 30 s'), own('Easy version: 60 s'), own('Halfway position: 45 s')],
 };
 const tidy = (n: string) => { const t = n.trim().replace(/\s+/g, ' ').slice(0, 40); return t ? t[0].toUpperCase() + t.slice(1) : t; };

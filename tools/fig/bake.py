@@ -21,7 +21,7 @@ with sync_playwright() as p:
     for i in ids:
         mv=json.loads(pg.evaluate("i=>{make(i);const m={...MV[i],keys:MV[i].keys.map(k=>{const q=finish(k);delete q.name;return q})};m.bb=finish(m.bb);m.props=finish(m.props);return JSON.stringify(m)}",i));mv['bb']=[[round(x,2) for x in q] for q in mv['bb']];moves[i]=mv
         if only and i not in only:continue
-        s=im(pg.evaluate("i=>{const e=D.ex[i];st.set(MV[i],e.ph);st.at(MV[i].keys.length-1);return cap(720,520)}",i));s.save(f'{OUT}/stills/{i}.webp',quality=80,method=6)
+        s=im(pg.evaluate("i=>{const e=D.ex[i];st.set(MV[i],e.ph);st.at(MV[i].pic??MV[i].keys.length-1);return cap(720,520)}",i));s.save(f'{OUT}/stills/{i}.webp',quality=80,method=6)
         q=im(pg.evaluate("()=>{st.pg.visible=st.floor.visible=false;const r=cap(720,520);st.pg.visible=st.floor.visible=true;return r}"));a=q.getchannel('A').getbbox() or (0,0,720,520);w=(a[2]-a[0])*1.1;h=(a[3]-a[1])*1.1;k=72/52;w,h=(max(w,h*k),max(h,w/k));cx,cy=(a[0]+a[2])/2,(a[1]+a[3])/2
         s.crop((round(cx-w/2),round(cy-h/2),round(cx+w/2),round(cy+h/2))).resize((216,156),Image.LANCZOS).save(f'{OUT}/thumbs/{i}.webp',quality=78,method=6)
         pk={}

@@ -29,7 +29,7 @@ describe('skill library', () => {
   it('finds skills by name, other names, type of move and small typos', () => {
     const S = blankState(), ids = (q: string) => findSkills(S, q);
     expect(ids('dragon')[0]).toBe('dragonflag'); expect(ids('inverted row')[0]).toBe('aussierow'); expect(ids('PULL UP')[0]).toBe('pullup'); expect(ids('pushup')).toContain('diamondpush');
-    expect(ids('hanstand')).toContain('handstand'); expect(ids('rings')).toContain('ironcross'); expect(ids('zzzz')).toEqual([]); expect(ids('')).toEqual([]);
+    expect(ids('hanstand')).toContain('handstand'); expect(ids('rings')).toContain('ironcross'); expect(ids('back flip')[0]).toBe('backflip'); expect(ids('360')).toContain('pull360'); expect(ids('zzzz')).toEqual([]); expect(ids('')).toEqual([]);
   });
   it('ticks the first steps of new skills for someone who already took the starting check, and leaves their own paths alone', () => {
     const S = blankState(); applyBaseline(S, { pull: 5, push: 25, squat: 30, plank: 60 });
@@ -38,5 +38,14 @@ describe('skill library', () => {
     expect(Object.keys(S.skills.chinup.manual).length).toBeGreaterThan(0); expect(S.skills.pullup.manual).toEqual({});
     const again = normalize(JSON.parse(JSON.stringify(S)), false); expect(again.skills).toEqual(S.skills);
     expect(JSON.stringify(S).length).toBeLessThan(60_000); // the whole library stays small in a save
+  });
+  it('never ticks a flip as landed on its own from logged reps before it was tried with help', () => {
+    const flips = all.filter(([, s]) => s.sub === 'Flips' && s.n !== '360 jump');
+    expect(flips.length).toBeGreaterThan(8);
+    for (const [k, s] of flips) {
+      const i = s.levels.findIndex(l => /spotter/.test(l.n)), j = s.levels.findIndex(l => /flat ground/.test(l.n));
+      expect(i, k).toBeGreaterThan(0); expect(j, k).toBeGreaterThan(i);
+      for (const l of s.levels.slice(i, j + 1)) expect(l.c, `${k}: ${l.n}`).toBeUndefined();
+    }
   });
 });

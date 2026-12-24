@@ -328,13 +328,13 @@ def _(t):
     t.click('Make this my main goal'); t.click('Remove from my paths'); t.see('removed from your paths'); t.click('Undo')
     t.p.get_by_role('link', name='Skills').click(); expect(t.p.locator('.pathcard').first).to_contain_text('Ring sit holds'); t.p.locator('.pathcard').first.click()
     t.click('Delete this skill'); t.see('deleted')
-    expect(t.p.locator('.catgrid button')).to_have_count(6)
+    expect(t.p.locator('.catgrid button')).to_have_count(7)
     assert not t.overflow()
 
 @test('skills: browse by category, type and level, and search', nets=('fast', 'slow'))
 def _(t):
     t.guest(); t.p.get_by_role('link', name='Skills').click(); t.see('Find a skill'); total = 0
-    for name, sub in [('Push', 'Dips'), ('Pull', 'Levers'), ('Abs & core', 'Hanging abs'), ('Legs', 'Single leg'), ('Handstands', 'Arm balances'), ('Flexibility', 'Splits')]:
+    for name, sub in [('Push', 'Dips'), ('Pull', 'Levers'), ('Abs & core', 'Hanging abs'), ('Legs', 'Single leg'), ('Handstands', 'Arm balances'), ('Flexibility', 'Splits'), ('Flips & tricks', 'Bar tricks')]:
         t.p.locator('.catgrid button').filter(has=t.p.get_by_text(name, exact=True)).click(); expect(t.p.locator('h1')).to_have_text(name)
         n = t.p.locator('.skillcard').count(); total += n; assert n == t.p.locator('.skillcard .thumb').count() and n > 5, (name, n)
         t.p.get_by_role('radio', name=sub, exact=True).click(); expect(t.p.locator('.skillsec')).to_have_count(1); assert 0 < t.p.locator('.skillcard').count() < n

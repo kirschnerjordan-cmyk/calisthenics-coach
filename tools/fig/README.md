@@ -4,6 +4,7 @@ One 3D body plays every exercise. A move is a short list of key positions; the f
 
 - `source.json`: every exercise, its positions, captions and main muscles. `src/data/demos.json` is the trimmed copy the app reads; change both.
 - `poses.js`: every position (how it touches the bar or floor, joint angles). `build.js` turns an exercise into a move and adds its equipment.
+- `tricks.js`: flips, rolls and swings. These play one way on a clock, with a real jump arc while in the air. The notes at the top explain a position.
 - `engine.js`, `solve.js`, `stage.js`, `api.js`: what runs on the phone. `sh pack.sh` joins them into `public/fig/figure.js`.
 - `python3 bake.py ../../public/fig [id,id]` (after `sh pack.sh`): writes `moves.js`, the stills, thumbnails and muscle pictures. Needs `pip install playwright pillow`.
 - `python3 check.py`: looks at 14 frames between every pair of positions and prints anything that goes through the floor, a bar or a bench, or a hand that leaves its grip.

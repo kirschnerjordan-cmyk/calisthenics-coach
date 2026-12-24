@@ -22,7 +22,7 @@ import type { Skill, SkillLevel, State } from '../engine/types';
 const honest = (levels: SkillLevel[], skill: string): SkillLevel[] => levels.map(l => (l.ex?.length || l.pic !== undefined || demoFor(l.n, null, skill).exact ? l : { ...l, pic: '' }));
 
 // One accent per category, used everywhere a path of that category appears.
-const KIND_CAT: Record<Kind, Cat> = { pull: 'pull', push: 'push', core: 'core', legs: 'legs', balance: 'balance', stretch: 'flex' };
+const KIND_CAT: Record<Kind, Cat> = { pull: 'pull', push: 'push', core: 'core', legs: 'legs', balance: 'balance', stretch: 'flex', tricks: 'tricks' };
 const catOf = (S: State, k: string): Cat => { const d = skillDef(S, k); return d?.cat || KIND_CAT[guessKind(d?.n || '') || 'core']; };
 const pathClass = (S: State, k: string) => `path-${catOf(S, k)}`;
 
@@ -77,7 +77,7 @@ function NewSkillSheet({ onClose, start = '' }: { onClose: () => void; start?: s
     }
     const show = signedIn && !item && want ? ref : null;
     if (show && show.link.trim() && !youtubeLink(show.link)) { setRefErr('That isn’t a YouTube video link. Paste the link to one video, or clear the box.'); return; }
-    if (show) void sendMoveRequest(built.n, built.from === 'type' ? built.kind ?? null : null, show).then(r => toast(r.ok ? 'Request sent. We’ll work on a video for this move.' : `Your skill is saved, but we couldn’t send your request. ${r.error}`, { error: !r.ok }));
+    if (show) void sendMoveRequest(built.n, built.from === 'type' && built.kind !== 'tricks' ? built.kind ?? null : null, show).then(r => toast(r.ok ? 'Request sent. We’ll work on a video for this move.' : `Your skill is saved, but we couldn’t send your request. ${r.error}`, { error: !r.ok }));
     // Steps about the new move itself show its picture when we have one, and nothing when we don't.
     const made = built.from === 'type' ? structuredClone(levels).map(l => (l.ex?.length || demoFor(l.n, null).exact ? l : { ...l, pic: item?.fig || '', how: item?.how })) : structuredClone(levels);
     const skill: Skill & { id: string } = { id: `custom-${uid()}`, n: built.n, diff: 5, levels: honest(made, built.n) };
@@ -170,7 +170,7 @@ function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null;
         <p className="note ok">{node.manual ? `You marked this done on ${fmtShort(node.date!)}.` : `Done from your logged sets on ${fmtShort(node.date!)}.`}</p>
         {node.manual && <Btn block onClick={() => act('Node reset.', s => resetNode(s, skill, node.i))}>Reset this node</Btn>}
       </> : <>
-        {node.status === 'locked' && node.prereq && <p className="note info">Usually comes after “{node.prereq}”. That is a hint, not a rule.</p>}
+        {node.status === 'locked' && node.prereq && (catOf(S, skill) === 'tricks' ? <p className="note warn">Do “{node.prereq}” first.</p> : <p className="note info">Usually comes after “{node.prereq}”. That is a hint, not a rule.</p>)}
         <div className="field">
           <label htmlFor="nn">Level or reps note<span className="hint"> · optional</span></label>
           <input id="nn" className="inp" maxLength={80} placeholder="e.g. 3 clean reps" value={note} onChange={e => setNote(e.target.value)} />
@@ -197,6 +197,7 @@ export function SkillTree({ id }: { id: string }) {
   return (
     <main className={`screen ${pathClass(S, id)}`}>
       <Header title={def.n} back={() => go(cameFrom)} sub="Tap a step to see how to do it, mark it done or skip to it." />
+      {catOf(S, id) === 'tricks' && <p className="note warn">Flips and tricks can cause serious injuries. Learn them with a coach or an experienced spotter, on soft mats, and take the steps in order.</p>}
       {!cur && <section className="hero done"><span className="tag">Path complete</span><h2 className="display">Every node is done</h2></section>}
       <ol className="tree">{tree.nodes.map(n => <NodeRow key={n.i} node={n} demo={stepDemo(S, id, n.i)?.id} onOpen={() => setOpen(n.i)} action={cur && n.i === cur.i ? (tree.paused
         ? <Btn kind="pri" block onClick={() => update(s => setPaused(s, id, false))}>Resume this path</Btn>

@@ -5,6 +5,7 @@ const ENTRY={active_hang:'hang',assisted_tuck_fl:'hang',tuck_fl:'hang',adv_tuck_
 const HEADBACK={hang:1,obliq:0,wHang:1,apmHang:1,legRaise:1};
 const VIEW={split:1.0,ring:.35,bar:1.1,para:.8,plet:.95,plank:.95,pike:1.15,hands:1.1,stand:.9,flag:.12,side:.2,lie:1.15,sit:.95,bridge:1.15,benchL:1.15,benchD:1.15,benchB:.95,cat:1.05,wheelK:1.1,wheelS:1.1,kneel:1.0,forearm:1.0,benchSit:.8,bar1:.55,sbar:.9,benchH:.95,air:.95};
 g.buildMove=(B,D,id,over)=>{
+ if(!over&&g.TRICKS[id])return g.buildTrick(B,id);
  const e=over||D.ex[id],gk=e.gk||'',m={x:0};
  const M={free_legs:/^(spiderman|mountain)/.test(id),straddle:/straddle/.test(gk)||/^straddle_/.test(id),diamond:/diamond/.test(gk),x:/wide/.test(gk)?.45:/diamond/.test(gk)?.06:/close/.test(gk)?.12:undefined,one:/oneArm/.test(gk),archer:/archer/.test(gk),under:id==='chinup',assist:id==='assisted_oap',tuck:id==='tuck_comp_lift'||id==='dragon_flag_tuck_neg',single:id==='compression_single'};
  if(M.x===undefined)delete M.x;
