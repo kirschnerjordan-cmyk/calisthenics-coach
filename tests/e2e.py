@@ -265,6 +265,7 @@ def _(t):
     t.p.locator('.runner-top .iconbtn').click(); t.p.locator('.runner-top .iconbtn').click()
     while not t.b('Finish', True).count(): t.click('Next', True)
     t.click('Finish'); t.see('Nice and loose'); t.click('Back to Home'); t.p.get_by_role('link', name='Stretch').click(); t.see('Done for today')
+    t.click('Stretch calendar'); t.see('1 stretch day'); t.see('Stretched'); t.see('Neck circles:'); t.close_sheet()
     assert not t.overflow()
 
 @test('stretch: timer moves on by itself; early exit after half counts')

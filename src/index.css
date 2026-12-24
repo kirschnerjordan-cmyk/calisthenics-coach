@@ -618,3 +618,7 @@ a.iconbtn { display: grid; place-items: center; text-decoration: none; color: in
 .stopwatch { display: grid; gap: 8px; }
 .stopwatch .clock { font-size: 40px; margin: 0; }
 .setline { font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+.upcoming h3 { margin: 0 0 6px; }
+.nextlist { margin: 0; padding-left: 22px; display: grid; gap: 8px; text-align: left; }
+.nextlist li span { display: block; }
+.upcoming details { margin-top: 8px; }

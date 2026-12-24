@@ -13,7 +13,10 @@ import { auth } from '../cloud/auth';
 import { NO_REFERENCE, sendMoveRequest, youtubeLink } from '../cloud/requests';
 import { DemoPlayer, PastList, Thumb } from '../ui/Demo';
 import { confetti } from '../ui/confetti';
-import { Stepper, beep } from './Workout';
+import { HistorySheet } from '../ui/History';
+import { UpNext } from '../ui/UpNext';
+import { Stepper } from './Workout';
+import { beep, useAwake } from '../ui/sound';
 import { RoutineSheet } from './RoutineSheet';
 
 /** Marks today as a stretch day and notes each stretch done, for its history. Returns the XP that earned. */
@@ -102,6 +105,7 @@ export default function StretchHome() {
   const forAreas = areaRoutine(areas);
   const pickedId = body || (forAreas ? areaRouteId(areas) : null);
   const picked = body ? ROUTINES[body] : forAreas;
+  const [calendar, setCalendar] = useState(false);
   const close = useCallback(() => setEdit(null), []);
   const streak = stretchStreak(S), done = S.stretch.includes(todayStr());
   const start = (id: string) => go(`/stretch/${id}`);
@@ -122,6 +126,8 @@ export default function StretchHome() {
   return (
     <main className="screen stretch">
       <Header title="Stretch" sub={done ? `Done for today${streak > 1 ? `. ${streak} days in a row.` : '.'}` : streak ? `${streak}-day streak. Keep it going.` : 'Loosen up, or follow the plan you were given.'} />
+      <Btn block onClick={() => setCalendar(true)}><Icon n="chart" size={16} />Stretch calendar</Btn>
+      {calendar && <HistorySheet open stretch onClose={() => setCalendar(false)} />}
       <div className="row between"><h2>My routines</h2>{S.myRoutines.length > 0 && <Btn small onClick={() => setEdit('new')}><Icon n="plus" size={16} />New routine</Btn>}</div>
       {!S.myRoutines.length && <section className="card">
         <p className="muted">Got stretches from a trainer or physical therapist? Add them here with your own times or reps.</p>
@@ -201,6 +207,7 @@ export function StretchRun({ id }: { id: string }) {
   const [typed, setTyped] = useState<Record<number, string>>({}); // reps entered, by step
   const [repErr, setRepErr] = useState<string | null>(null);
   const running = idx < list.length;
+  useAwake(running && list.length > 0);
   const step = list[idx];
   const repsAt = (i: number) => typed[i] ?? String(list[i]?.reps ?? '');
   const [weights, setWeights] = useState<Record<string, string>>({}); // weight typed, by stretch
@@ -294,8 +301,8 @@ export function StretchRun({ id }: { id: string }) {
           {timed ? <Btn onClick={togglePause}>{left != null ? 'Resume' : 'Pause'}</Btn> : <span />}
           <Btn kind="pri" onClick={() => goTo(idx + 1)}>{next ? 'Next' : 'Finish'}</Btn>
         </div>
-        {next && <p className="muted small">Up next: {next.s.n}{next.side ? `, ${sideName(next)!.toLowerCase()}` : ''}{next.round ? `, ${next.round.toLowerCase()}` : ''}</p>}
       </section>
+      <UpNext rows={list.slice(idx + 1).map(x => ({ name: x.s.n, sub: [sideName(x), x.round, x.reps ? `${x.reps} reps` : `${x.sec} s`].filter(Boolean).join(' · ') }))} />
     </main>
   );
 }

@@ -6,19 +6,12 @@ import { check, num } from '../engine/validate';
 import { hms, wIn, wOut } from '../engine/units';
 import { DemoPlayer, HowToText, Thumb, hasDemo } from '../ui/Demo';
 import { canHoldWeight, eachOf } from '../engine/sides';
+import { beep, useAwake } from '../ui/sound';
+import { UpNext } from '../ui/UpNext';
 import { xpOf } from '../engine/xp';
 import { confetti } from '../ui/confetti';
 import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
 import type { State } from '../engine/types';
-
-export function beep() {
-  try {
-    const ctx = new AudioContext(), osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.frequency.value = 880; gain.gain.setValueAtTime(0.2, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-    osc.connect(gain).connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.6);
-    osc.onended = () => void ctx.close();
-  } catch { /* no audio on this device */ }
-}
 
 export function Stepper({ label, value, onChange, step, error }: { label: string; value: string; onChange: (v: string) => void; step: number; error: string | null }) {
   const bump = (d: number) => onChange(String(Math.max(0, Math.round(((num(value) || 0) + d) * 10) / 10)));
@@ -155,6 +148,7 @@ export default function Workout() {
   const [sum, setSum] = useState<(Summary & { xp: number }) | null>(null);
   const [leaving, setLeaving] = useState(false);
   const paused = !!a?.pausedAt;
+  useAwake(!!a && !paused && !sum);
   const now = useNow(!!a && !paused, 1000);
   if (sum) return <Done sum={sum} />;
   if (!a) return <main className="screen runner"><Empty text="No workout is in progress." action="Back to Home" onAction={() => go('/')} /></main>;
@@ -166,6 +160,11 @@ export default function Workout() {
     else { x.pausedAt = Date.now(); if (x.rest && x.rest.left == null) x.rest.left = Math.max(0, x.rest.end - Date.now()); }
   });
   const exit = () => { if (done) setLeaving(true); else { discardWorkout(); go('/'); } };
+  // The other exercises with sets left, in the order the session will reach them.
+  const later = [...a.entries.slice(a.idx + 1), ...a.entries.slice(0, a.idx)].flatMap(e => {
+    const left = e.sets.length - doneSets(e).length;
+    return left ? [{ name: exOf(S, e.exId).n, sub: `${left} ${left === 1 ? 'set' : 'sets'} · ${rxText(S, e.exId, S.rx[e.exId])}${eachOf(e.exId)}` }] : [];
+  });
   return (
     <main className="screen runner">
       <div className="runner-top">
@@ -177,6 +176,7 @@ export default function Workout() {
       {paused
         ? <section className="card pausecard"><h1 className="display">Paused</h1><p className="muted">The clock and the rest timer are stopped.</p><Btn kind="pri" block className="big" onClick={pause}>Resume workout</Btn></section>
         : a.rest ? <Rest a={a} S={S} paused={paused} /> : <SetCard a={a} S={S} onFinish={() => finish(false)} />}
+      {!paused && <UpNext rows={later} />}
       <Sheet open={leaving} onClose={() => setLeaving(false)} title="Leave this workout?">
         <p className="muted">You have done {done} of {total} sets.</p>
         <div className="actions col">
