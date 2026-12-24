@@ -614,3 +614,6 @@ a.iconbtn { display: grid; place-items: center; text-decoration: none; color: in
 .catgrid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .catgrid > li:last-child:nth-child(odd) .thumb { aspect-ratio: 72 / 30; object-fit: contain; }
 @media (min-width: 640px) { .catgrid, .skillgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.stopwatch { display: grid; gap: 8px; }
+.stopwatch .clock { font-size: 40px; margin: 0; }

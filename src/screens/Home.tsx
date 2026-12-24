@@ -5,6 +5,7 @@ import { data, restore, startWorkout, update, useS, prefs, setPrefs } from '../e
 import { deleteCardio, deleteLog } from '../engine/edit';
 import { addDays, dowOf, fmt, todayStr } from '../engine/dates';
 import { dayInfo, logSets, planFor, rxText, weekInfo, type DayInfo } from '../engine/training';
+import { eachOf } from '../engine/sides';
 import { cardioLine, cardioName, weeklyStreak } from '../engine/stats';
 import { levelOf, xpOf } from '../engine/xp';
 import { hms } from '../engine/units';
@@ -117,7 +118,7 @@ function TodayList({ day }: { day: DayInfo }) {
   return (
     <section aria-label="Today’s exercises">
       <ul className="list">
-        {items.map((it, i) => { const rx = S.rx[it.exId]; return <ExRow key={i} id={it.exId} sub={`${plural(it.sets || rx?.sets || 2, 'set')} · ${rxText(S, it.exId, rx)}`} onOpen={() => setHow(it.exId)} />; })}
+        {items.map((it, i) => { const rx = S.rx[it.exId]; return <ExRow key={i} id={it.exId} sub={`${plural(it.sets || rx?.sets || 2, 'set')} · ${rxText(S, it.exId, rx)}${eachOf(it.exId)}`} onOpen={() => setHow(it.exId)} />; })}
       </ul>
       <HowToSheet id={how} onClose={() => setHow(null)} />
     </section>

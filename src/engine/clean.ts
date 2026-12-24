@@ -60,7 +60,8 @@ export function cleanState(raw: Obj): Obj {
   }));
   r.stretchKg = dict(r.stretchKg, v => fin(v) && v > 0 && v <= 500);
   r.stretchLog = list(r.stretchLog).filter(x => isDate(x.date) && typeof x.id === 'string' && x.id.length <= 60 && !BANNED.has(x.id)).slice(-600)
-    .map(x => ({ date: x.date, id: x.id, sec: between(x.sec, 1, 3600), reps: between(x.reps, 1, 1000), sets: between(x.sets, 1, 100) || 1, kg: fin(x.kg) && x.kg > 0 && x.kg <= 500 ? x.kg : undefined }));
+    .map(x => ({ date: x.date, id: x.id, sec: between(x.sec, 1, 3600), reps: between(x.reps, 1, 1000), sets: between(x.sets, 1, 100) || 1, kg: fin(x.kg) && x.kg > 0 && x.kg <= 500 ? x.kg : undefined,
+      each: Array.isArray(x.each) ? x.each.filter((n: unknown) => fin(n) && (n as number) >= 1 && (n as number) <= 1000).slice(0, 100) : undefined }));
   r.myRoutines = list(r.myRoutines).filter(x => typeof x.id === 'string' && x.id.startsWith('r_') && x.id.length <= 60).slice(0, 50)
     .map(x => ({ id: x.id, n: text(x.n, 60) || 'My routine', ids: strings(x.ids, 60).slice(0, 50) }));
   r.machines = list(r.machines).filter(m => typeof m.id === 'string');

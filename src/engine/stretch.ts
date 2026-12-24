@@ -8,7 +8,7 @@ export interface Stretch {
   fig?: string; how?: string[];
 }
 /** One stretch on one day, for its history. */
-export interface StretchDone { date: string; id: string; sec?: number; reps?: number; sets: number; kg?: number }
+export interface StretchDone { date: string; id: string; sec?: number; reps?: number; sets: number; kg?: number; /** Reps entered for each set. */ each?: number[] }
 /** A person's own routine: stretches in order, from the library or their own. */
 export interface Routine { id: string; n: string; ids: string[] }
 
@@ -116,8 +116,18 @@ export function steps(r: string, mine: Routine[] = [], own: Stretch[] = []): Ste
 /** About how long a routine takes. A rep counts as three seconds. */
 export const minutesOf = (r: string, mine: Routine[] = [], own: Stretch[] = []) => Math.max(1, Math.round(steps(r, mine, own).reduce((t, x) => t + (x.reps ? x.reps * 3 : x.sec), 0) / 60));
 
-/** "30 s", "10 reps × 3, each side". */
-export const doseOf = (s: Stretch) => `${s.reps ? `${s.reps} reps` : `${s.sec} s`}${s.rounds && s.rounds > 1 ? ` × ${s.rounds}` : ''}${s.sides ? ', each side' : ''}`;
+/** The body part a one-sided stretch is for, read from its name, so it can say "Left leg" rather than "Left side". */
+export function partOf(name: string): 'leg' | 'arm' | 'side' {
+  if (/bird ?dog|dead ?bug|side bend|neck|oblique|torso|rotation|twist/i.test(name)) return 'side';
+  if (/\b(leg|knee|hip|quad|ham|calf|calves|glute|ankle|foot|feet|clam|pigeon|figure.?four|lunge|squat|sciatic|piriformis|adductor|groin|achilles|heel|toe)/i.test(name)) return 'leg';
+  if (/\b(arm|shoulder|tricep|bicep|wrist|chest|elbow|forearm|pec|doorway|cross-body|finger|hand)/i.test(name)) return 'arm';
+  return 'side';
+}
+/** "Left leg", "Right arm". */
+export const sideName = (x: Step) => x.side?.replace('side', partOf(x.s.n));
+
+/** "30 s", "10 reps × 3, each leg". */
+export const doseOf = (s: Stretch) => `${s.reps ? `${s.reps} reps` : `${s.sec} s`}${s.rounds && s.rounds > 1 ? ` × ${s.rounds}` : ''}${s.sides ? `, each ${partOf(s.n)}` : ''}`;
 
 /** Days in a row with a stretch, counting back from today (or yesterday, if today is not done yet). */
 export function stretchStreak(S: State, today = todayStr()): number {

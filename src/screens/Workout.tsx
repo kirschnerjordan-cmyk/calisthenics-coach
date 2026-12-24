@@ -5,6 +5,7 @@ import { doneSets, rxText } from '../engine/training';
 import { check, num } from '../engine/validate';
 import { hms, wIn, wOut } from '../engine/units';
 import { DemoPlayer, HowToText, Thumb, hasDemo } from '../ui/Demo';
+import { eachOf } from '../engine/sides';
 import { xpOf } from '../engine/xp';
 import { confetti } from '../ui/confetti';
 import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
@@ -19,7 +20,7 @@ export function beep() {
   } catch { /* no audio on this device */ }
 }
 
-function Stepper({ label, value, onChange, step, error }: { label: string; value: string; onChange: (v: string) => void; step: number; error: string | null }) {
+export function Stepper({ label, value, onChange, step, error }: { label: string; value: string; onChange: (v: string) => void; step: number; error: string | null }) {
   const bump = (d: number) => onChange(String(Math.max(0, Math.round(((num(value) || 0) + d) * 10) / 10)));
   return (
     <div className="stepper">
@@ -113,7 +114,7 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
     <section className="card setcard">
       <p className="eyebrow">Set {setNo + 1} of {e.sets.length}{e.booster ? ' · extra practice' : ''}</p>
       <h1 className="display">{ex.n}</h1>
-      <p className="target">{rxText(S, e.exId, rx)}</p>
+      <p className="target">{rxText(S, e.exId, rx)}{eachOf(e.exId)}</p>
       {hasDemo(e.exId) && <DemoPlayer id={e.exId} />}
       <div className={loadKey ? 'grid2' : ''}>
         <Stepper label={time ? 'Seconds held' : 'Reps done'} value={val} onChange={setVal} step={time ? 5 : 1} error={errs.val} />
