@@ -4,16 +4,37 @@ import ex2 from '../data/ex2.json';
 import ex3 from '../data/ex3.json';
 import ex4 from '../data/ex4.json';
 import ex5 from '../data/ex5.json';
+import ex6 from '../data/ex6.json';
+import more from '../data/skills2.json';
 
-const lib: any = { ...core, ex: { ...ex1, ...ex2, ...ex3, ...ex4, ...ex5 } };
+const lib: any = { ...core, ex: { ...ex1, ...ex2, ...ex3, ...ex4, ...ex5, ...ex6 } };
 import type { Exercise, Skill, State } from './types';
 import { todayStr } from './dates';
 import { METRIC } from './units';
 
 // Exercise library, skills and the starting plan, taken from the original app.
 export const EX: Record<string, Exercise> = (lib as any).ex;
-export const SKILLS: Record<string, Skill> = (lib as any).skills;
+const PLACE = more.place as Record<string, string>;
 const SKILL_DIFF: Record<string, number> = (lib as any).skillDiff;
+/** Every built-in skill. The first 25 come from core.json; skills2.json holds the rest and says where each of those 25 is filed. */
+export const SKILLS: Record<string, Skill> = {
+  ...Object.fromEntries(Object.entries((lib as any).skills as Record<string, Skill>).map(([k, s]) => { const [cat, sub] = PLACE[k].split('/'); return [k, { ...s, cat: cat as Cat, sub, diff: SKILL_DIFF[k] }]; })),
+  ...(more.skills as unknown as Record<string, Skill>),
+};
+
+// ---------- how the skill library is organized: category, then type of move, then level ----------
+export type Cat = 'push' | 'pull' | 'core' | 'legs' | 'balance' | 'flex';
+export const CATS: { id: Cat; n: string; about: string; pic: string; subs: string[] }[] = [
+  { id: 'push', n: 'Push', about: 'Chest, shoulders and triceps', pic: 'full_planche', subs: ['Push-ups', 'Dips', 'Planche', 'Rings'] },
+  { id: 'pull', n: 'Pull', about: 'Back, biceps and grip', pic: 'strict_pullup', subs: ['Pull-ups', 'Hangs & rows', 'Muscle-ups', 'Levers'] },
+  { id: 'core', n: 'Abs & core', about: 'Abs, obliques and lower back', pic: 'full_lsit', subs: ['Floor abs', 'Hanging abs', 'Planks & stability', 'L-sits & flags'] },
+  { id: 'legs', n: 'Legs', about: 'Quads, glutes, hamstrings and calves', pic: 'pistol_squat', subs: ['Squats & lunges', 'Single leg', 'Holds & jumps', 'Glutes, hamstrings & calves'] },
+  { id: 'balance', n: 'Handstands', about: 'Handstands and arm balances', pic: 'freestanding_hs', subs: ['Handstands', 'Handstand push-ups', 'Arm balances'] },
+  { id: 'flex', n: 'Flexibility', about: 'Splits, hips, back and shoulders', pic: 'back_bridge', subs: ['Splits', 'Hips & hamstrings', 'Back & shoulders'] },
+];
+export type Level = 'Beginner' | 'Intermediate' | 'Advanced' | 'Elite';
+export const LEVELS: Level[] = ['Beginner', 'Intermediate', 'Advanced', 'Elite'];
+export const levelName = (diff = 5): Level => LEVELS[diff <= 2 ? 0 : diff <= 5 ? 1 : diff <= 8 ? 2 : 3];
 
 /** The sample plan and sample workouts. Guests start from this; signed-in users start from `blankState`. */
 export function sampleState(): State {
@@ -52,6 +73,6 @@ export function allSkillKeys(S: State): string[] {
 }
 /** All skills, easiest first. */
 export function skillsByDifficulty(S: State): string[] {
-  const diff = (k: string) => SKILL_DIFF[k] ?? skillDef(S, k)?.diff ?? 5;
+  const diff = (k: string) => skillDef(S, k)?.diff ?? 5;
   return allSkillKeys(S).sort((a, b) => diff(a) - diff(b));
 }

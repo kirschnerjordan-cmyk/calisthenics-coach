@@ -30,7 +30,7 @@ describe('exercise figures', () => {
     expect(demoFor('Hold it for 10 s', null, 'Zorblax', 'legs')).toEqual({ id: 'bw_squat', exact: false });
     expect(demoFor('Zorblax', null, 'Zorblax', 'pull').id).toBe('strict_pullup'); expect(hasDemo(demoFor('', null, '').id)).toBe(true);
     expect(demoFor('Easier version of dragon squat', null, 'Dragon squat')).toEqual({ id: 'x_dragon_squat', exact: false });
-    const S = blankState(); S.customSkills = [{ id: 'c', n: 'Close grip pull-up', levels: [{ n: 'Dead hang: 20 s' }, { n: 'First clean close grip pull-up' }] }];
+    const S = blankState(); S.customSkills = [{ id: 'c', n: 'Zorro pull-up', levels: [{ n: 'Dead hang: 20 s' }, { n: 'First clean zorro pull-up' }] }];
     expect(stepDemo(S, 'c', 0)).toEqual({ id: 'dead_hang', exact: true }); expect(stepDemo(S, 'c', 1)?.id).toBe('strict_pullup');
   });
   it('gives your own stretches a figure only when the name is exactly a move', () => {
@@ -39,7 +39,8 @@ describe('exercise figures', () => {
     // a real routine from a physio, typed by hand, some saved with an empty picture before the figures existed
     const mine: [string, string][] = [['Straight leg raises', 'x_slr'], ['Supine Sciatic Nerve Slider', 'x_nerve_slider'], ['Supine bridge', 'x_glute_bridge'], ['Bird dog', 'x_bird_dog'], ['Single leg RDL - 3 way', 'x_sl_rdl_3way'], ['Goblet squat', 'x_goblet_squat'], ['Single leg RDL', 'x_sl_rdl'], ['Clamshells', 'x_clamshell'], ['Dead bug', 'x_dead_bug'], ['Calf raises', 'x_calf_raise'], ['Side leg raises', 'x_side_leg_raise'], ['Wall sit', 'x_wall_sit'], ['Plank', 'plank']];
     for (const [n, id] of mine) { expect(stretchDemo('my_x', n)?.id, n).toBe(id); expect(stretchDemo('my_x', n, '')?.id, n).toBe(id); }
-    for (const n of ['Crunch', 'Step up', 'Side bridge', 'Banded row']) expect(stretchDemo('my_x', n), n).toBeNull();
+    for (const [n, id] of [['Crunch', 'crunch'], ['Step up', 'step_up'], ['Sit-ups', 'situp'], ['Jump squats', 'jump_squat']]) expect(stretchDemo('my_x', n)?.id, n).toBe(id);
+    for (const n of ['Burpee', 'Hip thrust', 'Side bridge', 'Banded row']) expect(stretchDemo('my_x', n), n).toBeNull();
     expect(stretchDemo('my_4', 'Anything', 'stretch_neck')?.id).toBe('stretch_neck'); expect(demoName('stretch_neck')).toBeTruthy();
   });
   it('keeps the exercise of every built-in step', () => {

@@ -56,7 +56,8 @@ export interface Session { n: string; focus?: string; items: SessionItem[]; plan
 
 /** `pic` is set on steps of skills people add: the figure to show, or '' for none. `how` is the written how-to. */
 export interface SkillLevel { n: string; ex?: string[]; c?: Record<string, number>; note?: string; pic?: string; how?: string[] }
-export interface Skill { n: string; levels: SkillLevel[]; diff?: number }
+/** `cat`, `sub`: where a built-in skill sits in the library. `also`: other names people search for. */
+export interface Skill { n: string; levels: SkillLevel[]; diff?: number; cat?: 'push' | 'pull' | 'core' | 'legs' | 'balance' | 'flex'; sub?: string; also?: string[] }
 
 /** Skill nodes (per-user status). Done comes from `manual` or from logged sets; `skipped` never counts as progress. */
 export interface SkillState {

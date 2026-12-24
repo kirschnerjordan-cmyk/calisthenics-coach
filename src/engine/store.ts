@@ -1,5 +1,6 @@
 import { blankState, exOf, sampleState } from './library';
 import { cleanState } from './clean';
+import { seedNewSkills } from './baseline';
 import { computePRs, doneSets, progress, setVal, syncPlan } from './training';
 import { createStore, readJSON, writeJSON } from './tiny';
 import { todayStr, uid } from './dates';
@@ -39,6 +40,7 @@ export function normalize(raw: unknown, sample: boolean): State {
   S.myStretches = r.myStretches || []; S.myRoutines = r.myRoutines || [];
   S.stretchKg = r.stretchKg || {}; S.stretchLog = r.stretchLog || [];
   S.customSkills = r.customSkills || []; S.customExercises = r.customExercises || []; S.machines = r.machines || [];
+  if (!sample) seedNewSkills(S);
   if (!sample && r.setupDone === undefined) S.setupDone = !!(r.plan || r.logs.length);
   syncPlan(S);
   return S;

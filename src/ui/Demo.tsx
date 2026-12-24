@@ -22,7 +22,7 @@ const MUS = demos.mus as Record<string, string>;
 
 const BASE = import.meta.env.BASE_URL + 'fig/';
 /** Change this when anything in public/fig changes, so phones fetch the new files. */
-const VER = '5';
+const VER = '6';
 const pic = (kind: 'stills' | 'thumbs' | 'maps', id: string) => `${BASE}${kind}/${id}.webp?v=${VER}`;
 
 interface Handle { detach(): void; view(v: string): void; pause(p: boolean): void; slow(s: number): void; zoom(f: number): void }
@@ -91,7 +91,7 @@ export function DemoPlayer({ id, label, similar }: { id: string; label?: string;
     document.addEventListener('keydown', key, true);
     return () => document.removeEventListener('keydown', key, true);
   }, [big]);
-  const S = useS(), shown = demoName(id), name = label || (similar ? shown : exOf(S, id).n === id ? shown : exOf(S, id).n), top = peaks(d), stretch = /^(stretch_|x_.*split)/.test(id), word = stretch ? 'Muscles stretched' : 'Muscles worked';
+  const S = useS(), shown = demoName(id), name = label || (similar ? shown : exOf(S, id).n === id ? shown : exOf(S, id).n), top = peaks(d), stretch = /^(stretch_|x_.*split|middle_split|pancake)/.test(id), word = stretch ? 'Muscles stretched' : 'Muscles worked';
   return (
     <figure className="demo" data-demo={id} data-state={st}>
       {similar && <p className="note info">{similar === 'stretch' ? 'This shows a similar stretch. Follow your own instructions if they differ.' : `We don’t have this exact move yet. This is the closest match: ${shown}.`}</p>}

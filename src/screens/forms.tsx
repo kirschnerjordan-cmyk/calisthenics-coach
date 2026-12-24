@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { update, useS } from '../engine/store';
 import { setWeight } from '../engine/edit';
-import { skillDef, skillsByDifficulty } from '../engine/library';
+import { CATS, skillDef, skillsByDifficulty } from '../engine/library';
 import { skillTree } from '../engine/training';
 import { applyBaseline, asked, type Answers } from '../engine/baseline';
 import { todayStr } from '../engine/dates';
@@ -149,7 +149,8 @@ export function GoalsForm({ submit, onDone, extra }: FormProps) {
   const [err, setErr] = useState('');
   const goals = useRunGoals();
   const start = useState(picked)[0];
-  const shown = showAll ? all : all.filter(k => HEADLINE.includes(k) || start.includes(k) || picked.includes(k));
+  const first = all.filter(k => HEADLINE.includes(k) || start.includes(k) || picked.includes(k));
+  const chip = (k: string) => <button key={k} type="button" className={`chip${picked.includes(k) ? ' on' : ''}`} aria-pressed={picked.includes(k)} onClick={() => toggle(k)}>{goalName(S, k)}</button>;
   const toggle = (k: string) => { setErr(''); setPicked(picked.includes(k) ? picked.filter(x => x !== k) : [...picked, k]); };
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -168,9 +169,12 @@ export function GoalsForm({ submit, onDone, extra }: FormProps) {
       <div className="field">
         <span className="lbl" id="lt">Skills you want to learn<span className="hint"> · pick as many as you like</span></span>
         <div className="chips" role="group" aria-labelledby="lt">
-          {shown.map(k => <button key={k} type="button" className={`chip${picked.includes(k) ? ' on' : ''}`} aria-pressed={picked.includes(k)} onClick={() => toggle(k)}>{goalName(S, k)}</button>)}
+          {first.map(chip)}
           {!showAll && <button type="button" className="chip more" onClick={() => setShowAll(true)}>Show all skills</button>}
         </div>
+        {showAll && CATS.map(c => { const list = all.filter(k => skillDef(S, k)?.cat === c.id && !first.includes(k)); return (
+          <details key={c.id} className="goalcat"><summary>{c.n}<span className="count">{list.length}</span></summary><div className="chips" role="group" aria-label={c.n}>{list.map(chip)}</div></details>
+        ); })}
         {err && <p className="err" role="alert">{err}</p>}
       </div>
       {picked.length > 1 && <Choice label="Which one matters most?" hint="your main goal, trained first each week" value={picked[0]} options={picked.map(k => [k, goalName(S, k)] as [string, string])} onChange={k => setPicked([k, ...picked.filter(x => x !== k)])} />}

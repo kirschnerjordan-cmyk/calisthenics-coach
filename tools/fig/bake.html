@@ -13,7 +13,7 @@ window.make=(id,over)=>{const B=st.body,b=buildMove(B,D,id,over);const mv={keys:
   for(const s of'LR'){const H=st.P['hand'+s];const e=Math.max(0,B.rs[s]-1)*.52;if(e>rep.off){rep.off=e;rep.offAt=u.toFixed(1)+s;}}
   if(pl){const f=B.p[B.ix.footL];const want=st.P.legL.ankle;rep.slide=Math.max(rep.slide,Math.hypot(f.y-want[1],f.z-want[2]));}
   if(prev){let m=0;for(let i=0;i<c.length;i+=3)m=Math.max(m,Math.hypot(c[i]-prev[i],c[i+1]-prev[i+1],c[i+2]-prev[i+2]));if(m>rep.jump){rep.jump=m;rep.jAt=u.toFixed(1);}}prev=c.slice();}
- for(const p of mv.props){if(p[0]==='bar')hi[1]=Math.max(hi[1],2.42);if(p[0]==='bench'||p[0]==='box'){lo[2]=Math.min(lo[2],Math.max(p[2],lo[2]-.25));lo[1]=Math.min(lo[1],0);}if(p[0]==='plet'||p[0]==='para')lo[1]=Math.min(lo[1],p[0]==='para'?.35:0);if(p[0]==='pole'){lo[0]=Math.min(lo[0],-.12);}if(p[0]==='cable')hi[2]=1.2,hi[1]=Math.max(hi[1],2.1);}
+ for(const p of mv.props){if(p[0]==='bar')hi[1]=Math.max(hi[1],p[1]+.10);if(p[0]==='bench'||p[0]==='box'){lo[2]=Math.min(lo[2],Math.max(p[2],lo[2]-.25));lo[1]=Math.min(lo[1],0);}if(p[0]==='plet'||p[0]==='para')lo[1]=Math.min(lo[1],p[0]==='para'?.35:0);if(p[0]==='pole'){lo[0]=Math.min(lo[0],-.12);}if(p[0]==='cable')hi[2]=1.2,hi[1]=Math.max(hi[1],2.1);}
  mv.bb=[lo,hi];rep.kind=mv.kind;MV[id]=mv;return rep;};
 window.show=(id,u,az)=>{const e=D.ex[id];st.set(MV[id],e.ph);if(az!==undefined)st.az=az;st.at(u);st.render();};
 window.READY=true;})();

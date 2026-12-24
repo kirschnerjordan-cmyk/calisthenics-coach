@@ -7,7 +7,7 @@ import { useGuestCount } from './cloud/guest';
 import { AuthScreen, NewPassword } from './screens/Auth';
 import Setup from './screens/Setup';
 import Home from './screens/Home';
-import Skills, { SkillTree } from './screens/Skills';
+import Skills, { SkillCategory, SkillTree } from './screens/Skills';
 import CardioScreen from './screens/Cardio';
 import Progress from './screens/Progress';
 import Profile from './screens/Profile';
@@ -53,6 +53,7 @@ function Screen({ route }: { route: string }) {
   if (route === '/stretch') return <StretchHome />;
   if (route.startsWith('/stretch/')) return <StretchRun key={route} id={tail(route.slice(9))} />;
   if (route === '/skills') return <Skills />;
+  if (route.startsWith('/skills/in/')) return <SkillCategory key={route} id={tail(route.slice(11))} />;
   if (route.startsWith('/skills/')) return <SkillTree id={tail(route.slice(8))} />;
   if (route === '/cardio') return <CardioScreen />;
   if (route === '/progress') return <Progress />;

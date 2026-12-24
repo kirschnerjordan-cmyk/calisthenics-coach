@@ -22,6 +22,10 @@ GitHub Pages serves this branch as it is. `npm run build` writes the finished si
 Every built-in exercise has a 3D figure that performs it and a standing picture of the muscles it works, main muscles only, darker for harder work. `public/fig` holds the figure (`figure.js`), the body, the moves and the pictures. `src/data/demos.json` has the captions and muscles, and `src/ui/Demo.tsx` shows them. Tests fail if any built-in exercise or skill step has no visual.
 Names people type for their own stretches and skills are checked against `src/engine/catalog.ts` (the app's moves, common physio stretches, and names and instructions from Free Exercise DB, The Unlicense; its photos are not used). An inexact name gets a "Did you mean" choice, and a move with no matching figure is left without a picture. See `tools/fig/README.md` to add or change a move. The 3D body is CC BY-SA 4.0 (`public/fig/BODY-LICENSE.txt`).
 
+## Skill library
+
+`src/data/core.json` has the first 25 skills and `src/data/skills2.json` the rest. Each skill has a category (`cat`), a type of move (`sub`), a difficulty from 1 to 10 and its steps. The categories and levels are defined in `src/engine/library.ts`, the search in `src/engine/find.ts`. To add a skill, add it to `skills2.json`; every step must name an exercise that has a figure. Tests check all of this.
+
 ## Brand
 
 Name: FlexIQ. Tagline: "Set the goal. Count the reps." The logo is a rainbow-bordered tile with a progress ring and check, drawn in `src/ui/Logo.tsx` and `public/icon.svg`. Black (#0b0d10) by default, with a pair of rainbow colours per tab: lime #c6ff3d, cyan #3de7ff, magenta #ff3dcb, orange #ff8a3d, violet #a78bff, yellow #ffe03d. The home-screen PNG icons are embedded in `index.html` and `public/manifest.webmanifest` as data URIs.

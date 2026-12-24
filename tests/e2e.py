@@ -5,7 +5,7 @@ import base64, json, re, sys, time, traceback, threading, http.server, functools
 from playwright.sync_api import sync_playwright, expect, TimeoutError as PWTimeout
 
 ROOT = os.environ.get('SITE', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PORT = 8799
+PORT = int(os.environ.get('PORT', 8799))
 BASE = f'http://localhost:{PORT}/calisthenics-coach/'
 API = 'https://bucbkcqgsazuvujamvga.supabase.co'
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -328,12 +328,31 @@ def _(t):
     t.click('Make this my main goal'); t.click('Remove from my paths'); t.see('removed from your paths'); t.click('Undo')
     t.p.get_by_role('link', name='Skills').click(); expect(t.p.locator('.pathcard').first).to_contain_text('Ring sit holds'); t.p.locator('.pathcard').first.click()
     t.click('Delete this skill'); t.see('deleted')
-    expect(t.p.locator('ul.list button').first).to_be_visible()
-    for i in range(t.p.locator('ul.list button').count() - 1):  # one fewer after the first is added
-        t.p.locator('ul.list button').nth(i).click(); expect(t.p.locator('ol.tree')).to_be_visible()
-        if i == 0: t.click('Add to my paths'); t.see('Remove from my paths')
-        t.click('Back')
+    expect(t.p.locator('.catgrid button')).to_have_count(6)
     assert not t.overflow()
+
+@test('skills: browse by category, type and level, and search', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Skills').click(); t.see('Find a skill'); total = 0
+    for name, sub in [('Push', 'Dips'), ('Pull', 'Levers'), ('Abs & core', 'Hanging abs'), ('Legs', 'Single leg'), ('Handstands', 'Arm balances'), ('Flexibility', 'Splits')]:
+        t.p.locator('.catgrid button').filter(has=t.p.get_by_text(name, exact=True)).click(); expect(t.p.locator('h1')).to_have_text(name)
+        n = t.p.locator('.skillcard').count(); total += n; assert n == t.p.locator('.skillcard .thumb').count() and n > 5, (name, n)
+        t.p.get_by_role('radio', name=sub, exact=True).click(); expect(t.p.locator('.skillsec')).to_have_count(1); assert 0 < t.p.locator('.skillcard').count() < n
+        t.p.get_by_role('radio', name='Intermediate').click(); assert not t.overflow(), name
+        t.p.locator('.skillcard').first.click(); expect(t.p.locator('ol.tree')).to_be_visible(); assert t.p.locator('.node').count() == t.p.locator('.node .thumb').count(); assert not t.overflow()
+        t.click('Back'); expect(t.p.get_by_role('radio', name=sub, exact=True)).to_have_attribute('aria-checked', 'true')  # back to the same list
+        t.click('Back')
+    assert total > 140, total
+    t.p.get_by_label('Search skills').fill('inverted row'); expect(t.p.locator('.skillcard').first).to_contain_text('Australian row'); t.p.locator('.skillcard').first.click()
+    t.click('Add to my paths'); t.see('Remove from my paths'); t.click('Back'); expect(t.p.locator('.skillcard').first).to_contain_text('On my paths')
+    t.p.get_by_label('Search skills').fill('zorblax'); t.see('You can add it yourself'); t.click('New skill'); t.see('What kind of move is it?'); t.close_sheet()
+    t.p.get_by_label('Search skills').fill(''); t.click('Show all'); expect(t.p.locator('.pathcard').last).to_contain_text('Australian row')
+
+@test('skills: every new move plays its own figure')
+def _(t):
+    t.guest(); ids = list(json.load(open(ROOT + '/src/data/skills2.json'))['skills'])
+    for k in ids[::9]:
+        t.open('/skills/' + k); t.p.locator('.node > button').last.click(); expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); expect(t.p.locator('.sheet .demo .note')).to_have_count(0); t.see('How to do it')
 
 @test('skills: log a node from its tree')
 def _(t):

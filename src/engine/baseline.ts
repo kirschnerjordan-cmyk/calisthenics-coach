@@ -1,4 +1,4 @@
-import { allSkillKeys, exOf, skillDef } from './library';
+import { SKILLS, allSkillKeys, exOf, skillDef } from './library';
 import { markDone, skillTree } from './training';
 import { todayStr } from './dates';
 import type { SkillLevel, State } from './types';
@@ -35,7 +35,8 @@ function facts(a: Answers) {
   if (n('pull') >= 1) { sure.strict_pullup = n('pull'); Object.assign(implied, { dead_hang: 60, active_hang: 30, scap_pullup: 10, assisted_pullup: 8, foot_assisted_pullup: 8, negative_pullup: 5, pullup_singles: 1 }); }
   if (n('hang') >= 10) sure.dead_hang = n('hang');
   if (n('push') >= 1) sure.pushup = n('push');
-  if (n('push') >= 10) implied.scap_pushup = 15;
+  if (n('push') >= 10) Object.assign(implied, { scap_pushup: 15, knee_pushup: 15, incline_pushup: 15 });
+  if (n('pull') >= 3) Object.assign(implied, { aussie_row: 12, flexed_hang: 10 });
   if (n('push') >= 25) implied.wide_pushup = 10;
   if (n('push') >= 40) Object.assign(implied, { diamond_pushup: 10, decline_pushup: 12 });
   if (n('dip') >= 1) { sure.bar_dip = n('dip'); Object.assign(implied, { pb_support: 30, seated_support: 30, scap_dip: 10, bench_dip: 15, assisted_dip: 8, negative_dip: 5 }); }
@@ -77,6 +78,16 @@ export function startingStep(levels: SkillLevel[], a: Answers): number {
 export const BASELINE_NOTE = 'From your starting check';
 /** Notes on steps that setup ticked, rather than training. */
 export const OURS = [BASELINE_NOTE, 'Set in setup'];
+
+/** Ticks the starting steps of skills that joined the library after someone took the check. Paths they have touched are left alone. */
+export function seedNewSkills(S: State) {
+  if (!S.baseline?.a) return;
+  for (const k of Object.keys(SKILLS)) {
+    if (S.skills[k]) continue;
+    const upTo = startingStep(SKILLS[k].levels, S.baseline.a);
+    for (let i = 0; i < upTo; i++) markDone(S, k, i, BASELINE_NOTE);
+  }
+}
 
 /** Applies the answers to every skill path and sets first targets. Steps ticked by hand or by training are left alone. */
 export function applyBaseline(S: State, raw: Answers) {

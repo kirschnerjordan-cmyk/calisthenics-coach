@@ -13,7 +13,7 @@ describe('exercise list', () => {
     expect(find('quad stretch', true).found?.fig).toBe('stretch_quad');
     expect(find("Child's Pose", true).found?.fig).toBe('stretch_child');
     expect(find('Sleeper stretch', true).found).toMatchObject({ n: 'Sleeper stretch', fig: null });
-    expect(find('Superman', true).found?.fig).toBeNull(); // never a push-up figure for a stretch
+    expect(find('Superman', true).found?.fig).toBe('arch_hold'); // the hold, never the push-up
   });
   it('offers choices for a near miss and nothing for a made-up name', async () => {
     const find = await loadCatalog();

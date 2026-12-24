@@ -93,13 +93,13 @@ describe('steps for a new skill', () => {
   it('finds the skill behind different spellings', () => {
     for (const n of ['dragon flag', 'Dragon Flags', 'dragon fly', 'DRAGON-FLAG', 'full dragon flag']) expect(from(n)).toMatchObject({ from: 'path', id: 'dragonflag' });
     expect(from('hspu')).toMatchObject({ from: 'path', id: 'hspu' }); expect(from('pullups')).toMatchObject({ from: 'path', id: 'pullup' });
-    expect(from('L sit pull ups')).toMatchObject({ from: 'known', n: 'L-sit pull-up' });
-    expect(from('tuck planche')).toMatchObject({ from: 'known' }); expect(from('chest to bar pull up')).toMatchObject({ from: 'known' });
+    expect(from('L sit pull ups')).toMatchObject({ from: 'path', id: 'lsitpull' }); expect(from('body rows')).toMatchObject({ from: 'path', id: 'aussierow' }); expect(from('sit ups')).toMatchObject({ from: 'path', id: 'situp' });
+    expect(from('tuck planche')).toMatchObject({ from: 'path', id: 'tuckplanche' }); expect(from('chest to bar pull up')).toMatchObject({ from: 'known' });
   });
   it('ends every known skill on the skill itself, easiest first, with valid steps', () => {
-    const b = from('tuck planche'); if (b.from !== 'known') throw new Error(); expect(b.levels.at(-1)!.ex).toEqual(['tuck_planche']);
+    const b = from('planche lean'); if (b.from !== 'known') throw new Error(); expect(b.levels.at(-1)!.ex).toEqual(['planche_lean']);
     for (const n of ['Chin-up', 'Skin the cat', 'Shrimp squat', 'Ring muscle-up', 'V-up', 'Front lever raise', 'Iron cross']) {
-      const x = from(n); if (x.from !== 'known') throw new Error(n);
+      const x = from(n); if (x.from !== 'path') throw new Error(n);
       expect(x.levels.length).toBeGreaterThan(3); expect(x.levels.every(l => l.n.length <= 60)).toBe(true);
       expect(x.levels.flatMap(l => l.ex || []).filter(e => !Object.hasOwn(demos.ex, e))).toEqual([]);
     }
@@ -109,7 +109,7 @@ describe('steps for a new skill', () => {
     expect(buildSteps('Zorblax', 'core')).toMatchObject({ from: 'type', kind: 'core', n: 'Zorblax' });
   });
   it('keeps exercises on steps that were not reworded', () => {
-    const b = from('Chin-up'); if (b.from !== 'known') throw new Error();
+    const b = from('Chin-up'); if (b.from !== 'path') throw new Error();
     const out = levelsFrom(['Something new', b.levels[0].n], b.levels); expect(out[0].ex).toBeUndefined(); expect(out[1].ex).toEqual(['dead_hang']);
   });
 });
