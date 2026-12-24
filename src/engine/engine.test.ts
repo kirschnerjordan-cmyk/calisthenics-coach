@@ -205,8 +205,8 @@ describe('the look and the level', () => {
     expect(save({})).toBe('dark');
   });
   it('starts at level 1 and rises with XP', () => {
-    expect(levelOf(0)).toMatchObject({ level: 1, toNext: 100 });
-    expect(levelOf(100)).toMatchObject({ level: 2, into: 0, toNext: 300 });
+    expect(levelOf(0)).toMatchObject({ level: 1, toNext: 500 });
+    expect(levelOf(500)).toMatchObject({ level: 2, into: 0, toNext: 1500 });
     expect(xpOf(sampleState())).toBeGreaterThanOrEqual(0);
   });
 });

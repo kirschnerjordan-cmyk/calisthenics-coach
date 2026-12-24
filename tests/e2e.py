@@ -290,7 +290,7 @@ def _(t):
     t.see('Shoulder rehab'); t.click('Start Shoulder rehab'); t.see('1 of 4'); t.see('Sleeper stretch'); t.see('Lie on the sore side.')
     t.click('Next', True); t.see('Cat-cow'); t.click('Next', True); t.see('10 reps'); t.see('Set 1 of 2'); expect(t.b('Pause', True)).to_have_count(0)
     t.click('Start timer'); t.p.wait_for_timeout(1300); t.click('Stop', True); assert t.p.get_by_role('timer').inner_text() != '0:00', 'stopwatch did not run'; t.fill('Reps done', '7')
-    t.click('Next', True); t.see('Set 2 of 2'); t.click('Finish'); t.see('+25 XP'); t.click('Back to Home'); t.see('This week')
+    t.click('Next', True); t.see('Set 2 of 2'); t.click('Finish'); t.see('+50 XP'); t.click('Back to Home'); t.see('This week')
     t.p.get_by_role('link', name='Stretch').click(); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); expect(t.b('Save routine')).to_be_visible(timeout=90000); t.click('Save routine'); expect(t.p.get_by_role('region', name='Shoulder rehab')).to_contain_text('Sleeper hold', timeout=30000)
     t.click('Delete Shoulder rehab'); t.see('Routine deleted.'); t.click('Undo'); t.see('Shoulder rehab'); assert not t.overflow()
     head = t.p.get_by_role('region', name='Shoulder rehab').locator('.routine-head'); expect(t.p.get_by_role('region', name='Shoulder rehab').locator('.stretchlist')).to_be_hidden()

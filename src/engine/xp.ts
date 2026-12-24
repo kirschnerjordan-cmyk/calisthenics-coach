@@ -3,7 +3,7 @@ import { OURS } from './baseline';
 import type { State } from './types';
 
 /** What each thing is worth. Shown to the person, so the rules and the maths can't disagree. */
-export const XP = { log: 50, rep: 1, holdSec: 5, record: 100, step: 150, minute: 1, km: 5, stretch: 25 };
+export const XP = { log: 50, rep: 1, holdSec: 5, record: 100, step: 150, minute: 1, km: 5, stretch: 50 };
 
 /** One silly typo must not hand out a level. */
 const MAX_REPS = 100, MAX_SEC = 600;
@@ -31,10 +31,10 @@ export function xpParts(S: State) {
 }
 export const xpOf = (S: State): number => xpParts(S).reduce((n, p) => n + p.xp, 0);
 
-/** Level L starts at 100 * (L - 1)² XP, so early levels come quickly. */
-export const levelStart = (level: number) => 100 * (level - 1) ** 2;
+/** Level L starts at 500 * (L - 1)² XP, so even the first level up takes a few sessions. */
+export const levelStart = (level: number) => 500 * (level - 1) ** 2;
 export function levelOf(xp: number) {
-  const level = Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1;
+  const level = Math.floor(Math.sqrt(Math.max(0, xp) / 500)) + 1;
   const floor = levelStart(level), next = levelStart(level + 1);
   return { level, into: xp - floor, span: next - floor, toNext: next - xp };
 }
