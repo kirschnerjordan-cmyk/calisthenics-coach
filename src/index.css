@@ -417,9 +417,9 @@ button.score { color: inherit; font: inherit; text-align: left; cursor: pointer;
 .act:active { transform: scale(.96); }
 
 /* sign-in */
-.perks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.perks li { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font-size: var(--small); font-weight: 700; color: var(--lime); }
-.perks li:nth-child(2) { color: var(--cyan); } .perks li:nth-child(3) { color: var(--magenta); } .perks li:nth-child(4) { color: var(--orange); }
+.perks { display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.perks li { padding: 5px 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--lime); }
+.perks li:nth-child(2) { color: var(--cyan); } .perks li:nth-child(3) { color: var(--violet); } .perks li:nth-child(4) { color: var(--magenta); } .perks li:nth-child(5) { color: var(--orange); }
 :root[data-theme=light] .perks li { color: var(--text); }
 .auth .logo { filter: drop-shadow(0 14px 30px rgb(61 231 255 / .35)); }
 .confetti { position: fixed; inset: 0; z-index: 80; pointer-events: none; }

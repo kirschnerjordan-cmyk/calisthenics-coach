@@ -14,7 +14,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <Logo size={96} />
         <h1 className="display">Master your <span className="rainbow">movements</span></h1>
         <p className="sub">Short calisthenics sessions, a skill tree, weight training and cardio in one tracker.</p>
-        <ul className="perks" aria-label="Inside"><li>Calisthenics</li><li>Skill trees</li><li>Weight training</li><li>Cardio</li><li>Streaks</li></ul>
+        <ul className="perks" aria-label="Inside"><li>Calisthenics</li><li>Skill trees</li><li>Weights</li><li>Cardio</li><li>Streaks</li></ul>
       </div>
       <div className="auth-card">{children}</div>
       <LegalLinks />
