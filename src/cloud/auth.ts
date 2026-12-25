@@ -1,7 +1,7 @@
 import { createStore, readJSON, writeJSON } from '../engine/tiny';
 
 // Accounts on Supabase, called over plain HTTPS. The publishable key is safe to ship:
-// the database is protected by row-level security and sign-up is limited to approved emails on the server.
+// the database is protected by row-level security, and every account's sign-ins are logged on the server.
 const API = 'https://bucbkcqgsazuvujamvga.supabase.co';
 const KEY = 'sb_publishable_NkVIKi-ITHr3LbM61byd1w_idOFBYas';
 const SESSION_KEY = 'calicoach-session-v1';
@@ -25,7 +25,7 @@ function friendly(status: number, body: Record<string, unknown>): string {
   const raw = `${body.error_code || ''} ${body.code || ''} ${body.msg || ''} ${body.message || ''} ${body.error_description || ''}`.toLowerCase();
   if (/not authorized|email_address_not_authorized|error sending/.test(raw)) return 'We couldn’t send a confirmation email to that address. Nothing was created. Try again later, or carry on as a guest.';
   if (/invalid login|invalid_credentials/.test(raw)) return 'That email and password don’t match.';
-  if (/not approved|database error|unexpected_failure/.test(raw)) return 'Accounts are invite-only right now, and that email isn’t on the list yet. You can still try everything as a guest.';
+  if (/database error|unexpected_failure/.test(raw)) return 'We couldn’t create your account just now. Try again in a moment, or carry on as a guest.';
   if (/already registered|user_already_exists/.test(raw)) return 'That email already has an account. Sign in instead.';
   if (/weak_password|at least/.test(raw)) return 'Choose a longer password (at least 8 characters).';
   if (/same_password/.test(raw)) return 'Choose a password you haven’t used here before.';

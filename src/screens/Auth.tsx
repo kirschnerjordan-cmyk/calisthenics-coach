@@ -99,7 +99,7 @@ export function AuthScreen() {
       </form>
       <div className="auth-guest">
         <Btn block onClick={() => setPrefs({ guest: true, told: true })}>Try as a guest</Btn>
-        <p className="small muted">Accounts are invite-only for now. Look around as a guest: nothing is saved until you create an account. We count guest devices with a random ID, which you can turn off in Profile (<a href="#/privacy">privacy</a>). By continuing you agree to the <a href="#/terms">Terms</a>.</p>
+        <p className="small muted">Create an account to save your progress. Or look around as a guest: nothing is saved until you create an account. We count guest devices with a random ID, which you can turn off in Profile (<a href="#/privacy">privacy</a>). By continuing you agree to the <a href="#/terms">Terms</a>.</p>
       </div>
     </Shell>
   );
