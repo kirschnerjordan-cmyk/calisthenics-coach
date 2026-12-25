@@ -237,13 +237,13 @@ let typed = '';
 /** One skill as a picture card. */
 function SkillCard({ id, from, where }: { id: string; from: string; where?: boolean }) {
   const S = useS();
-  const d = skillDef(S, id)!, on = pathSkills(S).includes(id), c = CATS.find(x => x.id === catOf(S, id))!;
+  const d = skillDef(S, id)!, on = pathSkills(S).includes(id), c = CATS.find(x => x.id === catOf(S, id));
   return (
     <li className={pathClass(S, id)}>
       <button type="button" className="skillcard" onClick={() => openSkill(id, from)}>
         <Thumb id={goalEx(S, id)} />
         <b>{d.n}</b>
-        <span className="small muted">{where ? `${c.n} · ` : ''}{levelName(d.diff)}</span>
+        <span className="small muted">{where && c ? `${c.n} · ` : ''}{levelName(d.diff)}</span>
         {on && <span className="tagx current">On my paths</span>}
       </button>
     </li>

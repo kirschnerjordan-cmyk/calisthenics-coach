@@ -34,7 +34,6 @@ export const CATS: { id: Cat; n: string; about: string; pic: string; subs: strin
   { id: 'plyo', n: 'Plyometrics', about: 'Jumps, hops, bounds and explosive moves', pic: 'box_jump', subs: ['Jumps', 'Hops & bounds', 'Box', 'Upper body'] },
   { id: 'rings', n: 'Rings', about: 'Supports, dips, pulls and levers on gymnastic rings', pic: 'ring_lsit', subs: ['Support & dips', 'Pulls & rows', 'Push-ups & core', 'Levers & hangs'] },
   { id: 'balance', n: 'Handstands', about: 'Handstands and arm balances', pic: 'freestanding_hs', subs: ['Handstands', 'Handstand push-ups', 'Arm balances'] },
-  { id: 'flex', n: 'Flexibility', about: 'Splits, hips, back and shoulders', pic: 'back_bridge', subs: ['Splits', 'Hips & hamstrings', 'Back & shoulders'] },
   { id: 'tricks', n: 'Flips & tricks', about: 'Backflips, rolls, cartwheels and bar tricks', pic: 'layout_backflip', subs: ['Rolls & cartwheels', 'Handsprings & kip-ups', 'Flips', 'Bar tricks'] },
 ];
 export type Level = 'Beginner' | 'Intermediate' | 'Advanced' | 'Elite';
