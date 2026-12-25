@@ -468,6 +468,7 @@ button.thumb { min-height: 52px; }
 .steplist { margin: 8px 0 16px; background: var(--bg); }
 .steplist .num { min-width: 20px; color: var(--muted); }
 .steps-h { margin: 0; }
+.nextline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 4px 0 10px; }
 .upnext { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; }
 .stretchlist li { align-items: center; }
 .node .grow .tagx { margin-top: 4px; }

@@ -173,6 +173,7 @@ export default function Workout() {
         <Btn small onClick={pause} aria-pressed={paused}><Icon n={paused ? 'play' : 'pause'} size={16} />{paused ? 'Resume' : 'Pause'}</Btn>
       </div>
       <Bar value={done} max={total} label={`Sets done: ${done} of ${total}`} />
+      {!paused && later[0] && <p className="nextline small" aria-label="Next exercise"><span className="eyebrow">Next</span><b>{later[0].name}</b><span className="muted">{later[0].sub}</span></p>}
       {paused
         ? <section className="card pausecard"><h1 className="display">Paused</h1><p className="muted">The clock and the rest timer are stopped.</p><Btn kind="pri" block className="big" onClick={pause}>Resume workout</Btn></section>
         : a.rest ? <Rest a={a} S={S} paused={paused} /> : <SetCard a={a} S={S} onFinish={() => finish(false)} />}
