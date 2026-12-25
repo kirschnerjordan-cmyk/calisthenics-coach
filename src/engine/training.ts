@@ -205,13 +205,25 @@ function stepToward(S: State, own: string, ex: string, taken: Set<string>): Skil
  */
 export function syncPlan(S: State) {
   const days = inWeekOrder(S.calDays);
-  const sample = Object.keys(S.sessions).filter(k => !S.sessions[k].plan && !S.sessions[k].old).sort();
+  const sample = Object.keys(S.sessions).filter(k => !S.sessions[k].plan && !S.sessions[k].old && !S.sessions[k].mine).sort();
   let keys = sample;
   if (!sample.length) {
     const sig = planSig(S);
-    if (S.planSig === sig) return;
+    keys = Object.keys(S.sessions).filter(k => S.sessions[k].plan).sort();
+    if (S.planSig !== sig) keys = buildPlan(S, sig, days);
+  }
+  for (let d = 0; d < 7; d++) S.schedule[String(d)] = { cal: null };
+  if (keys.length) days.forEach((d, i) => { S.schedule[String(d)].cal = keys[i % keys.length]; });
+  // A day the person gave to one of their own workouts shows that workout.
+  for (const d of Object.keys(S.myDays || {})) { if (S.sessions[S.myDays[d]]?.mine && S.schedule[d]) S.schedule[d].cal = S.myDays[d]; else delete S.myDays[d]; }
+}
+
+/** Rebuilds the planned sessions from the chosen skills. The person's own workouts are left alone. */
+function buildPlan(S: State, sig: string, days: number[]): string[] {
+  let keys: string[] = [];
+  {
     S.planSig = sig;
-    for (const k of Object.keys(S.sessions)) delete S.sessions[k];
+    for (const k of Object.keys(S.sessions)) if (!S.sessions[k].mine) delete S.sessions[k];
     const focus = pathSkills(S).map(id => {
       const def = skillDef(S, id)!, t = skillTree(S, id);
       if (t.paused) return null;
@@ -245,8 +257,7 @@ export function syncPlan(S: State) {
       });
     }
   }
-  for (let d = 0; d < 7; d++) S.schedule[String(d)] = { cal: null };
-  if (keys.length) days.forEach((d, i) => { S.schedule[String(d)].cal = keys[i % keys.length]; });
+  return keys;
 }
 
 // ---------- the week ----------

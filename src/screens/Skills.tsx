@@ -16,6 +16,7 @@ import { auth } from '../cloud/auth';
 import { NO_REFERENCE, sendMoveRequest, youtubeLink } from '../cloud/requests';
 import { Btn, Choice, Empty, Field, Header, Icon, Sheet, go } from '../ui/kit';
 import { DemoPlayer, HowToText, Thumb } from '../ui/Demo';
+import { AddToWorkout } from './Build';
 import type { Skill, SkillLevel, State } from '../engine/types';
 
 /** Steps typed by hand show a picture only when their name is exactly a move we have. */
@@ -155,6 +156,7 @@ function NodeRow({ node, demo, onOpen, action }: { node: Node; demo: string | nu
 
 function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null; onClose: () => void }) {
   const [note, setNote] = useState('');
+  const [adding, setAdding] = useState(false);
   const S = useS(), tree = skillTree(S, skill);
   if (!node) return null;
   const demo = stepDemo(S, skill, node.i), how = skillDef(S, skill)?.levels[node.i]?.how;
@@ -166,6 +168,8 @@ function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null;
       <p className="target">{node.target}</p>
       {(node.exId || demo?.exact) && <HowToText id={node.exId || demo!.id} />}
       {how?.length ? <details open={!demo}><summary>How to do it</summary><ol>{how.map((t, i) => <li key={i}>{t}</li>)}</ol></details> : null}
+      {node.exId && <Btn block onClick={() => setAdding(true)}><Icon n="plus" />Add to one of my workouts</Btn>}
+      <AddToWorkout exId={adding ? node.exId : null} onClose={() => setAdding(false)} />
       {node.status === 'done' ? <>
         <p className="note ok">{node.manual ? `You marked this done on ${fmtShort(node.date!)}.` : `Done from your logged sets on ${fmtShort(node.date!)}.`}</p>
         {node.manual && <Btn block onClick={() => act('Node reset.', s => resetNode(s, skill, node.i))}>Reset this node</Btn>}

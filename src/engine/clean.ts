@@ -67,9 +67,11 @@ export function cleanState(raw: Obj): Obj {
   r.machines = list(r.machines).filter(m => typeof m.id === 'string');
   if (r.sessions != null) {
     const s = dict(r.sessions, v => isObj(v) && Array.isArray(v.items));
-    for (const k of Object.keys(s)) s[k] = { ...s[k], n: text(s[k].n, 200) || 'Workout', focus: s[k].focus == null ? undefined : text(s[k].focus, 400), items: list(s[k].items).filter(i => typeof i.exId === 'string' && !BANNED.has(i.exId)) };
+    for (const k of Object.keys(s)) s[k] = { ...s[k], n: text(s[k].n, 200) || 'Workout', focus: s[k].focus == null ? undefined : text(s[k].focus, 400), items: list(s[k].items).filter(i => typeof i.exId === 'string' && !BANNED.has(i.exId)).slice(0, 60).map(i => ({ ...i, sets: i.sets == null ? undefined : between(i.sets, 1, 20), rest: i.rest == null ? undefined : between(i.rest, 0, 900) ?? 60 })) };
     r.sessions = s;
   }
+  r.myDays = dict(r.myDays, v => typeof v === 'string' && v.length <= 80 && !BANNED.has(v));
+  for (const d of Object.keys(r.myDays)) if (!/^[0-6]$/.test(d)) delete r.myDays[d];
   if (r.rx != null) r.rx = dict(r.rx, v => isObj(v) && fin(v.sets) && v.sets >= 1 && v.sets <= 50 && fin(v.lo) && fin(v.hi));
   if (r.schedule != null) r.schedule = dict(r.schedule, isObj);
   if (r.overrides != null) r.overrides = dict(r.overrides, isObj);

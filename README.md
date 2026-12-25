@@ -30,6 +30,14 @@ The Weights tab logs gym sessions (sets, reps, weight) and has a library of abou
 
 `src/data/core.json` has the first 25 skills and `src/data/skills2.json` the rest. Each skill has a category (`cat`), a type of move (`sub`), a difficulty from 1 to 10 and its steps. The categories and levels are defined in `src/engine/library.ts`, the search in `src/engine/find.ts`. To add a skill, add it to `skills2.json`; every step must name an exercise that has a figure. Tests check all of this.
 
+## Plyometrics and rings
+
+Two of the skill sections. Their exercises are written in `tools/fig/rings_plyo.py` (names, captions, muscles, how-to); `python3 rings_plyo.py` writes them into `source.json`, `src/data/demos.json` and `src/data/ex8.json`. The jumps themselves are in `tools/fig/plyo.js`, in the same timed format as the flips, and the ring positions are in `poses.js` under "rings". An exercise with `rings: 1` in `source.json` is drawn on rings in place of a bar. `python3 strip.py out.png id 8` shows a move frame by frame, and `python3 toes.py id` prints how high each foot is at every position.
+
+## Build your own workout
+
+Home has "My workouts". A workout a person builds (`src/screens/Build.tsx`, `src/engine/myworkouts.ts`) is saved with the planned sessions as `mine: true` and is never changed when the plan is rebuilt. The plan stays the default: a built workout only takes a weekday when the person gives it one (`myDays`). Exercises are picked by section or by search, and any skill step can be sent to a workout from its sheet.
+
 ## Brand
 
 Name: FlexIQ. Tagline: "Set the goal. Count the reps." The logo is a rainbow-bordered tile with a progress ring and check, drawn in `src/ui/Logo.tsx` and `public/icon.svg`. Black (#0b0d10) by default, with a pair of rainbow colours per tab: lime #c6ff3d, cyan #3de7ff, magenta #ff3dcb, orange #ff8a3d, violet #a78bff, yellow #ffe03d. The home-screen PNG icons are embedded in `index.html` and `public/manifest.webmanifest` as data URIs.
@@ -40,7 +48,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`, `goalrep-d
 
 - `src/engine` – the one data model and everything derived from it: types, store (guest and account data kept apart), training rules and skill tree, weekly plan, the starting check (`baseline.ts`), steps for new skills (`skillbuild.ts`), units, stats, validation.
 - `src/cloud` – accounts and sync over the Supabase REST API. Local first, queued while offline, most recent edit wins.
-- `src/screens` – Sign-in, Setup, Home, Workout (runner), Skills (tree), Cardio, Weights (gym log and lift library), Stretch, Progress, Profile.
+- `src/screens` – Sign-in, Setup, Home, Workout (runner), Build (your own workout), Skills (tree), Cardio, Weights (gym log and lift library), Stretch, Progress, Profile.
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
 - `public` – icons, web app manifest, service worker.
 - `src/screens/Legal.tsx` – privacy policy, consumer health data policy, terms and licenses. Set `CONTACT` there, and change `LEGAL_VERSION` in `src/cloud/auth.ts` when the wording changes in a way that matters.

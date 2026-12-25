@@ -330,26 +330,26 @@ def _(t):
     t.fill('Skill name', 'dragon fly'); t.see('Steps to Dragon flag'); expect(t.p.locator('.steplist li')).to_have_count(5); expect(t.p.locator('.steplist .thumb')).to_have_count(5)
     t.fill('Skill name', 'Zorblax'); t.see('What kind of move is it?'); t.click('Add skill'); t.see('Pick what kind of move it is.')
     t.sheet().get_by_role('radio', name='Core').click(); t.see('Steps to Zorblax')
-    t.fill('Skill name', 'Ring sit hold'); t.see('Steps to Ring sit hold'); t.click('Edit', True); t.fill('Steps, easiest first', 'one'); t.click('Add skill'); t.see('at least two steps')
+    t.fill('Skill name', 'Stool sit hold'); t.see('Steps to Stool sit hold'); t.click('Edit', True); t.fill('Steps, easiest first', 'one'); t.click('Add skill'); t.see('at least two steps')
     t.fill('Steps, easiest first', 'Tuck hold\nOne leg\nFull'); t.click('Add skill')
     expect(t.p.locator('ol.tree')).to_be_visible(timeout=60000)
-    t.see('Ring sit hold'); t.see('Current')
+    t.see('Stool sit hold'); t.see('Current')
     t.p.locator('.tree .node > button').nth(2).click(); t.fill('Level or reps note', '3 reps'); t.click('Skip to this node'); t.see('Skipped ahead')
     t.p.locator('.tree .node > button').nth(0).click(); t.click('Unskip this node')
     t.p.locator('.tree .node > button').nth(0).click(); t.sheet().get_by_role('button', name='Mark done').click(); t.see('Marked done.')
     t.p.locator('.tree .node > button').nth(0).click(); t.click('Reset this node'); t.see('Node reset.')
     t.click('Pause this path'); t.click('Resume this path')
-    t.click('Edit this skill'); t.fill('Skill name', 'Ring sit holds'); t.click('Save changes'); t.see('Ring sit holds')
+    t.click('Edit this skill'); t.fill('Skill name', 'Stool sit holds'); t.click('Save changes'); t.see('Stool sit holds')
     t.click('Make this my main goal'); t.click('Remove from my paths'); t.see('removed from your paths'); t.click('Undo')
-    t.p.get_by_role('link', name='Skills').click(); expect(t.p.locator('.pathcard').first).to_contain_text('Ring sit holds'); t.p.locator('.pathcard').first.click()
+    t.p.get_by_role('link', name='Skills').click(); expect(t.p.locator('.pathcard').first).to_contain_text('Stool sit holds'); t.p.locator('.pathcard').first.click()
     t.click('Delete this skill'); t.see('deleted')
-    expect(t.p.locator('.catgrid button')).to_have_count(7)
+    expect(t.p.locator('.catgrid button')).to_have_count(9)
     assert not t.overflow()
 
 @test('skills: browse by category, type and level, and search', nets=('fast', 'slow'))
 def _(t):
     t.guest(); t.p.get_by_role('link', name='Skills').click(); t.see('Find a skill'); total = 0
-    for name, sub in [('Push', 'Dips'), ('Pull', 'Levers'), ('Abs & core', 'Hanging abs'), ('Legs', 'Single leg'), ('Handstands', 'Arm balances'), ('Flexibility', 'Splits'), ('Flips & tricks', 'Bar tricks')]:
+    for name, sub in [('Push', 'Dips'), ('Pull', 'Levers'), ('Abs & core', 'Hanging abs'), ('Legs', 'Single leg'), ('Handstands', 'Arm balances'), ('Flexibility', 'Splits'), ('Flips & tricks', 'Bar tricks'), ('Plyometrics', 'Box'), ('Rings', 'Pulls & rows')]:
         t.p.locator('.catgrid button').filter(has=t.p.get_by_text(name, exact=True)).click(); expect(t.p.locator('h1')).to_have_text(name)
         n = t.p.locator('.skillcard').count(); total += n; assert n == t.p.locator('.skillcard .thumb').count() and n > 5, (name, n)
         t.p.get_by_role('radio', name=sub, exact=True).click(); expect(t.p.locator('.skillsec')).to_have_count(1); assert 0 < t.p.locator('.skillcard').count() < n
@@ -362,6 +362,31 @@ def _(t):
     t.click('Add to my paths'); t.see('Remove from my paths'); t.click('Back'); expect(t.p.locator('.skillcard').first).to_contain_text('On my paths')
     t.p.get_by_label('Search skills').fill('zorblax'); t.see('You can add it yourself'); t.click('New skill'); t.see('What kind of move is it?'); t.close_sheet()
     t.p.get_by_label('Search skills').fill(''); t.click('Show all'); expect(t.p.locator('.pathcard').last).to_contain_text('Australian row')
+
+@test('build your own workout from any section, put it on a day, run it, change it and delete it', nets=('fast', 'slow'))
+def _(t):
+    t.guest(); t.see('My workouts'); t.click('Build a workout'); expect(t.p.locator('h1')).to_have_text('Build a workout')
+    t.click('Save workout'); t.see('Add at least one exercise.')
+    t.click('Add exercises'); sh = t.sheet()
+    sh.get_by_role('radio', name='Push', exact=True).click(); sh.locator('.liftpick').filter(has_text=re.compile('^Push-ups')).first.click()
+    sh.get_by_label('Search exercises').fill('strict pull'); expect(sh.locator('.liftpick').first).to_contain_text('Strict pull-ups'); sh.locator('.liftpick').first.click()
+    sh.get_by_label('Search exercises').fill('zorblax'); t.see('No exercise called'); sh.get_by_label('Search exercises').fill('')
+    for cat, name in [('Plyometrics', 'Box jumps'), ('Rings', 'Ring rows')]:
+        sh.get_by_role('radio', name=cat, exact=True).click(); n = sh.locator('.liftrow').count(); assert n > 5 and n == sh.locator('.liftrow .thumb').count(), (cat, n)
+        sh.locator('.liftpick').filter(has_text=name).first.click(); assert not t.overflow(), cat
+    sh.get_by_role('button', name='Done · 4 exercises').click(); expect(t.p.locator('.buildrow')).to_have_count(4)
+    t.fill('Workout name', 'Day 1'); t.click('More: Sets of Push-ups'); t.click('Move Ring rows up'); t.click('Remove Strict pull-ups'); expect(t.p.locator('.buildrow')).to_have_count(3)
+    expect(t.p.locator('.buildrow').nth(1)).to_contain_text('Ring rows'); expect(t.p.locator('.buildrow').first).to_contain_text('4 sets'); assert not t.overflow()
+    t.b('Sunday', True).click(); t.see('in place of the one from your plan'); t.click('Save workout'); t.see('Workout added to My workouts.')
+    expect(t.p.locator('.hero h2')).to_have_text('Day 1'); t.see('my workout'); t.see('3 exercises · Sun'); assert not t.overflow()
+    t.click('Start workout'); t.see('Set 1 of 4'); expect(t.p.locator('.setcard h1')).to_have_text('Push-ups'); t.click('Done set'); t.click('Exit'); t.click('Save progress and exit'); t.see('Saved for today'); t.click('Back to Home')
+    t.see('Partly done')
+    t.click('Edit Day 1'); expect(t.p.locator('h1')).to_have_text('Edit workout'); expect(t.p.locator('.buildrow')).to_have_count(3); t.b('Sunday', True).click(); t.fill('Workout name', 'Jump day'); t.click('Save changes'); t.see('Workout saved.')
+    expect(t.p.locator('.hero h2')).not_to_have_text('Jump day'); t.see('Jump day'); t.click('Start Jump day'); t.see('Set 1 of 4'); t.click('Exit')
+    # an exercise can also be sent to a workout from its skill step
+    t.p.get_by_role('link', name='Skills').click(); t.p.locator('.catgrid button').filter(has=t.p.get_by_text('Rings', exact=True)).click(); t.p.locator('.skillcard').filter(has_text='Ring support hold').click()
+    t.p.locator('.tree .node > button').last.click(); t.click('Add to one of my workouts'); t.click('Jump day', True); t.see('added to Jump day'); t.close_sheet()
+    t.p.get_by_role('link', name='Home').click(); t.see('4 exercises'); t.click('Edit Jump day'); t.click('Delete this workout'); t.see('Jump day deleted.'); t.gone('Edit Jump day'); t.click('Undo'); t.see('4 exercises')
 
 @test('skills: every new move plays its own figure')
 def _(t):
