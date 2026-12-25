@@ -15,7 +15,7 @@ window.stand=(m,az)=>{S.mv={keys:[P],ph:[0],props:[],az};S.ph=[{m}];S.props([]);
 im=lambda b:Image.open(io.BytesIO(base64.b64decode(b))).convert('RGBA')
 moves={};
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);pg=b.new_page(viewport=dict(width=400,height=300));pg.on('pageerror',lambda e:print('ERR',str(e)[:300]))
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);pg=b.new_page(viewport=dict(width=400,height=300));pg.on('pageerror',lambda e:print('ERR',str(e)[:300]))
     pg.goto(f'http://127.0.0.1:{srv.server_port}/bake.html');pg.wait_for_function('window.READY===true',timeout=120000);pg.evaluate('('+JS+')()')
     seen={}
     for i in ids:

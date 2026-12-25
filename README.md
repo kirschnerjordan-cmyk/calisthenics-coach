@@ -22,6 +22,10 @@ GitHub Pages serves this branch as it is. `npm run build` writes the finished si
 Every built-in exercise has a 3D figure that performs it and a standing picture of the muscles it works, main muscles only, darker for harder work. `public/fig` holds the figure (`figure.js`), the body, the moves and the pictures. `src/data/demos.json` has the captions and muscles, and `src/ui/Demo.tsx` shows them. Tests fail if any built-in exercise or skill step has no visual.
 Names people type for their own stretches and skills are checked against `src/engine/catalog.ts` (the app's moves, common physio stretches, and names and instructions from Free Exercise DB, The Unlicense; its photos are not used). An inexact name gets a "Did you mean" choice, and a move with no matching figure is left without a picture. See `tools/fig/README.md` to add or change a move. The 3D body is CC BY-SA 4.0 (`public/fig/BODY-LICENSE.txt`).
 
+## Weights library
+
+The Weights tab logs gym sessions (sets, reps, weight) and has a library of about 580 lifts, filed by body part and equipment. `src/data/lifts.json` is built by `python3 tools/lifts/build.py <Free Exercise DB exercises.json>`: the lifts with their own figure (`g_…` in `tools/fig/gym.js` and `gym_lifts.py`, written out by `python3 tools/fig/gym.py`), plus names from Free Exercise DB matched to the closest figure by the rules in that script. A lift whose figure is only the closest match says so on its page; a lift nothing resembles is left out. A lift a person can't find is saved to their own list and sent to the admin's "Moves people asked for" list as kind `weights` (`supabase/011_move_requests_weights.sql`).
+
 ## Skill library
 
 `src/data/core.json` has the first 25 skills and `src/data/skills2.json` the rest. Each skill has a category (`cat`), a type of move (`sub`), a difficulty from 1 to 10 and its steps. The categories and levels are defined in `src/engine/library.ts`, the search in `src/engine/find.ts`. To add a skill, add it to `skills2.json`; every step must name an exercise that has a figure. Tests check all of this.
@@ -36,7 +40,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`, `goalrep-d
 
 - `src/engine` – the one data model and everything derived from it: types, store (guest and account data kept apart), training rules and skill tree, weekly plan, the starting check (`baseline.ts`), steps for new skills (`skillbuild.ts`), units, stats, validation.
 - `src/cloud` – accounts and sync over the Supabase REST API. Local first, queued while offline, most recent edit wins.
-- `src/screens` – Sign-in, Setup, Home, Workout (runner), Skills (tree), Cardio, Progress, Profile.
+- `src/screens` – Sign-in, Setup, Home, Workout (runner), Skills (tree), Cardio, Weights (gym log and lift library), Stretch, Progress, Profile.
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
 - `public` – icons, web app manifest, service worker.
 - `src/screens/Legal.tsx` – privacy policy, consumer health data policy, terms and licenses. Set `CONTACT` there, and change `LEGAL_VERSION` in `src/cloud/auth.ts` when the wording changes in a way that matters.

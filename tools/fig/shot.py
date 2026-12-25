@@ -8,7 +8,7 @@ def run(page,outs,w=1200,h=800):
         def log_message(s,*a):pass
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=os.getcwd()));threading.Thread(target=srv.serve_forever,daemon=True).start()
     with sync_playwright() as p:
-        b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        b=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         pg=b.new_page(viewport=dict(width=w,height=h))
         pg.on('console',lambda m:print('>',m.text[:400]));pg.on('pageerror',lambda e:print('ERR',str(e)[:800]))
         pg.goto(f'http://127.0.0.1:{srv.server_port}/{page}');pg.wait_for_function('window.READY===true',timeout=120000)

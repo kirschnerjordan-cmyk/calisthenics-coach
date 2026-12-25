@@ -39,7 +39,7 @@ export interface Reference { link: string; image: string | null }
 export const NO_REFERENCE: Reference = { link: '', image: null };
 
 /** Queues a move to be built. The link and screenshot are optional. Needs an account. */
-export const sendMoveRequest = (name: string, kind: Kind | null, ref: Reference) =>
+export const sendMoveRequest = (name: string, kind: Kind | 'weights' | null, ref: Reference) =>
   api<null>('/rest/v1/move_requests', { body: { name: name.trim().slice(0, 60), kind, link: ref.link.trim() ? youtubeLink(ref.link) : null, image: ref.image }, prefer: 'return=minimal' });
 
 /** How many requests are waiting. Answers null for anyone but the admin. */

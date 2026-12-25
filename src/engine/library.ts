@@ -5,9 +5,10 @@ import ex3 from '../data/ex3.json';
 import ex4 from '../data/ex4.json';
 import ex5 from '../data/ex5.json';
 import ex6 from '../data/ex6.json';
+import ex7 from '../data/ex7.json';
 import more from '../data/skills2.json';
 
-const lib: any = { ...core, ex: { ...ex1, ...ex2, ...ex3, ...ex4, ...ex5, ...ex6 } };
+const lib: any = { ...core, ex: { ...ex1, ...ex2, ...ex3, ...ex4, ...ex5, ...ex6, ...ex7 } };
 import type { Exercise, Skill, State } from './types';
 import { todayStr } from './dates';
 import { METRIC } from './units';
@@ -41,7 +42,7 @@ export const levelName = (diff = 5): Level => LEVELS[diff <= 2 ? 0 : diff <= 5 ?
 export function sampleState(): State {
   const d = JSON.parse(JSON.stringify((lib as any).def));
   return {
-    ...d, v: 2, updatedAt: 0, logs: [], running: { runs: [] }, bw: [], stretch: [], myStretches: [], myRoutines: [], stretchKg: {}, stretchLog: [], calDays: [3, 6, 0], cardioDays: [], programStart: todayStr(),
+    ...d, v: 2, updatedAt: 0, logs: [], running: { runs: [] }, bw: [], stretch: [], myStretches: [], myRoutines: [], stretchKg: {}, stretchLog: [], weights: [], myLifts: [], calDays: [3, 6, 0], cardioDays: [], programStart: todayStr(),
     profile: { name: '', heightCm: null, weightKg: 70 },
     settings: { theme: 'dark', sound: true, vibrate: true, look: 2, units: { ...METRIC } },
   };

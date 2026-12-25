@@ -132,6 +132,8 @@ export interface State {
   stretchLog: StretchDone[];
   /** Gym sessions (weights). Loads are in kilograms. */
   weights: WeightLog[];
+  /** Names of lifts the person added because the library didn't have them. */
+  myLifts: string[];
   [k: string]: unknown;
 }
 

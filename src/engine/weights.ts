@@ -4,15 +4,12 @@ import type { State, WeightEntry, WeightLog, WeightSet } from './types';
 
 /** The gym split the person trains, with the lifts each session starts from. */
 export const SPLITS: { name: string; lifts: string[] }[] = [
-  { name: 'Chest & Back', lifts: ['Bench press', 'Incline dumbbell press', 'Cable crossover', 'Lat pulldown', 'Seated cable row', 'Dumbbell row'] },
+  { name: 'Chest & Back', lifts: ['Barbell bench press', 'Incline dumbbell press', 'Cable crossover', 'Lat pulldown', 'Seated cable row', 'Dumbbell bent-over row'] },
   { name: 'Shoulders & Arms', lifts: ['Overhead press', 'Lateral raise', 'Rear delt fly', 'Barbell curl', 'Hammer curl', 'Triceps pushdown'] },
-  { name: 'Push', lifts: ['Bench press', 'Overhead press', 'Incline dumbbell press', 'Lateral raise', 'Triceps pushdown', 'Skull crusher'] },
+  { name: 'Push', lifts: ['Barbell bench press', 'Overhead press', 'Incline dumbbell press', 'Lateral raise', 'Triceps pushdown', 'Skull crusher'] },
   { name: 'Pull', lifts: ['Lat pulldown', 'Seated cable row', 'Face pull', 'Barbell curl', 'Hammer curl', 'Rear delt fly'] },
-  { name: 'Legs', lifts: ['Squat', 'Leg press', 'Romanian deadlift', 'Leg extension', 'Leg curl', 'Calf raise'] },
+  { name: 'Legs', lifts: ['Barbell back squat', 'Leg press', 'Barbell Romanian deadlift', 'Leg extension', 'Seated leg curl', 'Calf raise'] },
 ];
-
-/** Names offered in the exercise box. Anything else can be typed in. */
-export const LIFT_NAMES = [...new Set(SPLITS.flatMap(s => s.lifts))].sort();
 
 const MAX_LOGS = 600, MAX_SETS = 20, MAX_ENTRIES = 20;
 
@@ -31,7 +28,7 @@ export function cleanWeights(raw: unknown): WeightLog[] {
       const sets: WeightSet[] = (Array.isArray(e.sets) ? e.sets : []).slice(0, MAX_SETS)
         .map((s: any) => ({ reps: num(s?.reps, 500), kg: num(s?.kg, 1000) }))
         .filter((s: WeightSet) => s.reps != null || s.kg != null);
-      const name = text(e.name, 40);
+      const name = text(e.name, 60);
       if (!name || !sets.length) continue;
       entries.push({ id: e.id.slice(0, 40), name, sets, note: text(e.note, 200) || undefined });
     }
