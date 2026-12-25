@@ -147,15 +147,22 @@ def _(t):
     t.done()
 
 # ---------- Sign-in screen ----------
-@test('weights: library, moving figure, log a session, add a lift we do not have')
+@test('weights: library, own workout, rest timer, last time, missing lift, no near-match video')
 def _(t):
-    t.guest(); p = t.p; p.get_by_role('link', name='Weights').click(); t.see('Lift library'); p.get_by_role('button', name='Browse the library').click()
-    p.get_by_label('Find a lift').fill('squat'); p.get_by_role('button', name='Barbell back squat').first.click()
+    t.guest(); p = t.p; B = lambda n, **k: p.get_by_role('button', name=n, **k); row = lambda n: p.locator('.liftpick', has_text=n).first
+    p.get_by_role('link', name='Weights').click(); t.see('Exercise library'); B('Browse the library').click()
+    p.get_by_label('Find an exercise').fill('squat'); row('Barbell back squat').click()
     expect(p.locator('figure.demo[data-state=on]')).to_be_visible(timeout=20000); t.see('How to do it'); assert not t.overflow(), 'lift page scrolls sideways'
-    p.get_by_role('button', name='Add to my session').click(); p.get_by_label('Barbell back squat set 1 reps').fill('5'); p.get_by_label('Barbell back squat set 1 weight in kg').fill('100')
-    p.get_by_role('button', name='Add a lift').click(); p.get_by_label('Find a lift').fill('machine bench'); t.see('Machine Bench Press'); p.get_by_label('Find a lift').fill('viking press'); t.see('We don’t have “viking press” yet.')
-    p.get_by_role('button', name='Add “viking press”').click(); p.get_by_label('viking press set 1 reps').fill('8'); p.get_by_role('button', name='Save session').click()
-    t.see('2 lifts · 2 sets · 500 kg lifted'); p.get_by_role('button', name='Browse the library').click(); p.get_by_role('button', name='My lifts').click(); t.see('viking press')
+    B('Close').last.click(); p.get_by_label('Find an exercise').fill('machine bench'); row('Machine Bench Press').click(); t.see('No video yet.'); expect(p.locator('figure.demo')).to_have_count(0)
+    B('Close').last.click(); p.get_by_label('Find an exercise').fill(''); B('Equipment and type').click(); B('Medicine ball').click(); t.see('17 exercises')
+    p.go_back(); B('Build a workout').click(); p.get_by_label('Find an exercise').fill('bench press'); row('Barbell bench press').click()
+    B('Add a lift').click(); p.get_by_label('Find an exercise').fill('viking press'); t.see('We don’t have “viking press” yet.'); B('Add “viking press”').click()
+    p.get_by_label('Workout name').fill('Push day'); B('Save workout').click(); B('Start Push day').click()
+    p.get_by_label('Barbell bench press set 1 reps').fill('8'); p.get_by_label('Barbell bench press set 1 weight in kg').fill('60')
+    B(re.compile('Barbell bench press set 1 done')).click(); expect(p.locator('.restbar [role=timer]')).to_be_visible(); B('Skip rest').click(); expect(p.locator('.restbar')).to_have_count(0)
+    B('Close').last.click(); t.see('Session in progress'); B('Continue').click(); B('Finish and save').click(); t.see('1 lift · 1 sets · 480 kg lifted')
+    B('Start Push day').click(); t.see('Last time:'); expect(p.get_by_label('Barbell bench press set 1 reps')).to_have_attribute('placeholder', '8')
+    B(re.compile('Barbell bench press set 1 done')).click(); expect(p.get_by_label('Barbell bench press set 1 weight in kg')).to_have_value('60'); B('Skip rest').click(); B('Finish and save').click(); t.see('2 sessions')
 @test('auth: validation, modes, eye toggle', nets=('fast', 'slow'))
 def _(t):
     t.open()
@@ -307,7 +314,7 @@ def _(t):
     t.p.get_by_role('link', name='Stretch').click(); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); expect(t.b('Save routine')).to_be_visible(timeout=90000); t.click('Save routine'); expect(t.p.get_by_role('region', name='Shoulder rehab')).to_contain_text('Sleeper hold', timeout=30000)
     t.click('Delete Shoulder rehab'); t.see('Routine deleted.'); t.click('Undo'); t.see('Shoulder rehab'); assert not t.overflow()
     head = t.p.get_by_role('region', name='Shoulder rehab').locator('.routine-head'); expect(t.p.get_by_role('region', name='Shoulder rehab').locator('.stretchlist')).to_be_hidden()
-    head.click(); t.p.get_by_role('region', name='Shoulder rehab').locator('.stretchrow').first.click(); t.see('History'); t.see('We don’t have an animation for this one yet.')
+    head.click(); t.p.get_by_role('region', name='Shoulder rehab').locator('.stretchrow').first.click(); t.see('History'); t.see('No video yet.')
     t.fill('Weight', '2'); t.click('Save weight'); t.see('Weight saved.'); t.close_sheet()
     t.click('New routine'); t.click('Add your own stretch'); t.fill('Stretch name', 'buterfly strech'); t.see('Did you mean:'); t.click('Add to routine'); t.see('Pick what you meant below')
     t.click('Butterfly stretch'); t.see('Found:'); t.click('Add to routine'); t.click('Add your own stretch'); t.fill('Stretch name', 'Zorblax wobble'); t.see('saved without a picture'); t.fill('Weight', '5'); t.click('Add to routine'); t.click('Save routine')
@@ -317,7 +324,7 @@ def _(t):
     t.seed(); t.fake.rows['u-jordan']['logs'] = [{'id': 'a', 'date': '2026-12-21', 'title': 'Pull day', 'entries': [{'exId': 'pullup', 'sets': [{'done': True, 'reps': 5}]}]}]
     t.fake.rows['u-jordan']['running'] = {'runs': [{'id': 'r', 'date': '2026-11-03', 'km': 3, 'sec': 900}]}
     t.open(); t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Hi, Jordan')
-    t.p.get_by_role('button', name=re.compile('week streak')).click(); t.see('Your history'); t.p.get_by_role('button', name='December 21: Calisthenics').click(); t.see('Pull day'); t.see('5 reps')
+    t.p.get_by_role('button', name=re.compile('week streak')).click(); t.see('Your history'); t.p.get_by_role('button', name='December 21: Bodyweight').click(); t.see('Pull day'); t.see('5 reps')
     t.click('Previous month'); t.p.get_by_role('button', name='November 3: Cardio').click(); t.see('Run'); expect(t.b('Previous month')).to_be_disabled(); assert not t.overflow()
     t.p.keyboard.press('Escape'); expect(t.sheet()).to_have_count(0)
     t.p.get_by_role('button', name=re.compile('See the levels')).click(); t.see('How you earn XP'); t.see('Every personal record'); t.see('you are here'); assert not t.overflow()

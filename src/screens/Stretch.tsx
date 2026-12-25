@@ -11,7 +11,7 @@ import { stretchDemo } from '../engine/demo';
 import { ReferenceBox, useLookup } from '../ui/Matches';
 import { auth } from '../cloud/auth';
 import { NO_REFERENCE, sendMoveRequest, youtubeLink } from '../cloud/requests';
-import { DemoPlayer, PastList, Thumb } from '../ui/Demo';
+import { DemoPlayer, NoVideo, PastList, Thumb } from '../ui/Demo';
 import { confetti } from '../ui/confetti';
 import { HistorySheet } from '../ui/History';
 import { UpNext } from '../ui/UpNext';
@@ -81,7 +81,7 @@ function StretchSheet({ s, onClose }: { s: Stretch; onClose: () => void }) {
     .map(e => ({ date: e.date, text: [e.each?.some(n => n !== e.each![0]) ? `${e.each.join(', ')} reps` : `${e.sets} × ${e.reps ? `${e.each?.[0] ?? e.reps} reps` : `${e.sec} s`}`, e.kg ? fmtW(e.kg, u) : ''].filter(Boolean).join(' · ') }));
   return (
     <Sheet open onClose={onClose} title={s.n}>
-      {demo ? <DemoPlayer id={demo.id} label={s.n} /> : <p className="note info">We don’t have an animation for this one yet.</p>}
+      {demo ? <DemoPlayer id={demo.id} label={s.n} /> : <NoVideo />}
       <p className="target">{doseOf(s)}</p>
       {s.cue && <p>{s.cue}</p>}
       {how?.length ? <details open={!s.cue}><summary>How to do it</summary><ol>{how.map((t, i) => <li key={i}>{t}</li>)}</ol></details> : null}

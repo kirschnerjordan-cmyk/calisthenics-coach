@@ -94,7 +94,7 @@ function Hero({ day, openDay }: { day: DayInfo; openDay: () => void }) {
     </section>
   );
   if (!Object.keys(S.sessions).length && !S.cardioDays.length) return (
-    <section className="card"><Empty text="No plan yet. Pick a skill path and your training days, and your sessions appear here." action="Choose a skill" onAction={() => go('/skills')} /></section>
+    <section className="card"><Empty text="No plan yet. Pick a skill path and your training days, and your sessions appear here. Or start a gym session, cardio or a stretch below." action="Choose a skill" onAction={() => go('/skills')} /></section>
   );
   const done = day.completed > 0 || day.logs.length > 0;
   return (
@@ -130,7 +130,7 @@ function TodayList({ day }: { day: DayInfo }) {
 function Scoreboard() {
   const S = useS();
   const streak = weeklyStreak(S);
-  const workouts = S.logs.filter(l => logSets(l) > 0).length + S.running.runs.length;
+  const workouts = S.logs.filter(l => logSets(l) > 0).length + (S.weights || []).length + S.running.runs.length;
   const lv = levelOf(xpOf(S));
   const [sheet, setSheet] = useState<'history' | 'levels' | null>(null);
   const close = useCallback(() => setSheet(null), []);
@@ -188,6 +188,11 @@ export default function Home() {
       <Scoreboard />
       <Hero day={week.days.find(d => d.date === today)!} openDay={() => setOpen(today)} />
       <TodayList day={week.days.find(d => d.date === today)!} />
+      <nav className="grid3 trainrow" aria-label="Train now">
+        <Btn onClick={() => go('/weights')}><Icon n="weight" size={16} />Weights</Btn>
+        <Btn onClick={() => go('/cardio')}><Icon n="cardio" size={16} />Cardio</Btn>
+        <Btn onClick={() => go('/stretch')}><Icon n="stretch" size={16} />Stretch</Btn>
+      </nav>
       <nav className="week" aria-label="This week">
         {week.days.map(d => (
           <button key={d.date} type="button" className={`${d.status}${d.date === today ? ' today' : ''}`} onClick={() => setOpen(d.date)}

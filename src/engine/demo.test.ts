@@ -21,17 +21,17 @@ describe('exercise figures', () => {
   it('gives every step of a known new skill its own figure', () => {
     for (const n of RECIPES) {
       const b = buildSteps(n); if (b.from === 'ask') throw new Error(n);
-      for (const l of b.levels) { const d = demoFor(l.n, l.ex?.[0], b.n); expect(hasDemo(d.id), l.n).toBe(true); expect([n, l.n, d.id, d.exact]).toEqual([n, l.n, d.id, true]); }
+      for (const l of b.levels) { if (l.ex?.length && !hasDemo(l.ex[0])) continue; const d = demoFor(l.n, l.ex?.[0], b.n); expect(hasDemo(d.id), l.n).toBe(true); expect([n, l.n, d.id, d.exact]).toEqual([n, l.n, d.id, true]); }
     }
   });
-  it('finds the closest figure for skills it has never heard of and says so', () => {
+  it('knows when a figure is only a near match, and never shows it for a step', () => {
     expect(demoFor('First clean zorro pull-up', null, 'Zorro pull-up')).toEqual({ id: 'strict_pullup', exact: false });
     expect(demoFor('Wide push ups: 10', null, 'Wide push-up')).toEqual({ id: 'wide_pushup', exact: true });
     expect(demoFor('Hold it for 10 s', null, 'Zorblax', 'legs')).toEqual({ id: 'bw_squat', exact: false });
     expect(demoFor('Zorblax', null, 'Zorblax', 'pull').id).toBe('strict_pullup'); expect(hasDemo(demoFor('', null, '').id)).toBe(true);
     expect(demoFor('Easier version of dragon squat', null, 'Dragon squat')).toEqual({ id: 'x_dragon_squat', exact: false });
     const S = blankState(); S.customSkills = [{ id: 'c', n: 'Zorro pull-up', levels: [{ n: 'Dead hang: 20 s' }, { n: 'First clean zorro pull-up' }] }];
-    expect(stepDemo(S, 'c', 0)).toEqual({ id: 'dead_hang', exact: true }); expect(stepDemo(S, 'c', 1)?.id).toBe('strict_pullup');
+    expect(stepDemo(S, 'c', 0)).toEqual({ id: 'dead_hang', exact: true }); expect(stepDemo(S, 'c', 1)).toBeNull();
   });
   it('gives your own stretches a figure only when the name is exactly a move', () => {
     expect(stretchDemo('neck', 'Neck circles')).toEqual({ id: 'stretch_neck', exact: true }); expect(stretchDemo('my_1', 'Seated hamstring stretch')?.id).toBe('stretch_seatfold'); expect(stretchDemo('my_1', 'Grandma hamstring thing')).toBeNull();
@@ -45,6 +45,6 @@ describe('exercise figures', () => {
   });
   it('keeps the exercise of every built-in step', () => {
     const S = blankState();
-    for (const [k, s] of Object.entries(SKILLS)) s.levels.forEach((l, i) => expect(stepDemo(S, k, i)).toEqual({ id: l.ex![0], exact: true }));
+    for (const [k, s] of Object.entries(SKILLS)) s.levels.forEach((l, i) => expect(stepDemo(S, k, i)).toEqual(hasDemo(l.ex![0]) ? { id: l.ex![0], exact: true } : null));
   });
 });

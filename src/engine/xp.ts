@@ -16,11 +16,13 @@ export function xpParts(S: State) {
     reps += Math.min(MAX_REPS, +(s.reps || 0) || 0);
     held += Math.min(MAX_SEC, +(s.sec || 0) || 0);
   }
+  const gym = S.weights || [];
+  for (const l of gym) for (const e of l.entries) for (const s of e.sets) reps += Math.min(MAX_REPS, s.reps || 0);
   const records = computePRs(S).events.length;
   const steps = pathSkills(S).reduce((n, k) => n + skillTree(S, k).nodes.filter(x => x.status === 'done' && !OURS.includes(x.note || '')).length, 0);
   const cardio = S.running.runs.reduce((n, r) => n + (r.sec ? r.sec / 60 * XP.minute : (+r.km || 0) * XP.km), 0);
   return [
-    { id: 'logs', n: 'Workouts and cardio logged', count: logs.length + S.running.runs.length, xp: (logs.length + S.running.runs.length) * XP.log },
+    { id: 'logs', n: 'Workouts, gym sessions and cardio logged', count: logs.length + gym.length + S.running.runs.length, xp: (logs.length + gym.length + S.running.runs.length) * XP.log },
     { id: 'reps', n: 'Reps', count: reps, xp: reps * XP.rep },
     { id: 'holds', n: 'Seconds held', count: held, xp: Math.floor(held / XP.holdSec) },
     { id: 'records', n: 'Personal records', count: records, xp: records * XP.record },

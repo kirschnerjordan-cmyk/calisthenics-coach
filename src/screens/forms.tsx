@@ -198,9 +198,9 @@ export function ScheduleForm({ submit, onDone, extra }: FormProps) {
   };
   return (
     <form onSubmit={save} noValidate>
-      <DayPicker label="Calisthenics days" value={cal} onChange={setCal} />
+      <DayPicker label="Bodyweight training days" value={cal} onChange={setCal} />
       {(S.setupDone || runningOn(S)) && <DayPicker label={S.setupDone ? 'Cardio days' : 'Running days'} value={cardio} onChange={setCardio} />}
-      <p className="small muted">Sessions take 10 to 15 minutes. If you also lift, keep calisthenics off your gym days.</p>
+      <p className="small muted">These sessions take 10 to 15 minutes. If you also lift, keep them off your gym days.</p>
       <Actions submit={submit} extra={extra} />
     </form>
   );

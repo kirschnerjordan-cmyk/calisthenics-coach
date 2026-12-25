@@ -166,7 +166,7 @@ export default function Admin() {
           <ChartCard title="Guest devices" big={n(stats.guests || 0)} note={`new ${SPAN[range]} · ${n(stats.guests7d || 0)} seen in the last 7 days`} b={b} empty="No new guest devices in this time."
             series={[{ name: 'New devices', cls: 's2', v: guests }]} />
           <ChartCard title="Workouts logged" big={n(total(cal) + total(cardio))} note={`${SPAN[range]} · ${n(stats.calLogsAll + stats.cardioLogsAll)} all time`} b={b} empty="No workouts logged in this time. Bars appear with the first one."
-            series={[{ name: 'Calisthenics', cls: 's1', v: cal }, { name: 'Cardio', cls: 's3', v: cardio }]} />
+            series={[{ name: 'Bodyweight', cls: 's1', v: cal }, { name: 'Cardio', cls: 's3', v: cardio }]} />
           <ChartCard title="Skill steps reached" big={n(total(steps))} note={`${SPAN[range]} · ${n(stats.goalsReached)} all time`} b={b} empty="No steps marked done in this time. Steps set during sign-up don’t count."
             series={[{ name: 'Steps', cls: 's2', v: steps }]} />
           <section className="card chartcard">

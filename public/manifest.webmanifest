@@ -1,7 +1,7 @@
 {
   "name": "FlexIQ",
   "short_name": "FlexIQ",
-  "description": "Set the goal. Count the reps. Calisthenics sessions, a skill tree and cardio in one tracker.",
+  "description": "Set the goal. Count the reps. Weights, bodyweight skills, cardio and stretching in one tracker.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

@@ -59,7 +59,6 @@ X('ring_fly','Ring flyes','reps',['ringFlyTop','ringFlyBottom'],[('Top: arms str
   ['Start in a push-up position on low rings. Start from your knees or with the rings higher to make it easier.','Open your arms out to the sides with a slight bend in your elbows.','Go only as low as you can control.','Squeeze your arms back together under your chest.'],['Going lower than you can control','Elbows bending until it becomes a push-up','Hips sagging'],(3,8),True)
 X('ring_rollout','Ring rollouts','reps',['abWheel','abWheelOut'],[('Kneel with your hands in the rings under your shoulders',{'abs':.5,'lats':.4}),('Reach forward until your body is long, then pull back with your abs',{'abs':1,'lats':.8,'serratus':.6,'triceps':.4})],
   ['Set the rings just above the floor and kneel behind them.','Hold the rings with straight arms and tuck your hips under.','Let your arms slide forward until your body is long.','Pull back with your abs. Do not let your lower back sag.'],['Lower back sagging','Hips staying back over the knees','Bending the arms to pull back'],(3,10),True)
-X('ring_dip','Ring dips','reps',['ringSup','ringDipBottom'],[('Top: arms locked, rings close to your sides',{'chest':.5,'fdelt':.5,'triceps':.8,'lowtraps':.5}),('Bottom: shoulders just below elbows, rings still close',{'chest':1,'fdelt':1,'triceps':.9})],None,None,None,True)
 X('ring_tuck_sit','Ring tuck sit','time',['ringTuckSup'],[('Arms locked, knees pulled up to your chest',{'abs':1,'hipflex':.9,'triceps':.7,'lowtraps':.5})],
   ['Hold a support on the rings with your arms locked.','Pull your knees up toward your chest.','Keep the rings close to your sides and your shoulders down.'],['Bent elbows','Shoulders shrugging up','Rings drifting out'],(3,20),True)
 X('ring_lsit','Ring L-sit','time',['ringL'],[('Arms locked, legs straight out in front, rings close',{'hipflex':1,'abs':.9,'triceps':.7,'quads':.6})],
@@ -89,13 +88,6 @@ if __name__=='__main__':
         src['ex'][i]=s
         dem['ex'][i]=dict(ph=e['ph'],**({'note':e['note']} if e['note'] else {}))
         if e['i']:ex[i]=dict(id=i,n=e['n'],t=e['t'],i=e['i'],x=e['x'],adv=dict(sets=e['adv'][0],val=e['adv'][1]),step=5 if e['t']=='time' else 1)
-    # the ring muscle-up plays on rings too
-    src['ex']['ring_muscle_up']['rings']=1
-    for d in(src,dem):
-        d['ex']['ring_muscle_up'].pop('note',None)
-        d['ex']['ring_muscle_up']['ph'][0]['c']='Hang from the rings with a false grip, arms straight'
-        d['ex']['ring_muscle_up']['ph'][1]['c']='Pull high, rings to your chest'
-        d['ex']['ring_muscle_up']['ph'][2]['c']='Turn over the rings and press to locked arms'
     json.dump(src,open(HERE+'/source.json','w'),ensure_ascii=False)
     json.dump(dem,open(HERE+'/../../src/data/demos.json','w'),ensure_ascii=False)
     json.dump(ex,open(HERE+'/../../src/data/ex8.json','w'),ensure_ascii=False)

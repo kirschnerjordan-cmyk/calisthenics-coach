@@ -5,10 +5,12 @@ import { MAX_ITEMS, MAX_WORKOUTS, addToWorkout, daysOf, deleteWorkout, exercises
 import { eachOf } from '../engine/sides';
 import { toast } from '../ui/toast';
 import { Btn, DayPicker, Empty, Field, Header, Icon, IconBtn, Sheet, dayList, go } from '../ui/kit';
-import { HowToSheet, Thumb } from '../ui/Demo';
+import { HowToSheet, Thumb, hasDemo } from '../ui/Demo';
 import type { State } from '../engine/types';
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+/** The exercise's picture, or a plain tile for the few moves that have no video yet. */
+const Pic = ({ id, onOpen }: { id: string | undefined; onOpen?: () => void }) => (hasDemo(id) ? <Thumb id={id} onOpen={onOpen} /> : <span className="thumb own" aria-hidden="true"><Icon n="home" /></span>);
 const unitOf = (S: State, id: string) => (exOf(S, id).t === 'time' ? 's' : 'reps');
 
 /** A small − number + control. Several can sit on one screen. */
@@ -46,7 +48,7 @@ function PickSheet({ chosen, onToggle, onClose }: { chosen: string[]; onToggle: 
       {list.length ? <ul className="list liftlist">
         {list.slice(0, shown).map(id => { const on = chosen.includes(id), n = exOf(S, id).n; return (
           <li key={id} className="liftrow">
-            <Thumb id={id} onOpen={() => setHow(id)} />
+            <Pic id={id} onOpen={() => setHow(id)} />
             <button type="button" className="liftpick" aria-pressed={on} disabled={!on && full} onClick={() => onToggle(id)}>
               <span className="grow"><b>{n}</b><span className="small muted">{on ? 'In this workout' : 'Tap to add'}</span></span><Icon n={on ? 'check' : 'plus'} size={16} />
             </button>
@@ -92,7 +94,7 @@ export default function Build({ id }: { id: string | null }) {
         {picks.map((p, i) => { const n = exOf(S, p.exId).n, time = unitOf(S, p.exId) === 's'; return (
           <li key={p.exId} className="buildrow">
             <div className="row">
-              <Thumb id={p.exId} onOpen={() => setHow(p.exId)} />
+              <Pic id={p.exId} onOpen={() => setHow(p.exId)} />
               <b className="grow">{n}<span className="small muted">{eachOf(p.exId).trim()}</span></b>
               <IconBtn n="up" label={`Move ${n} up`} disabled={i === 0} onClick={() => move(i, -1)} />
               <IconBtn n="x" label={`Remove ${n}`} onClick={() => setPicks(picks.filter((_, j) => j !== i))} />
@@ -129,7 +131,7 @@ export function MyWorkouts() {
       {mine.length > 0 && <ul className="list liftlist">
         {mine.map(k => { const ses = S.sessions[k], d = daysOf(S, k); return (
           <li key={k} className="liftrow">
-            <Thumb id={ses.items[0]?.exId} />
+            <Pic id={ses.items[0]?.exId} />
             <button type="button" className="liftpick" aria-label={`Start ${ses.n}`} onClick={() => { startWorkout(k); go('/workout'); }}>
               <span className="grow"><b>{ses.n}</b><span className="small muted">{plural(ses.items.length, 'exercise')}{d.length ? ` · ${dayList(d, '')}` : ''}</span></span><Icon n="play" size={16} />
             </button>

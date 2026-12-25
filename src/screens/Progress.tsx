@@ -49,7 +49,7 @@ export default function Progress() {
     <main className="screen acc-progress">
       <Header title="Progress" sub="Your numbers, worked out from what you logged." />
       <dl className="tiles">
-        <div className="card"><dt>Sessions this month</dt><dd className="display num">{month.total}</dd><dd className="small muted">{month.strength} calisthenics · {month.cardio} cardio</dd></div>
+        <div className="card"><dt>Sessions this month</dt><dd className="display num">{month.total}</dd><dd className="small muted">{month.strength} bodyweight · {month.weights} weights · {month.cardio} cardio</dd></div>
         <div className="card tappable"><dt>History</dt><dd className="display"><Icon n="chart" size={32} /></dd><dd className="small muted">Open your calendar ›</dd><button type="button" className="cover" aria-label="See your history" onClick={() => setHistory(true)} /></div>
       </dl>
       <h2>Personal bests</h2>

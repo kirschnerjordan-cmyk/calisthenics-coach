@@ -1,21 +1,25 @@
-// The weights library: every lift, where it is filed, and the figure that shows it. Built by tools/lifts/build.py.
+// The exercise library for the Weights tab: every lift, where it is filed, and its figure if it has one. Built by tools/lifts/build.py.
 import rows from '../data/lifts.json';
 import { EX } from './library';
 import { loadCatalog } from './catalog';
 import type { State } from './types';
 
 export type Group = 'chest' | 'back' | 'shoulders' | 'arms' | 'legs' | 'core';
-export type Gear = 'barbell' | 'dumbbell' | 'cable' | 'machine' | 'kettlebell' | 'body' | 'other';
+export type Gear = 'barbell' | 'dumbbell' | 'cable' | 'machine' | 'kettlebell' | 'body' | 'bands' | 'medball' | 'ball' | 'other';
+export type Kind = 'strength' | 'olympic' | 'strongman' | 'plyo';
 
-/** `fig` is the figure shown. `exact` is false when the figure is the closest match, not this very lift. */
-export interface Lift { n: string; group: Group; muscle: string; gear: Gear; fig: string; exact: boolean; also: string[] }
+/** `fig` is this lift's own moving figure, or '' when there is no video for it yet. A near match is never shown instead. */
+export interface Lift { n: string; group: Group; muscle: string; gear: Gear; fig: string; kind: Kind; also: string[] }
 
 export const GROUPS: [Group, string][] = [['chest', 'Chest'], ['back', 'Back'], ['shoulders', 'Shoulders'], ['arms', 'Arms'], ['legs', 'Legs'], ['core', 'Core']];
-export const GEAR: [Gear, string][] = [['barbell', 'Barbell'], ['dumbbell', 'Dumbbell'], ['cable', 'Cable'], ['machine', 'Machine'], ['kettlebell', 'Kettlebell'], ['body', 'Bodyweight'], ['other', 'Other']];
+export const GEAR: [Gear, string][] = [['barbell', 'Barbell'], ['dumbbell', 'Dumbbell'], ['cable', 'Cable'], ['machine', 'Machine'], ['kettlebell', 'Kettlebell'], ['body', 'Bodyweight'], ['bands', 'Bands'], ['medball', 'Medicine ball'], ['ball', 'Exercise ball'], ['other', 'Other']];
+export const KINDS: [Kind, string][] = [['strength', 'Strength'], ['olympic', 'Olympic lifting'], ['plyo', 'Jumps and power'], ['strongman', 'Strongman']];
 const GEAR_NAME = Object.fromEntries(GEAR) as Record<Gear, string>;
 
-export const LIFTS: Lift[] = (rows as unknown as [string, Group, string, Gear, string, number, string[]?][])
-  .map(([n, group, muscle, gear, fig, exact, also]) => ({ n, group, muscle, gear, fig, exact: !!exact, also: also || [] }));
+export const LIFTS: Lift[] = (rows as unknown as [string, Group, string, Gear, string, Kind, string[]?][])
+  .map(([n, group, muscle, gear, fig, kind, also]) => ({ n, group, muscle, gear, fig, kind, also: also || [] }));
+/** How many lifts have their own moving figure. */
+export const WITH_VIDEO = LIFTS.filter(l => l.fig).length;
 
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const BY_NAME = new Map<string, Lift>();
@@ -27,25 +31,28 @@ export const findLift = (name: string): Lift | null => BY_NAME.get(key(name)) ||
 /** "Quadriceps · Barbell" */
 export const liftLine = (l: Lift) => `${l.muscle[0].toUpperCase()}${l.muscle.slice(1)} · ${GEAR_NAME[l.gear]}`;
 
-/** Lifts that match what was typed and the chosen filters. Lifts with their own figure come first. */
-export function searchLifts(q: string, group: Group | null, gear: Gear | null): Lift[] {
+export interface Filter { group?: Group | null; gear?: Gear | null; kind?: Kind | null; video?: boolean }
+/** Lifts that match what was typed and the chosen filters. Lifts with a video come first. */
+export function searchLifts(q: string, f: Filter = {}): Lift[] {
   const words = key(q).split(' ').filter(Boolean);
   const hit = (l: Lift) => {
-    if (group && l.group !== group) return false;
-    if (gear && l.gear !== gear) return false;
+    if (f.group && l.group !== f.group) return false;
+    if (f.gear && l.gear !== f.gear) return false;
+    if (f.kind && l.kind !== f.kind) return false;
+    if (f.video && !l.fig) return false;
     if (!words.length) return true;
     const text = ` ${key([l.n, ...l.also, l.muscle, GEAR_NAME[l.gear]].join(' '))}`;
     return words.every(w => text.includes(` ${w}`));
   };
   const name = key(q);
-  const rank = (l: Lift) => (key(l.n) === name ? 0 : l.exact ? 1 : 2);
+  const rank = (l: Lift) => (key(l.n) === name ? 0 : l.fig ? 1 : 2);
   return LIFTS.filter(hit).sort((a, b) => rank(a) - rank(b) || a.n.localeCompare(b.n));
 }
 
 /** Written steps and common mistakes for a lift. Lifts with their own figure carry them; the rest come from the big catalog. */
 export async function liftHow(l: Lift): Promise<{ steps: string[]; mistakes: string[] }> {
-  const own = EX[l.fig];
-  if (l.exact && own?.i?.length) return { steps: own.i, mistakes: own.x || [] };
+  const own = l.fig ? EX[l.fig] : undefined;
+  if (own?.i?.length) return { steps: own.i, mistakes: own.x || [] };
   const look = await loadCatalog();
   for (const n of [l.n, ...l.also]) { const r = look(n, false); if (r.found?.how.length) return { steps: r.found.how, mistakes: [] }; }
   return { steps: [], mistakes: [] };

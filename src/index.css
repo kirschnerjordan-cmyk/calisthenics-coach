@@ -571,7 +571,7 @@ body[data-tab=coach] { --a1: #3ddc97; --a2: #3de7ff; }
 .calday:disabled { opacity: .35; cursor: default; }
 .calday i { display: flex; gap: 3px; height: 6px; }
 .cal em, .calkey em { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
-em.dot-cal { background: #3ddc97; } em.dot-cardio { background: #ff8a3d; } em.dot-stretch { background: #ff3dcb; }
+em.dot-cal { background: #3ddc97; } em.dot-weights { background: #c6ff3d; } em.dot-cardio { background: #ff8a3d; } em.dot-stretch { background: #ff3dcb; }
 .calkey { display: flex; justify-content: center; gap: 16px; list-style: none; margin: 10px 0; padding: 0; }
 .calkey li { display: flex; align-items: center; gap: 6px; }
 .calinfo .line { display: flex; flex-direction: column; gap: 2px; }
@@ -643,6 +643,23 @@ a.iconbtn { display: grid; place-items: center; text-decoration: none; color: in
 .libpics .thumb { width: 100%; height: auto; aspect-ratio: 72 / 52; }
 .lifts > .chips { margin-bottom: 12px; }
 
+/* Weights: sets to tick, the rest timer, saved workouts */
+.setrow .setx { text-align: center; }
+.setrow.done .inp { border-color: var(--ok); }
+.tick { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.tick.on { background: var(--ok); border-color: transparent; color: #06140c; }
+.liftfoot { gap: 8px; }
+.restpick { display: flex; align-items: center; gap: 8px; }
+.restpick .inp { width: 92px; min-height: 40px; padding: 4px 8px; }
+form.resting { padding-bottom: 8px; }
+.restbar { position: sticky; bottom: 0; z-index: 2; margin: 16px -16px calc(-24px - var(--safe-b)); padding: 12px 16px calc(12px + var(--safe-b)); display: grid; gap: 8px; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -12px 24px rgba(0, 0, 0, .35); }
+.restbar .timer { font-size: 28px; line-height: 1; }
+.list .liftrow > .grow { padding: 12px 0; }
+.thumb.own { display: grid; place-items: center; color: var(--muted); }
+button.thumb.own { cursor: pointer; }
+
+.trainrow { margin: 0 0 16px; }
+.trainrow .btn { padding: 0 8px; gap: 6px; }
 /* Build a workout */
 .buildlist { list-style: none; margin: 0 0 12px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
 .buildlist li + li { border-top: 1px solid var(--line); }

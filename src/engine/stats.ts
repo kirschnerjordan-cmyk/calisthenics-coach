@@ -116,12 +116,13 @@ export function sessionsThisMonth(S: State, today = todayStr()) {
   const m = today.slice(0, 7);
   const strength = S.logs.filter(l => l.date.startsWith(m) && logSets(l) > 0).length;
   const cardio = S.running.runs.filter(r => r.date.startsWith(m)).length;
-  return { strength, cardio, total: strength + cardio };
+  const weights = (S.weights || []).filter(l => l.date.startsWith(m)).length;
+  return { strength, weights, cardio, total: strength + weights + cardio };
 }
 
 /** Weeks in a row (Sunday to Saturday, ending this week or last) with at least one logged session. */
 export function weeklyStreak(S: State, today = todayStr()): number {
-  const weeks = new Set([...S.logs.filter(l => logSets(l) > 0).map(l => weekStart(l.date)), ...S.running.runs.map(r => weekStart(r.date))]);
+  const weeks = new Set([...S.logs.filter(l => logSets(l) > 0).map(l => weekStart(l.date)), ...S.running.runs.map(r => weekStart(r.date)), ...(S.weights || []).map(l => weekStart(l.date))]);
   let n = 0, w = weekStart(today);
   if (!weeks.has(w)) w = addDays(w, -7);
   while (weeks.has(w)) { n++; w = addDays(w, -7); }
