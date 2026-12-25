@@ -92,7 +92,7 @@ export default function Profile() {
         <Row title="About you" value={`${S.profile.name || 'No name yet'} · ${fmtW(S.profile.weightKg, u)}${S.profile.heightCm ? ` · ${fmtH(S.profile.heightCm, u)}` : ''}`} onClick={() => setSheet('about')} />
         <Row title="Where you are now" value={S.baseline ? `Checked ${fmtShort(S.baseline.date)}. Update it any time.` : 'Answer a few questions to set your starting steps'} onClick={() => setSheet('level')} />
         <Row title="Goals" value={`${paths.length ? paths.map(k => goalName(S, k)).join(', ') : 'No skills chosen yet'} · Running ${runningOn(S) ? 'on' : 'off'}`} onClick={() => setSheet('goals')} />
-        <Row title="Schedule" value={`Calisthenics: ${dayList(S.calDays, 'none')} · Cardio: ${dayList(S.cardioDays, 'none')}`} onClick={() => setSheet('schedule')} />
+        <Row title="Schedule" value={`Bodyweight: ${dayList(S.calDays, 'none')} · Cardio: ${dayList(S.cardioDays, 'none')}`} onClick={() => setSheet('schedule')} />
       </ul>
 
       <section className="card">

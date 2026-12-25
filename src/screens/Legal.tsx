@@ -77,7 +77,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
     body: <>
       <p>By using FlexIQ you agree to these terms. If you don’t agree, please don’t use the app.</p>
       <h2>Train safely: this is not medical advice</h2>
-      <p>FlexIQ gives general fitness information. It is not medical advice, a diagnosis or a personal training service, and nobody reviews your plan. Calisthenics, stretching and cardio can cause serious injury. <b>Talk to a doctor before you start</b> if you have a heart condition, high blood pressure, an injury, are pregnant or recently gave birth, take medication that affects exercise, or haven’t trained in a while.</p>
+      <p>FlexIQ gives general fitness information. It is not medical advice, a diagnosis or a personal training service, and nobody reviews your plan. Weight training, bodyweight training, stretching and cardio can cause serious injury. <b>Talk to a doctor before you start</b> if you have a heart condition, high blood pressure, an injury, are pregnant or recently gave birth, take medication that affects exercise, or haven’t trained in a while.</p>
       <p><b>Stop right away</b> if you feel chest pain, dizziness, faintness, unusual shortness of breath or sharp pain, and get medical help. In an emergency, call your local emergency number. Check that bars, rings and other equipment are secure and can hold you, and don’t use the app while driving or where looking at a screen is unsafe. You choose what to attempt, and you do it at your own risk.</p>
       <h2>Who can use it</h2>
       <p>You must be at least 13, or the older minimum age for online services where you live. If you are under 18, a parent or guardian must agree to these terms for you.</p>

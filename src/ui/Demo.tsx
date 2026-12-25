@@ -56,8 +56,11 @@ const listOf = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).j
 
 const VIEWS: [string, string][] = [['q', '3D'], ['side', 'Side'], ['front', 'Front'], ['back', 'Back']];
 
-/** The moving figure with the muscle picture beside it. `similar` says what is shown when the exact move isn't in the library. */
-export function DemoPlayer({ id, label, similar }: { id: string; label?: string; similar?: boolean | 'stretch' }) {
+/** Shown wherever a move has no figure of its own. A near match is never shown in its place. */
+export const NoVideo = () => <p className="note info novideo">No video yet.</p>;
+
+/** The moving figure with the muscle picture beside it. */
+export function DemoPlayer({ id, label }: { id: string; label?: string }) {
   const d = EXD[id];
   const host = useRef<HTMLDivElement>(null), h = useRef<Handle | null>(null), bars = useRef<Record<string, HTMLElement | null>>({});
   const [st, setSt] = useState<'load' | 'on' | 'fail'>('load');
@@ -91,10 +94,9 @@ export function DemoPlayer({ id, label, similar }: { id: string; label?: string;
     document.addEventListener('keydown', key, true);
     return () => document.removeEventListener('keydown', key, true);
   }, [big]);
-  const S = useS(), shown = demoName(id), name = label || (similar ? shown : exOf(S, id).n === id ? shown : exOf(S, id).n), top = peaks(d), stretch = /^(stretch_|x_.*split|middle_split|pancake)/.test(id), word = stretch ? 'Muscles stretched' : 'Muscles worked';
+  const S = useS(), shown = demoName(id), name = label || (exOf(S, id).n === id ? shown : exOf(S, id).n), top = peaks(d), stretch = /^(stretch_|x_.*split|middle_split|pancake)/.test(id), word = stretch ? 'Muscles stretched' : 'Muscles worked';
   return (
     <figure className="demo" data-demo={id} data-state={st}>
-      {similar && <p className="note info">{similar === 'stretch' ? 'This shows a similar stretch. Follow your own instructions if they differ.' : `We don’t have this exact move yet. This is the closest match: ${shown}.`}</p>}
       <div className="demo-pair">
         <div className={`demo-stage${big ? ' big' : ''}`}>
           <img src={pic('stills', id)} alt={st === 'on' ? '' : `${name}: position`} width={360} height={260} hidden={st === 'on'} />
@@ -165,7 +167,7 @@ export function HowToSheet({ id, onClose }: { id: string | null; onClose: () => 
   const one = (s: SetLog) => [s.sec ? `${s.sec} s` : s.reps != null && s.reps !== '' ? `${s.reps} reps` : 'done', s.kg ? fmtW(+s.kg, S.settings.units) : '', s.assistKg ? `${fmtW(+s.assistKg, S.settings.units)} help` : ''].filter(Boolean).join(' · ');
   return (
     <Sheet open onClose={onClose} title={exOf(S, id).n}>
-      {hasDemo(id) && <DemoPlayer id={id} />}<HowToText id={id} open />
+      {hasDemo(id) ? <DemoPlayer id={id} /> : <NoVideo />}<HowToText id={id} open />
       <PastList rows={past.map(p => ({ date: p.date, text: p.sets.map(one).join(', ') }))} />
     </Sheet>
   );

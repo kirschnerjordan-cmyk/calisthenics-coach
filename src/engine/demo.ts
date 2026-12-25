@@ -7,7 +7,9 @@ import type { State } from './types';
 // It looks for the step's own exercise, then a move with the same name, then the closest name, then one of the same type.
 
 const DEMOS = demos.ex as unknown as Record<string, { n?: string }>;
-export const hasDemo = (id: string | null | undefined): id is string => !!id && Object.hasOwn(DEMOS, id);
+/** Moves whose figure showed something else (the two-arm version, or only the end position). They say "No video yet" until their own figure is built. */
+const NO_VIDEO = new Set(['oael_assisted', 'skin_the_cat']);
+export const hasDemo = (id: string | null | undefined): id is string => !!id && Object.hasOwn(DEMOS, id) && !NO_VIDEO.has(id);
 export const demoName = (id: string) => DEMOS[id]?.n || EX[id]?.n || id;
 
 export interface DemoPick { id: string; exact: boolean }
@@ -69,11 +71,13 @@ export function demoFor(step: string, exId?: string | null, skill = '', kind?: K
   return { id: BY_KIND[kind || guessKind(step) || guessKind(skill) || 'core'], exact: false };
 }
 
-/** The figure for one step of a skill, whether it came with the app or was added by hand. */
+/** The figure for one step of a skill, whether it came with the app or was added by hand. Null when there is no video of that exact move yet. */
 export function stepDemo(S: State, skillId: string, i: number): DemoPick | null {
   const d = skillDef(S, skillId), l = d?.levels[i];
   if (l && !l.ex?.length && l.pic !== undefined) return hasDemo(l.pic) ? { id: l.pic, exact: true } : null;
-  return demoFor(l?.n || d?.n || '', l?.ex?.[0], d?.n);
+  // A near match is never shown in place of the move: no video is better than the wrong one.
+  const pick = demoFor(l?.n || d?.n || '', l?.ex?.[0], d?.n);
+  return pick.exact && hasDemo(pick.id) ? pick : null;
 }
 
 /** The figure that shows exactly this move, or null. Routines hold strength and rehab moves as well as stretches, so any figure counts. */

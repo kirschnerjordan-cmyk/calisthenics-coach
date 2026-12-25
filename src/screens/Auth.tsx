@@ -13,8 +13,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="auth-brand">
         <Logo size={96} />
         <h1 className="display">Master your <span className="rainbow">movements</span></h1>
-        <p className="sub">Short calisthenics sessions, a skill tree, weight training and cardio in one tracker.</p>
-        <ul className="perks" aria-label="Inside"><li>Calisthenics</li><li>Skill trees</li><li>Weights</li><li>Cardio</li><li>Streaks</li></ul>
+        <p className="sub">Weights, bodyweight skills, cardio and stretching in one tracker.</p>
+        <ul className="perks" aria-label="Inside"><li>Weights</li><li>Skill trees</li><li>Cardio</li><li>Stretching</li><li>Streaks</li></ul>
       </div>
       <div className="auth-card">{children}</div>
       <LegalLinks />

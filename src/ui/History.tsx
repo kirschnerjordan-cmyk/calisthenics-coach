@@ -11,8 +11,9 @@ import { IconBtn, Sheet } from './kit';
 
 /** Every day with something on it: workouts, cardio and stretches. */
 export function activeDays(S: State) {
-  const days = new Map<string, { cal: boolean; cardio: boolean; stretch: boolean }>();
-  const at = (d: string) => days.get(d) || days.set(d, { cal: false, cardio: false, stretch: false }).get(d)!;
+  const days = new Map<string, { cal: boolean; weights: boolean; cardio: boolean; stretch: boolean }>();
+  const at = (d: string) => days.get(d) || days.set(d, { cal: false, weights: false, cardio: false, stretch: false }).get(d)!;
+  for (const l of S.weights || []) at(l.date).weights = true;
   for (const l of S.logs) if (logSets(l) > 0) at(l.date).cal = true;
   for (const r of S.running.runs) at(r.date).cardio = true;
   for (const d of S.stretch) at(d).stretch = true;
@@ -21,7 +22,7 @@ export function activeDays(S: State) {
 
 const monthStart = (d: string) => d.slice(0, 8) + '01';
 function addMonth(first: string, by: number) { const d = parseD(first); d.setMonth(d.getMonth() + by); return toStr(d); }
-const WHAT = [['cal', 'Calisthenics'], ['cardio', 'Cardio']] as const;
+const WHAT = [['cal', 'Bodyweight'], ['weights', 'Weights'], ['cardio', 'Cardio']] as const;
 const STRETCH = [['stretch', 'Stretch']] as const;
 
 /** Training history a month at a time; `stretch` shows the stretch calendar instead. Tap a day to see what was done. */
@@ -42,7 +43,7 @@ export function HistorySheet({ open, onClose, stretch = false }: { open: boolean
   const moves = S.stretchLog.filter(e => e.date === pick);
   return (
     <Sheet open onClose={onClose} title={stretch ? 'Stretch calendar' : 'Your history'}>
-      <p className="muted small">{stretch ? 'Every day you stretched. Tap one to see what you did.' : 'A week counts toward your streak when you log at least one workout or cardio session.'}</p>
+      <p className="muted small">{stretch ? 'Every day you stretched. Tap one to see what you did.' : 'A week counts toward your streak when you log at least one workout, gym session or cardio session.'}</p>
       <div className="row between calnav">
         <IconBtn n="back" label="Previous month" onClick={() => move(-1)} disabled={month <= first} />
         <span className="center"><b>{fmt(month, { month: 'long', year: 'numeric' })}</b><span className="small muted">{inMonth} {stretch ? 'stretch' : 'training'} {inMonth === 1 ? 'day' : 'days'}</span></span>
@@ -72,6 +73,12 @@ export function HistorySheet({ open, onClose, stretch = false }: { open: boolean
             {l.entries.filter(e => doneSets(e).length).map((e, i) => (
               <span key={i} className="small muted">{exOf(S, e.exId).n}: {doneSets(e).map(s => (s.reps != null && s.reps !== '' ? `${s.reps} reps` : s.sec ? `${s.sec} s` : 'done')).join(', ')}</span>
             ))}
+          </div>
+        ))}
+        {!stretch && (S.weights || []).filter(l => l.date === pick).map(l => (
+          <div key={l.id} className="line">
+            <b>{l.title}</b>
+            {l.entries.map(e => <span key={e.id} className="small muted">{e.name}: {e.sets.map(s => [s.reps != null ? `${s.reps} reps` : '', s.kg != null ? fmtW(s.kg, S.settings.units) : ''].filter(Boolean).join(' × ')).join(', ')}</span>)}
           </div>
         ))}
         {!stretch && runs.map(r => <div key={r.id} className="line"><b>{cardioName(r)}</b><span className="small muted">{[r.km ? distText(cardioType(r), r.km, S.settings.units) : '', r.sec ? hms(r.sec) : ''].filter(Boolean).join(' · ')}</span></div>)}

@@ -38,7 +38,7 @@ export default function Setup({ again = false }: { again?: boolean }) {
           ); })}
         </ul>
         <dl className="card summary">
-          <div><dt>Calisthenics days</dt><dd>{dayList(S.calDays, 'None yet')}</dd></div>
+          <div><dt>Bodyweight days</dt><dd>{dayList(S.calDays, 'None yet')}</dd></div>
           {runningOn(S) && <div><dt>Running</dt><dd>{[S.running.goalKm && `Run ${fmtD(S.running.goalKm, u)}`, S.running.goal1kSec && `1 ${u.d === 'mi' ? 'mile' : 'km'} in ${hms(S.running.goal1kSec * unitKm(u))}`].filter(Boolean).join(' · ') || 'On, no goal yet'}</dd></div>}
           {S.cardioDays.length > 0 && <div><dt>{runningOn(S) ? 'Running days' : 'Cardio days'}</dt><dd>{dayList(S.cardioDays, 'None yet')}</dd></div>}
         </dl>

@@ -22,9 +22,11 @@ GitHub Pages serves this branch as it is. `npm run build` writes the finished si
 Every built-in exercise has a 3D figure that performs it and a standing picture of the muscles it works, main muscles only, darker for harder work. `public/fig` holds the figure (`figure.js`), the body, the moves and the pictures. `src/data/demos.json` has the captions and muscles, and `src/ui/Demo.tsx` shows them. Tests fail if any built-in exercise or skill step has no visual.
 Names people type for their own stretches and skills are checked against `src/engine/catalog.ts` (the app's moves, common physio stretches, and names and instructions from Free Exercise DB, The Unlicense; its photos are not used). An inexact name gets a "Did you mean" choice, and a move with no matching figure is left without a picture. See `tools/fig/README.md` to add or change a move. The 3D body is CC BY-SA 4.0 (`public/fig/BODY-LICENSE.txt`).
 
-## Weights library
+## Weights tab and exercise library
 
-The Weights tab logs gym sessions (sets, reps, weight) and has a library of about 580 lifts, filed by body part and equipment. `src/data/lifts.json` is built by `python3 tools/lifts/build.py <Free Exercise DB exercises.json>`: the lifts with their own figure (`g_…` in `tools/fig/gym.js` and `gym_lifts.py`, written out by `python3 tools/fig/gym.py`), plus names from Free Exercise DB matched to the closest figure by the rules in that script. A lift whose figure is only the closest match says so on its page; a lift nothing resembles is left out. A lift a person can't find is saved to their own list and sent to the admin's "Moves people asked for" list as kind `weights` (`supabase/011_move_requests_weights.sql`).
+The Weights tab runs gym sessions: each lift opens with the reps and weight from last time, a set is ticked when done and that starts the rest timer (rest is remembered per lift), and a session in progress is kept if the form is closed. People build their own workouts (`liftPlans`) and start them with one tap.
+
+The library has about 740 exercises filed by body part, equipment and type of training. `src/data/lifts.json` is built by `python3 tools/lifts/build.py <Free Exercise DB exercises.json>`: the lifts with their own figure (`g_…` in `tools/fig/gym.js` and `gym_lifts.py`, written out by `python3 tools/fig/gym.py`), plus every strength name from Free Exercise DB. **A near match is never shown**: an exercise without its own figure says "No video yet" (the same rule holds for skills and stretches, see `NO_VIDEO` in `src/engine/demo.ts`). A lift a person can't find is saved to their own list and sent to the admin's "Moves people asked for" list as kind `weights` (`supabase/011_move_requests_weights.sql`).
 
 ## Skill library
 
