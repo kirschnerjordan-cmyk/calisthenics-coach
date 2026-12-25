@@ -276,10 +276,10 @@ g.solvePose=(B,D,name,m={})=>{
   settle();if(t.wz){for(let i=0;i<3;i++){const d=-1.05-(fkA('L').z);for(const s of'LR')P['hand'+s].p[2]+=d;P.root[2]+=d;settle();}}break;}
  case 'split':{P.pitch=0;P.root=[0,.1,0];P.legL={hip:t.f,knee:2,add:-6,foot:20};P.legR={hip:t.b,knee:4,add:-6,foot:70};both(flat(.27,.06,.052+(t.blocks||0)));for(const s of'LR')P['hand'+s].pole=[.6,.3,-1];for(let i=0;i<3;i++)dropTo(.004,n=>/thigh|shin|foot|toe|pelvis/.test(n));
   for(let i=0;i<25;i++){B.pose(P);P.legL.hip-=(fkA('L').y-.075)*50;P.legR.hip+=(fkA('R').y-.075)*50;}B.pose(P);const S=B.Ss.L;const hb=t.blocks?S.y-.50:.0;for(const s of'LR'){P['hand'+s].p=[.27,t.blocks?hb:S.y-.505,S.z+.03];if(!t.blocks){P['hand'+s].d=[0,-1,.25];P['hand'+s].n=[-.6,0,-.8];P['hand'+s].curl=[-6,4,4];}}P._blocks=t.blocks?hb-.052:0;B.pose(P);break;}
- case 'ring':{const H=1.62;P._H=H;P._ring=1;P.pitch=t.flat?-86:0;P.spine=t.flat?[1,1,1,4,4]:[0,0,0,0,0];for(const s of'LR')P['leg'+s]=t.tuck?{hip:112,knee:122,add:-3,foot:36}:{hip:t.flat?2:3,knee:3,add:-5,foot:36};P.root=[0,1.3,0];
-  both({...GRIP,p:[t.x,H,0],d:t.up?[-.1,-.5,.86]:[.86,-.5,.1],n:t.up?[-.75,-.55,-.36]:[-.5,-.86,0],pole:t.up?[.3,0,-1]:[.1,.5,-1]});
-  for(let i=0;i<30;i++){B.pose(P);const S=B.Ss.L,W=B.Ws.L;P.root[1]+=W.y+(t.up?.505:t.h)-S.y;P.root[2]+=W.z+(t.flat?-.18:0)-S.z;}
-  for(let i=0;i<30;i++){B.pose(P);const e=B.rs.L-.975;for(const s of'LR')P['hand'+s].p[0]-=e*.3;}B.pose(P);break;}
+ case 'ring':{const H=t.H||1.62;P._H=H;P._ring=1;P.pitch=t.flat?-86:0;P.spine=t.flat?[1,1,1,4,4]:[0,0,0,0,0];for(const s of'LR')P['leg'+s]=t.tuck?{hip:112,knee:122,add:-3,foot:36}:{hip:t.flat?2:3,knee:3,add:-5,foot:36};P.root=[0,1.3,0];if(t.pitch)P.pitch=t.pitch;if(t.sp)P.spine=t.sp;
+  both({...GRIP,p:[t.x,H,t.hz||0],d:t.d||(t.up?[-.1,-.5,.86]:[.86,-.5,.1]),n:t.n||(t.up?[-.75,-.55,-.36]:[-.5,-.86,0]),pole:t.pole||(t.up?[.3,0,-1]:[.1,.5,-1])});
+  for(let i=0;i<30;i++){B.pose(P);const S=B.Ss.L,W=B.Ws.L;P.root[1]+=W.y+(t.h!==undefined?t.h:.505)-S.y;P.root[2]+=W.z+(t.flat?-.18:t.sz||0)-S.z;}
+  if(!t.bent)for(let i=0;i<30;i++){B.pose(P);const e=B.rs.L-.975;for(const s of'LR')P['hand'+s].p[0]-=e*.3;}B.pose(P);break;}
  case 'forearm':{const eh=.045;P.pitch=80;P.legL.hip=P.legR.hip=0;P.legL.knee=P.legR.knee=2;P.spine=[0,0,0,-4,-8];const l2=B.side.L.l2;both({p:[.17,.052,l2],off:0,d:[-.1,0,1],n:[0,-1,0],pole:[.05,-1,-.4],curl:[8,6,6],thumb:FLATT});
   for(let i=0;i<40;i++){B.pose(P);const S=B.Ss.L;P.root[2]-=S.z-.0;P.root[1]+=(eh+B.side.L.l1*.985)-S.y;P.pitch+=(.182-fkA('L').y)*42;}
   B.pose(P);const a=fkA('L');P.legL.foot=P.legR.foot=58-P.pitch-2;P.legL.toe=P.legR.toe=-46;P._foot=58;break;}

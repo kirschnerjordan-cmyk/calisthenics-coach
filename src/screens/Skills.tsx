@@ -15,10 +15,11 @@ import { Matches, ReferenceBox, useLookup } from '../ui/Matches';
 import { auth } from '../cloud/auth';
 import { NO_REFERENCE, sendMoveRequest, youtubeLink } from '../cloud/requests';
 import { Btn, Choice, Empty, Field, Header, Icon, Sheet, go } from '../ui/kit';
-import { DemoPlayer, HowToText, Thumb } from '../ui/Demo';
+import { DemoPlayer, HowToText, NoVideo, Thumb } from '../ui/Demo';
 import type { Skill, SkillLevel, State } from '../engine/types';
 
 /** Steps typed by hand show a picture only when their name is exactly a move we have. */
+const exactId = (d: { id: string; exact: boolean }) => (d.exact ? d.id : null);
 const honest = (levels: SkillLevel[], skill: string): SkillLevel[] => levels.map(l => (l.ex?.length || l.pic !== undefined || demoFor(l.n, null, skill).exact ? l : { ...l, pic: '' }));
 
 // One accent per category, used everywhere a path of that category appears.
@@ -95,7 +96,7 @@ function NewSkillSheet({ onClose, start = '' }: { onClose: () => void; start?: s
           <div className="row between"><h3 className="steps-h">Steps to {path ? skillDef(S, path)!.n : built.n}</h3>{!path && <Btn small onClick={() => setEdited(edited == null ? built.levels.map(l => l.n).join('\n') : null)}>{edited == null ? 'Edit' : 'Undo edits'}</Btn>}</div>
           {built.from === 'type' && <p className="small muted">This one isn’t in our list, so these steps are a starting point for {KINDS.find(k => k[0] === built.kind)![1].toLowerCase()} moves. Edit them to fit.</p>}
           {edited != null && !path && <Field label="Steps, easiest first" hint="one per line">{i => <textarea id={i} className="inp" rows={8} value={edited} onChange={e => { setEdited(e.target.value); setErr(''); }} />}</Field>}
-          <ol className="list steplist">{levels.map((l, i) => <li key={i} className="exrow"><b className="num">{i + 1}</b><span className="grow">{l.n}</span><Thumb id={l.ex?.length || built.from !== 'type' ? demoFor(l.n, l.ex?.[0], path ? skillDef(S, path)!.n : built.n).id : picked && picked !== 'none' ? picked.fig : look?.found?.fig} /></li>)}</ol>
+          <ol className="list steplist">{levels.map((l, i) => <li key={i} className="exrow"><b className="num">{i + 1}</b><span className="grow">{l.n}</span><Thumb id={l.ex?.length || built.from !== 'type' ? exactId(demoFor(l.n, l.ex?.[0], path ? skillDef(S, path)!.n : built.n)) : picked && picked !== 'none' ? picked.fig : look?.found?.fig} /></li>)}</ol>
         </>}
         {err && <p className="err" role="alert">{err}</p>}
         <Btn kind="pri" block type="submit" disabled={busy}>{busy ? 'Checking the exercise list…' : path && pathSkills(S).includes(path) ? 'Open this skill' : 'Add skill'}</Btn>
@@ -162,7 +163,7 @@ function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null;
   const act = (msg: string, fn: (s: State) => void) => { undoable(msg, fn); setNote(''); onClose(); };
   return (
     <Sheet open onClose={onClose} title={node.n}>
-      {demo ? <DemoPlayer id={demo.id} label={demo.exact ? node.n : undefined} similar={!demo.exact} /> : <p className="note info">We don’t have an animation for this one yet.</p>}
+      {demo ? <DemoPlayer id={demo.id} label={node.n} /> : <NoVideo />}
       <p className="target">{node.target}</p>
       {(node.exId || demo?.exact) && <HowToText id={node.exId || demo!.id} />}
       {how?.length ? <details open={!demo}><summary>How to do it</summary><ol>{how.map((t, i) => <li key={i}>{t}</li>)}</ol></details> : null}

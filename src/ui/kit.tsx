@@ -20,6 +20,7 @@ const ICONS: Record<string, ReactNode> = {
   cardio: <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />,
   progress: <path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6" />,
   up: <path d="M12 19V5M6 11l6-6 6 6" />,
+  down: <path d="M12 5v14M6 13l6 6 6-6" />,
   chart: <path d="M4 20h16M7 16v-5M12 16V5M17 16v-8" />,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
   check: <path d="M5 12l5 5 9-10" />,

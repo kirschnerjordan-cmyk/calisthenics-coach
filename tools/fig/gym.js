@@ -129,5 +129,11 @@ Object.assign(g.POSE_TABLE,{
  snLow:{...ST,view:.9,pitch:62,hip:130,knee:102,sp:[-2,-3,-3,-14,-16],hands:hold(.46,.305,.13),props:BB},
  snMid:{...ST,view:.9,pitch:30,hip:44,knee:20,sh:{el:10},hands:H2(S=>G([.46,S[1]-.30,S[2]+.16],[-.2,-1,.02],[0,-.02,-1],[1,.4,-.2])),props:BB},
  snTop:{...ST,view:.9,wide:.17,sh:{el:8},hands:H2(S=>G([.46,S[1]+.36,S[2]-.02],[.35,1,0],[0,0,1],[.8,-.2,-.5])),props:BB},
+ // rings: dips and the muscle-up
+ ringDipLow:{k:'ring',x:.27,up:1,h:.10,bent:1,pitch:16,sz:-.06,sp:[2,2,2,-6,-10],pole:[.25,.2,-1]},
+ rmuHang:{k:'ring',H:2.32,x:.2,h:-.5,d:[0,1,0],n:[-1,0,0],pole:[.3,0,-1]},
+ rmuPull:{k:'ring',H:2.32,x:.19,h:-.04,bent:1,sz:-.10,pitch:8,d:[0,1,0],n:[-1,0,0],pole:[.5,-1,-.4]},
+ rmuDip:{k:'ring',H:2.32,x:.27,up:1,h:.10,bent:1,pitch:18,sz:-.06,sp:[2,2,2,-6,-10],pole:[.25,.2,-1]},
+ rmuTop:{k:'ring',H:2.32,x:.25,up:1},
 });
 })(window);

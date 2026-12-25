@@ -1,8 +1,8 @@
 // Weight training: gym sessions logged as sets of reps and kilograms. Stored in kg, shown in the person's unit.
 import { isDate } from './dates';
-import type { State, WeightEntry, WeightLog, WeightSet } from './types';
+import type { LiftPlan, State, WeightEntry, WeightLog, WeightSet } from './types';
 
-/** The gym split the person trains, with the lifts each session starts from. */
+/** Ready-made sessions to start from. */
 export const SPLITS: { name: string; lifts: string[] }[] = [
   { name: 'Chest & Back', lifts: ['Barbell bench press', 'Incline dumbbell press', 'Cable crossover', 'Lat pulldown', 'Seated cable row', 'Dumbbell bent-over row'] },
   { name: 'Shoulders & Arms', lifts: ['Overhead press', 'Lateral raise', 'Rear delt fly', 'Barbell curl', 'Hammer curl', 'Triceps pushdown'] },
@@ -73,3 +73,44 @@ export function liftHistory(logs: WeightLog[], name: string): { date: string; kg
     .map(l => ({ date: l.date, kg: topKg(l, name)! }))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
+
+/** What was done the last time this lift was logged, newest session first. `skip` leaves out the session being edited. */
+export function lastSets(logs: WeightLog[], name: string, skip?: string): { date: string; sets: WeightSet[] } | null {
+  const k = name.toLowerCase();
+  let best: { date: string; sets: WeightSet[] } | null = null;
+  for (const l of logs) {
+    if (l.id === skip) continue;
+    const e = l.entries.find(x => x.name.toLowerCase() === k);
+    if (e && (!best || l.date >= best.date)) best = { date: l.date, sets: e.sets };
+  }
+  return best;
+}
+
+const MAX_PLANS = 40, MAX_PLAN_LIFTS = 20;
+/** Workouts the person built: a name and the lifts in order. */
+export function cleanPlans(raw: unknown): LiftPlan[] {
+  if (!Array.isArray(raw)) return [];
+  const out: LiftPlan[] = [];
+  for (const p of raw) {
+    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !Array.isArray(p.lifts)) continue;
+    const name = text(p.name, 40), lifts = [...new Set<string>(p.lifts.map((x: unknown) => text(x, 60)).filter(Boolean))].slice(0, MAX_PLAN_LIFTS);
+    if (name && lifts.length) out.push({ id: p.id.slice(0, 40), name, lifts });
+  }
+  return out.slice(-MAX_PLANS);
+}
+export function savePlan(s: State, plan: LiftPlan) {
+  const list = s.liftPlans || [], i = list.findIndex(p => p.id === plan.id);
+  s.liftPlans = (i < 0 ? [...list, plan] : list.map(p => (p.id === plan.id ? plan : p))).slice(-MAX_PLANS);
+}
+export function deletePlan(s: State, id: string) { s.liftPlans = (s.liftPlans || []).filter(p => p.id !== id); }
+
+export const REST_DEFAULT = 90;
+export const REST_CHOICES = [0, 30, 45, 60, 90, 120, 150, 180, 240, 300];
+/** Rest after a set, in seconds, remembered per lift. */
+export function cleanRest(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(-300)) if (typeof v === 'number' && v >= 0 && v <= 600) out[k.slice(0, 60)] = Math.round(v);
+  return out;
+}
+export const restFor = (s: State, name: string) => s.liftRest?.[name.toLowerCase()] ?? REST_DEFAULT;

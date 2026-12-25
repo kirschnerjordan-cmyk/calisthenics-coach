@@ -4,7 +4,7 @@ import { exOf } from '../engine/library';
 import { doneSets, rxText } from '../engine/training';
 import { check, num } from '../engine/validate';
 import { hms, wIn, wOut } from '../engine/units';
-import { DemoPlayer, HowToText, Thumb, hasDemo } from '../ui/Demo';
+import { DemoPlayer, HowToText, NoVideo, Thumb, hasDemo } from '../ui/Demo';
 import { canHoldWeight, eachOf } from '../engine/sides';
 import { beep, useAwake } from '../ui/sound';
 import { UpNext } from '../ui/UpNext';
@@ -109,7 +109,7 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
       <p className="eyebrow">Set {setNo + 1} of {e.sets.length}{e.booster ? ' · extra practice' : ''}</p>
       <h1 className="display">{ex.n}</h1>
       <p className="target">{rxText(S, e.exId, rx)}{eachOf(e.exId)}</p>
-      {hasDemo(e.exId) && <DemoPlayer id={e.exId} />}
+      {hasDemo(e.exId) ? <DemoPlayer id={e.exId} /> : <NoVideo />}
       <div className={loadKey ? 'grid2' : ''}>
         <Stepper label={time ? 'Seconds held' : 'Reps done'} value={val} onChange={setVal} step={time ? 5 : 1} error={errs.val} />
         {loadKey && <Stepper label={loadKey === 'assistKg' ? `Help (${u.w})` : optional ? `Weight (${u.w}), if any` : `Added weight (${u.w})`} value={load} onChange={setLoad} step={u.w === 'lb' ? 5 : 2.5} error={errs.load} />}

@@ -134,6 +134,10 @@ export interface State {
   weights: WeightLog[];
   /** Names of lifts the person added because the library didn't have them. */
   myLifts: string[];
+  /** Workouts the person built for the Weights tab. */
+  liftPlans: LiftPlan[];
+  /** Rest after a set in seconds, by lift name in lower case. */
+  liftRest: Record<string, number>;
   [k: string]: unknown;
 }
 
@@ -141,5 +145,7 @@ export interface State {
 export interface WeightSet { reps: number | null; kg: number | null }
 /** One lift in a gym session. */
 export interface WeightEntry { id: string; name: string; sets: WeightSet[]; note?: string }
+/** A workout the person built: its name and the lifts in order. */
+export interface LiftPlan { id: string; name: string; lifts: string[] }
 /** One logged gym session. */
 export interface WeightLog { id: string; date: string; title: string; entries: WeightEntry[]; durSec?: number }

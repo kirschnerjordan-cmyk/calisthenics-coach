@@ -121,7 +121,7 @@ describe('progress totals match the raw logs (hand-calculated)', () => {
     { id: 'd', date: '2026-11-28', km: 1, sec: 450, act: 'run' },
   ];
   it('example 1: sessions this month = 3 calisthenics + 3 cardio = 6', () => {
-    expect(sessionsThisMonth(s, T)).toEqual({ strength: 3, cardio: 3, total: 6 });
+    expect(sessionsThisMonth(s, T)).toEqual({ strength: 3, weights: 0, cardio: 3, total: 6 });
   });
   it('example 2: weekly streak = 4 (weeks of Nov 22, Nov 29, Dec 6, Dec 13)', () => {
     expect(weeklyStreak(s, T)).toBe(4);
