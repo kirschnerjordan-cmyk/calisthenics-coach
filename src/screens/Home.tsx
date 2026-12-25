@@ -16,6 +16,7 @@ import { ExRow, HowToSheet } from '../ui/Demo';
 import { openCardioLog } from './Cardio';
 import type { Session, State } from '../engine/types';
 import { createAccount } from './Auth';
+import { MyWorkouts } from './Build';
 
 const STATUS_TEXT = { done: 'done', partial: 'partly done', missed: 'missed', rest: 'rest day', planned: 'planned' } as const;
 const STATUS_ICON = { done: 'check', partial: 'minus', missed: 'x', rest: '', planned: '' } as const;
@@ -77,7 +78,7 @@ function Hero({ day, openDay }: { day: DayInfo; openDay: () => void }) {
     const ses = S.sessions[day.cal];
     return (
       <section className="hero">
-        <span className="tag">{day.logs.length ? 'Partly done' : 'Today'}{guest && !ses.plan ? ' · sample plan' : ''}</span>
+        <span className="tag">{day.logs.length ? 'Partly done' : 'Today'}{ses.mine ? ' · my workout' : guest && !ses.plan ? ' · sample plan' : ''}</span>
         <h2 className="display">{ses.n}</h2>
         <p>{ses.items.length} exercises · about {minutes(ses, S)} min</p>
         <Btn kind="pri" block onClick={() => { startWorkout(day.cal!); go('/workout'); }}>Start workout</Btn>
@@ -205,6 +206,7 @@ export default function Home() {
         <div className="row between"><span>This week</span><b className="num">{week.completed > week.planned ? `${week.completed} sessions · ${week.planned} planned` : `${week.completed} of ${week.planned} ${week.planned === 1 ? 'session' : 'sessions'}`}</b></div>
         <Bar value={week.completed} max={week.planned} label="Sessions completed this week" />
       </section>}
+      <MyWorkouts />
       <DaySheet date={open} onClose={() => setOpen(null)} />
     </main>
   );

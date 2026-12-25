@@ -160,6 +160,12 @@ const T=g.POSE_TABLE={
  dragonSquat:{k:'stand',pitch:46,hip:124,knee:132,wide:.06,hx:.16,n:[-.2,-1,0],R:{hip:44,knee:3,add:-74},up:1,sp:[4,2,0,-10,-14]},
  superman:{k:'air',s:S,sup:1},split:{k:'split',f:87,b:-80},splitBlock:{k:'split',f:72,b:-64,blocks:.2},halfSplit:{k:'stand',pitch:34,hip:104,knee:4,wide:.09,R:{hip:-0,knee:92,kn:1},onKnee:1,half:1,sp:[2,2,2,4,4]},
  ringSup:{k:'ring',x:.25,up:1},ringHalf:{k:'ring',x:.60,h:.30},ringCross:{k:'ring',x:.68,h:.02},victorian:{k:'ring',x:.55,h:.14,flat:1},ringTuckFL:{k:'ring',x:.40,h:.30,flat:1,tuck:1},
+ // ---- rings ----
+ ringL:{k:'ring',x:.25,up:1,view:.95,pitch:-3,leg:{hip:88,knee:3}},ringTuckSup:{k:'ring',x:.25,up:1,view:.85,pitch:3,leg:{hip:112,knee:120}},
+ ringOut:{k:'ring',x:.25,up:1,d:[-.86,-.5,.1],n:[-.1,-.55,.83],pole:[.2,-.3,-1]},
+ ringPU:{k:'plank',s:S,r:.985,ang:2,hy:.24,rg:1,x:.27,pole:[.3,.2,-1]},ringPUBottom:{k:'plank',s:S,r:.55,ang:30,hy:.24,rg:1,x:.27,pole:[.72,.45,-.72]},
+ ringFlyTop:{k:'plank',s:S,r:.985,ang:2,hy:.34,rg:1,x:.27,pole:[.3,.2,-1]},ringFlyBottom:{k:'plank',s:S,r:.93,ang:4,hy:.34,rg:1,x:.58,pole:[.3,.3,-1]},
+ invHang:{k:'bar',P:{pitch:-180,spine:[0,0,0,4,4]},hip:2,knee:2,ang:180},
  vflag:{k:'flag',roll:172,lx:0},tuckFlag:{k:'flag',hip:112,knee:120},straddleFlag:{k:'flag',add:38},fullFlag:{k:'flag'},
  // ---- moves added with the big skill library ----
  rowLow:{k:'row',H:1.02,r:.985,ang:205},rowTop:{k:'row',H:1.02,r:.46,ang:200,pole:[.8,-.5,-.2]},
@@ -245,7 +251,7 @@ g.solvePose=(B,D,name,m={})=>{
  case 'para':{const H=PB;P._H=H;both(para(H));for(const s of'LR')P['hand'+s].pole=t.pole||[.25,.1,-1];P.arm={ang,r};settle();break;}
  case 'plet':{const H=PL;P._H=H;both(para(H,.255));if(t.back)for(const s of'LR'){P['hand'+s].d=[-.12,-.55,-.83];P['hand'+s].n=[-.75,-.55,.36];}for(const s of'LR')P['hand'+s].pole=[.3,0,-1];P.arm={ang:t.ang??-4,r:t.r??.985};
   if(t.toes){for(let i=0;i<6;i++){settle();const e=fkA('L').y-.17;P.legL.knee+=e*90;P.legR.knee=P.legL.knee;}}settle();break;}
- case 'plank':{const X=m.x||.29,hy=t.hy||0;const r=(m.x>.4&&t.r<.5)?.66:(m.one&&t.r<.5)?.50:(t.r??c._r);both(flat(X,0,.052+hy));P._hy=hy;for(const s of'LR')P['hand'+s].pole=(t.pole||[.5,.2,-1]).slice();
+ case 'plank':{const X=t.x||m.x||.29,hy=t.hy||0;const r=(m.x>.4&&t.r<.5)?.66:(m.one&&t.r<.5)?.50:(t.r??c._r);both(t.rg?para(.052+hy,X):flat(X,0,.052+hy));P._hy=hy;for(const s of'LR')P['hand'+s].pole=(t.pole||[.5,.2,-1]).slice();
   if(m.diamond)for(const s of'LR'){P['hand'+s].d=[-.62,0,.8];if(t.pole)P['hand'+s].pole=[.45,.4,-.9];}
   P.arm={ang,r};if(m.one){P.handL=flat(.07,0,.052+hy);P.handL.pole=[.5,.5,-.9];P.arm.side='L';P.arm.dx=.10;P.legL.add=P.legR.add=20;P.legL.hip=P.legR.hip=0;}
   if(m.archer){P.handL=flat(.42,0,.052,[.4,0,.9]);P.handL.pole=[.7,.45,-.7];P.handR=flat(.42,0,.052,[.4,0,.9]);P.handR.pole=[.4,.3,-1];if(name==='pushBottom'){P.root[0]=.17;P.arm.r=.60;}}
@@ -276,7 +282,7 @@ g.solvePose=(B,D,name,m={})=>{
   settle();if(t.wz){for(let i=0;i<3;i++){const d=-1.05-(fkA('L').z);for(const s of'LR')P['hand'+s].p[2]+=d;P.root[2]+=d;settle();}}break;}
  case 'split':{P.pitch=0;P.root=[0,.1,0];P.legL={hip:t.f,knee:2,add:-6,foot:20};P.legR={hip:t.b,knee:4,add:-6,foot:70};both(flat(.27,.06,.052+(t.blocks||0)));for(const s of'LR')P['hand'+s].pole=[.6,.3,-1];for(let i=0;i<3;i++)dropTo(.004,n=>/thigh|shin|foot|toe|pelvis/.test(n));
   for(let i=0;i<25;i++){B.pose(P);P.legL.hip-=(fkA('L').y-.075)*50;P.legR.hip+=(fkA('R').y-.075)*50;}B.pose(P);const S=B.Ss.L;const hb=t.blocks?S.y-.50:.0;for(const s of'LR'){P['hand'+s].p=[.27,t.blocks?hb:S.y-.505,S.z+.03];if(!t.blocks){P['hand'+s].d=[0,-1,.25];P['hand'+s].n=[-.6,0,-.8];P['hand'+s].curl=[-6,4,4];}}P._blocks=t.blocks?hb-.052:0;B.pose(P);break;}
- case 'ring':{const H=t.H||1.62;P._H=H;P._ring=1;P.pitch=t.flat?-86:0;P.spine=t.flat?[1,1,1,4,4]:[0,0,0,0,0];for(const s of'LR')P['leg'+s]=t.tuck?{hip:112,knee:122,add:-3,foot:36}:{hip:t.flat?2:3,knee:3,add:-5,foot:36};P.root=[0,1.3,0];if(t.pitch)P.pitch=t.pitch;if(t.sp)P.spine=t.sp;
+ case 'ring':{const H=t.H||1.62;P._H=H;P._ring=1;P.pitch=t.flat?-86:0;P.spine=t.flat?[1,1,1,4,4]:[0,0,0,0,0];for(const s of'LR')P['leg'+s]=t.tuck?{hip:112,knee:122,add:-3,foot:36}:{hip:t.flat?2:3,knee:3,add:-5,foot:36,...(t.leg||{})};P.root=[0,1.3,0];if(t.pitch)P.pitch=t.pitch;if(t.sp)P.spine=t.sp;if(t.view!==undefined)P._view=t.view;
   both({...GRIP,p:[t.x,H,t.hz||0],d:t.d||(t.up?[-.1,-.5,.86]:[.86,-.5,.1]),n:t.n||(t.up?[-.75,-.55,-.36]:[-.5,-.86,0]),pole:t.pole||(t.up?[.3,0,-1]:[.1,.5,-1])});
   for(let i=0;i<30;i++){B.pose(P);const S=B.Ss.L,W=B.Ws.L;P.root[1]+=W.y+(t.h!==undefined?t.h:.505)-S.y;P.root[2]+=W.z+(t.flat?-.18:t.sz||0)-S.z;}
   if(!t.bent)for(let i=0;i<30;i++){B.pose(P);const e=B.rs.L-.975;for(const s of'LR')P['hand'+s].p[0]-=e*.3;}B.pose(P);break;}

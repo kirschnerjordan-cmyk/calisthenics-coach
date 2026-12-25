@@ -6,9 +6,10 @@ import ex4 from '../data/ex4.json';
 import ex5 from '../data/ex5.json';
 import ex6 from '../data/ex6.json';
 import ex7 from '../data/ex7.json';
+import ex8 from '../data/ex8.json';
 import more from '../data/skills2.json';
 
-const lib: any = { ...core, ex: { ...ex1, ...ex2, ...ex3, ...ex4, ...ex5, ...ex6, ...ex7 } };
+const lib: any = { ...core, ex: { ...ex1, ...ex2, ...ex3, ...ex4, ...ex5, ...ex6, ...ex7, ...ex8 } };
 import type { Exercise, Skill, State } from './types';
 import { todayStr } from './dates';
 import { METRIC } from './units';
@@ -24,12 +25,14 @@ export const SKILLS: Record<string, Skill> = {
 };
 
 // ---------- how the skill library is organized: category, then type of move, then level ----------
-export type Cat = 'push' | 'pull' | 'core' | 'legs' | 'balance' | 'flex' | 'tricks';
+export type Cat = 'push' | 'pull' | 'core' | 'legs' | 'balance' | 'flex' | 'tricks' | 'plyo' | 'rings';
 export const CATS: { id: Cat; n: string; about: string; pic: string; subs: string[] }[] = [
-  { id: 'push', n: 'Push', about: 'Chest, shoulders and triceps', pic: 'full_planche', subs: ['Push-ups', 'Dips', 'Planche', 'Rings'] },
-  { id: 'pull', n: 'Pull', about: 'Back, biceps and grip', pic: 'strict_pullup', subs: ['Pull-ups', 'Hangs & rows', 'Muscle-ups', 'Levers'] },
+  { id: 'push', n: 'Push', about: 'Chest, shoulders and triceps', pic: 'full_planche', subs: ['Push-ups', 'Dips', 'Planche'] },
+  { id: 'pull', n: 'Pull', about: 'Back, biceps and grip', pic: 'strict_pullup', subs: ['Pull-ups & muscle-ups', 'Hangs & rows', 'Levers'] },
   { id: 'core', n: 'Abs & core', about: 'Abs, obliques and lower back', pic: 'full_lsit', subs: ['Floor abs', 'Hanging abs', 'Planks & stability', 'L-sits & flags'] },
-  { id: 'legs', n: 'Legs', about: 'Quads, glutes, hamstrings and calves', pic: 'pistol_squat', subs: ['Squats & lunges', 'Single leg', 'Holds & jumps', 'Glutes, hamstrings & calves'] },
+  { id: 'legs', n: 'Legs', about: 'Quads, glutes, hamstrings and calves', pic: 'pistol_squat', subs: ['Squats & lunges', 'Single leg', 'Holds', 'Glutes, hamstrings & calves'] },
+  { id: 'plyo', n: 'Plyometrics', about: 'Jumps, hops, bounds and explosive moves', pic: 'box_jump', subs: ['Jumps', 'Hops & bounds', 'Box', 'Upper body'] },
+  { id: 'rings', n: 'Rings', about: 'Supports, dips, pulls and levers on gymnastic rings', pic: 'ring_lsit', subs: ['Support & dips', 'Pulls & rows', 'Push-ups & core', 'Levers & hangs'] },
   { id: 'balance', n: 'Handstands', about: 'Handstands and arm balances', pic: 'freestanding_hs', subs: ['Handstands', 'Handstand push-ups', 'Arm balances'] },
   { id: 'flex', n: 'Flexibility', about: 'Splits, hips, back and shoulders', pic: 'back_bridge', subs: ['Splits', 'Hips & hamstrings', 'Back & shoulders'] },
   { id: 'tricks', n: 'Flips & tricks', about: 'Backflips, rolls, cartwheels and bar tricks', pic: 'layout_backflip', subs: ['Rolls & cartwheels', 'Handsprings & kip-ups', 'Flips', 'Bar tricks'] },
@@ -42,7 +45,7 @@ export const levelName = (diff = 5): Level => LEVELS[diff <= 2 ? 0 : diff <= 5 ?
 export function sampleState(): State {
   const d = JSON.parse(JSON.stringify((lib as any).def));
   return {
-    ...d, v: 2, updatedAt: 0, logs: [], running: { runs: [] }, bw: [], stretch: [], myStretches: [], myRoutines: [], stretchKg: {}, stretchLog: [], weights: [], myLifts: [], liftPlans: [], liftRest: {}, calDays: [3, 6, 0], cardioDays: [], programStart: todayStr(),
+    ...d, v: 2, updatedAt: 0, logs: [], running: { runs: [] }, bw: [], stretch: [], myStretches: [], myRoutines: [], stretchKg: {}, stretchLog: [], weights: [], myLifts: [], liftPlans: [], liftRest: {}, myDays: {}, calDays: [3, 6, 0], cardioDays: [], programStart: todayStr(),
     profile: { name: '', heightCm: null, weightKg: 70 },
     settings: { theme: 'dark', sound: true, vibrate: true, look: 2, units: { ...METRIC } },
   };

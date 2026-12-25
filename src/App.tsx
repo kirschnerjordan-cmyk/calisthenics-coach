@@ -15,6 +15,7 @@ import Profile from './screens/Profile';
 import Coach from './screens/Coach';
 import Admin from './screens/Admin';
 import Workout from './screens/Workout';
+import Build from './screens/Build';
 import StretchHome, { StretchRun } from './screens/Stretch';
 import { LegalScreen, isLegal } from './screens/Legal';
 import { Boundary } from './ui/Boundary';
@@ -52,6 +53,8 @@ const tail = (s: string) => { try { return decodeURIComponent(s); } catch { retu
 function Screen({ route }: { route: string }) {
   if (route === '/workout') return <Workout />;
   if (route === '/setup') return <Setup again />;
+  if (route === '/build') return <Build key={route} id={null} />;
+  if (route.startsWith('/build/')) return <Build key={route} id={tail(route.slice(7))} />;
   if (route === '/stretch') return <StretchHome />;
   if (route.startsWith('/stretch/')) return <StretchRun key={route} id={tail(route.slice(9))} />;
   if (route === '/skills') return <Skills />;

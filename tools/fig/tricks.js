@@ -90,14 +90,14 @@ g.buildTrick=(B,id)=>{
  KS.forEach((k,i)=>{
   const pr=keys[i-1],P={pitch:k.pi||0,roll:k.ro||0,twist:k.tw||0,tilt:0,root:pr?pr.root.slice():[0,1,0],spine:(k.sp||[0,0,0,0,0]).slice(),sh:{el:0,pro:0}};
   const w=(h,kn)=>P.pitch-h+kn,on=q=>k.c==='f'||k.c===q||k.c==='L2'||(k.c==='W'&&q==='R');
-  const leg=q=>{const h=q==='R'&&k.hR!==undefined?k.hR:k.h||0,kn=q==='R'&&k.kR!==undefined?k.kR:k.k||3,ad=q==='R'&&k.adR!==undefined?k.adR:k.ad??-2;let foot=k.ft??36,toe=0;
-   if(on(q)){const fa=k.c==='W'?-90:(k.fa||0),full=Math.round(P.pitch/360)*360;foot=fa+full-w(h,kn);while(foot>150)foot-=360;while(foot<-150)foot+=360;toe=k.c==='W'?0:-(k.fa||0);foot=Math.max(-62,Math.min(75,foot));if(k.c!=='W')toe=Math.max(-55,Math.min(10,-(w(h,kn)+foot-full)));}
+  const leg=q=>{const h=q==='R'&&k.hR!==undefined?k.hR:k.h||0,kn=q==='R'&&k.kR!==undefined?k.kR:k.k||3,ad=q==='R'&&k.adR!==undefined?k.adR:k.ad??-2;let foot=k.ft??36,toe=k.tt||0;const FA=q==='R'&&k.faR!==undefined?k.faR:(k.fa||0);
+   if(on(q)){const fa=k.c==='W'?-90:FA,full=Math.round(P.pitch/360)*360;foot=fa+full-w(h,kn);while(foot>150)foot-=360;while(foot<-150)foot+=360;toe=k.c==='W'?0:-FA;foot=Math.max(-62,Math.min(75,foot));if(k.c!=='W')toe=Math.max(-55,Math.min(10,-(w(h,kn)+foot-full)));}
    return{hip:h,knee:kn,add:ad,foot,toe};};
   P.legL=leg('L');P.legR=leg('R');P.handL=P.handR=plant(.2,0,1);B.pose(P);
   const mv=(x,y,z)=>{P.root[0]+=x;P.root[1]+=y;P.root[2]+=z;B.pose(P);};
   const bar=()=>{for(const q of'LR')P['hand'+q]=grip(1,k.ang??0,k.w);};
   if(/^(f|L|R|L2|W)$/.test(k.c||'')){const c=k.c==='L2'?'f':k.c;const p=toe(c);let tg;
-    if(k.c==='W')tg=k.at?V(...k.at):lock;else if(k.at)tg=V(k.at[0],ty,k.at[1]);else if(lock&&(lc===c||(k.c==='L2')))tg=lock;else tg=V(c==='f'?0:p.x,ty,lock?lock.z:0);
+    if(k.c==='W')tg=k.at?V(...k.at):lock;else if(k.at)tg=V(k.at[0],ty+(k.at[2]||0),k.at[1]);else if(lock&&(lc===c||(k.c==='L2')))tg=lock;else tg=V(c==='f'?0:p.x,ty,lock?lock.z:0);
     if(k.c==='W'&&!k.at)tg=lock;lock=tg.clone();lc=c;mv(tg.x-p.x,tg.y-p.y,tg.z-p.z);P.ct=[k.c==='W'?'R':c,[tg.x,tg.y,tg.z]];}
   else{lc='';
    if(k.c==='b'){P.root[2]=k.rz;P.root[0]=0;B.pose(P);for(let q=0;q<3;q++)mv(0,.004-low(),0);}
@@ -117,7 +117,7 @@ g.buildTrick=(B,id)=>{
  keys.forEach(P=>{B.pose(P);for(const q of'LR'){const H=P['hand'+q],sg=q==='L'?1:-1,W=B.Ws[q],S=B.Ss[q],E=B.p[B.ix['farm'+q]];
    if(H.free){const d=W.clone().sub(E).normalize();H.d=[d.x*sg,d.y,d.z];delete H.free;}
    H.p=[W.x*sg,W.y,W.z];H.off=0;delete H.along;delete H.gap;delete H.loc;H.fr=Math.min(.985,W.distanceTo(S)/L);}});
- const tm=KS.map(k=>k.t*SLOW),props=[];if(s.bar)props.push(['bar',BAR,.75]);if(s.wall)props.push(['wall',s.wall]);
+ const tm=KS.map(k=>k.t*SLOW),props=[];if(s.bar)props.push(['bar',BAR,.75]);if(s.wall)props.push(['wall',s.wall]);if(s.box)props.push(['box',...s.box]);
  const mid=P=>{B.pose(P);const c=com();return[c.x,c.z];},a=mid(keys[0]),b=mid(keys[keys.length-1]);
  keys.forEach(k=>{for(const q in k)if(q[0]==='_')delete k[q];});
  return{keys,ph:PH,hold:0,props,az:s.az,kind:'raw',tm,pic:PIC,tk:s.bar&&id!=='flyaway'||s.wall?undefined:[a,b]};

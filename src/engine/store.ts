@@ -30,7 +30,8 @@ export function normalize(raw: unknown, sample: boolean): State {
   S.bw = Array.isArray(r.bw) ? r.bw : [];
   S.overrides = r.overrides || {};
   S.sessions = { ...(r.sessions || d.sessions) };
-  if (!sample) for (const k of Object.keys(S.sessions)) if (!S.sessions[k].plan) delete S.sessions[k];
+  if (!sample) for (const k of Object.keys(S.sessions)) if (!S.sessions[k].plan && !S.sessions[k].mine) delete S.sessions[k];
+  S.myDays = r.myDays || {};
   S.schedule = { ...d.schedule, ...(r.schedule || {}) };
   S.calDays = Array.isArray(r.calDays) ? r.calDays : Object.keys(S.schedule).filter(k => S.schedule[k]?.cal).map(Number);
   if (!Array.isArray(r.calDays) && !S.calDays.length) S.calDays = d.calDays;
