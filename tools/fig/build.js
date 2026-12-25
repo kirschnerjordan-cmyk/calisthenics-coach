@@ -79,6 +79,7 @@ g.buildMove=(B,D,id,over)=>{
  if(kinds.has('para'))props.push(['para',1.25,.27]);if(kinds.has('plet'))props.push(['plet',.38,.23]);
  if(kinds.has('flag'))props.push(['pole']);
  const K=n=>keys.find(k=>k.name===n)||last;
+ if(last._props)props.push(...last._props);
  if(last._gob)props.push(['goblet']);if(last._dbs)props.push(['db']);if(last._wall)props.push(['wall',last._wall]);
  if(pr.has('wall')){sh(K('wallHs'));props.push(['wall',mm(n=>/foot|toe|shin/.test(n))[1][2]+.004]);}
  if(pr.has('benchR')||pr.has('declineBox')||pr.has('pbox')){const k=pr.has('pbox')?keys[0]:last;sh(k);const q=mm(n=>/foot|toe/.test(n));props.push(['box',Math.max(.08,q[0][1]-.002),q[0][2]-.20,q[1][2]+.02,.34]);}

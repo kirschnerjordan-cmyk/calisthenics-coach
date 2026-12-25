@@ -139,7 +139,7 @@ def test(name, nets=('fast',), sw=False):
 
 @test('coach: own section, says it is not ready, no chat box')
 def _(t):
-    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(6); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not ready yet'); t.see('What Coach Max will do')
+    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(7); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not ready yet'); t.see('What Coach Max will do')
     t.p.get_by_role('link', name='Home').click(); t.see('This week'); t.p.get_by_role('link', name='Coach Max').click()
     expect(t.p.locator('main.coach input, main.coach textarea')).to_have_count(0); assert not t.overflow()
     t.p.screenshot(path='/tmp/coach-phone.png')
@@ -147,6 +147,15 @@ def _(t):
     t.done()
 
 # ---------- Sign-in screen ----------
+@test('weights: library, moving figure, log a session, add a lift we do not have')
+def _(t):
+    t.guest(); p = t.p; p.get_by_role('link', name='Weights').click(); t.see('Lift library'); p.get_by_role('button', name='Browse the library').click()
+    p.get_by_label('Find a lift').fill('squat'); p.get_by_role('button', name='Barbell back squat').first.click()
+    expect(p.locator('figure.demo[data-state=on]')).to_be_visible(timeout=20000); t.see('How to do it'); assert not t.overflow(), 'lift page scrolls sideways'
+    p.get_by_role('button', name='Add to my session').click(); p.get_by_label('Barbell back squat set 1 reps').fill('5'); p.get_by_label('Barbell back squat set 1 weight in kg').fill('100')
+    p.get_by_role('button', name='Add a lift').click(); p.get_by_label('Find a lift').fill('machine bench'); t.see('Machine Bench Press'); p.get_by_label('Find a lift').fill('viking press'); t.see('We don’t have “viking press” yet.')
+    p.get_by_role('button', name='Add “viking press”').click(); p.get_by_label('viking press set 1 reps').fill('8'); p.get_by_role('button', name='Save session').click()
+    t.see('2 lifts · 2 sets · 500 kg lifted'); p.get_by_role('button', name='Browse the library').click(); p.get_by_role('button', name='My lifts').click(); t.see('viking press')
 @test('auth: validation, modes, eye toggle', nets=('fast', 'slow'))
 def _(t):
     t.open()

@@ -323,6 +323,7 @@ details ol, details ul { list-style: revert; padding-left: 24px; display: flex; 
 /* ---------- the look: black, a pair of colours per tab, glow and movement ---------- */
 body[data-tab=skills] { --a1: #a78bff; --a2: #ff3dcb; }
 body[data-tab=cardio] { --a1: #ff8a3d; --a2: #ffe03d; }
+body[data-tab=weights] { --a1: #c6ff3d; --a2: #3de7ff; }
 body[data-tab=progress] { --a1: #3de7ff; --a2: #8b7bff; }
 body[data-tab=profile] { --a1: #3de7ff; --a2: #c6ff3d; }
 body[data-tab=stretch] { --a1: #ff3dcb; --a2: #ff8a3d; }
@@ -622,3 +623,20 @@ a.iconbtn { display: grid; place-items: center; text-decoration: none; color: in
 .nextlist { margin: 0; padding-left: 22px; display: grid; gap: 8px; text-align: left; }
 .nextlist li span { display: block; }
 .upcoming details { margin-top: 8px; }
+
+/* Weights: the lift library and the session form */
+.acc-weights { --acc: var(--lime); }
+.liftlist .liftrow { display: flex; align-items: center; gap: 12px; padding: 0 8px 0 16px; }
+.list .liftrow > button.thumb { width: 72px; min-height: 52px; padding: 0; display: block; flex: none; border: 1px solid var(--line); }
+.list .liftrow > button.liftpick { flex: 1; padding: 8px 0; gap: 12px; min-width: 0; }
+.list .liftrow > .iconbtn { width: 44px; min-height: 44px; padding: 0; flex: none; justify-content: center; }
+.liftrow b, .liftcard b { display: block; overflow-wrap: anywhere; }
+.liftcard > .row:first-child { gap: 12px; margin-bottom: 12px; }
+.liftcard .thumb { flex: none; }
+.setrow { gap: 8px; margin-bottom: 8px; }
+.setrow .setno { width: 28px; flex: none; }
+.setrow .setx { width: 44px; flex: none; }
+.setrow .inp { min-width: 0; }
+.libpics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
+.libpics .thumb { width: 100%; height: auto; aspect-ratio: 72 / 52; }
+.lifts > .chips { margin-bottom: 12px; }
