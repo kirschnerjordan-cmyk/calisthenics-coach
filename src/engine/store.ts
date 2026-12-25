@@ -1,5 +1,6 @@
 import { blankState, exOf, sampleState } from './library';
 import { cleanState } from './clean';
+import { cleanWeights } from './weights';
 import { seedNewSkills } from './baseline';
 import { computePRs, doneSets, progress, setVal, syncPlan } from './training';
 import { createStore, readJSON, writeJSON } from './tiny';
@@ -39,6 +40,7 @@ export function normalize(raw: unknown, sample: boolean): State {
   S.stretch = Array.isArray(r.stretch) ? [...new Set<string>(r.stretch.filter((x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort() : [];
   S.myStretches = r.myStretches || []; S.myRoutines = r.myRoutines || [];
   S.stretchKg = r.stretchKg || {}; S.stretchLog = r.stretchLog || [];
+  S.weights = cleanWeights(r.weights);
   S.customSkills = r.customSkills || []; S.customExercises = r.customExercises || []; S.machines = r.machines || [];
   if (!sample) seedNewSkills(S);
   if (!sample && r.setupDone === undefined) S.setupDone = !!(r.plan || r.logs.length);

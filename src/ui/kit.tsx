@@ -15,6 +15,7 @@ export const go = (p: string) => { location.hash = p; };
 // ---------- icons: one family, 24 px grid, 2 px stroke ----------
 const ICONS: Record<string, ReactNode> = {
   home: <path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" />,
+  weight: <><path d="M2 9.5v5M5 7v10M19 7v10M22 9.5v5" /><path d="M5 12h14" /></>,
   tree: <><circle cx="12" cy="5" r="2.2" /><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="18" r="2.2" /><path d="M12 7.2v4M12 11.2l-5 4.8M12 11.2l5 4.8" /></>,
   cardio: <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />,
   progress: <path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6" />,

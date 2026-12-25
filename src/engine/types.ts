@@ -130,5 +130,14 @@ export interface State {
   /** Weight used for a stretch, in kg, by stretch id. */
   stretchKg: Record<string, number>;
   stretchLog: StretchDone[];
+  /** Gym sessions (weights). Loads are in kilograms. */
+  weights: WeightLog[];
   [k: string]: unknown;
 }
+
+/** One set: reps and/or kilograms. Either can be left empty. */
+export interface WeightSet { reps: number | null; kg: number | null }
+/** One lift in a gym session. */
+export interface WeightEntry { id: string; name: string; sets: WeightSet[]; note?: string }
+/** One logged gym session. */
+export interface WeightLog { id: string; date: string; title: string; entries: WeightEntry[]; durSec?: number }
