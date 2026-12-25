@@ -58,7 +58,7 @@ class FakeSupabase:
             return ok({'access_token': jwt('u-jordan'), 'refresh_token': 'r', 'expires_in': 3600})
         if path.startswith('/auth/v1/signup'):
             if body.get('email') in self.users: return ok({'error_code': 'user_already_exists'}, 422)
-            if not body.get('email', '').endswith('@approved.dev'): return ok({'error_code': 'unexpected_failure', 'msg': 'Database error saving new user'}, 500)
+            if body.get('email', '').startswith('broken'): return ok({'error_code': 'unexpected_failure', 'msg': 'Database error saving new user'}, 500)
             uid = 'u-' + body['email'].split('@')[0]; self.users[body['email']] = (body['password'], uid)
             return ok({'access_token': jwt(uid), 'refresh_token': 'r', 'expires_in': 3600, 'user': {'email': body['email']}})
         if path.startswith('/auth/v1/recover'): return ok({})
@@ -163,6 +163,29 @@ def _(t):
     B('Close').last.click(); t.see('Session in progress'); B('Continue').click(); B('Finish and save').click(); t.see('1 lift · 1 sets · 480 kg lifted')
     B('Start Push day').click(); t.see('Last time:'); expect(p.get_by_label('Barbell bench press set 1 reps')).to_have_attribute('placeholder', '8')
     B(re.compile('Barbell bench press set 1 done')).click(); expect(p.get_by_label('Barbell bench press set 1 weight in kg')).to_have_value('60'); B('Skip rest').click(); B('Finish and save').click(); t.see('2 sessions')
+@test('weights signed in: workout, request to admin, sync, reload, draft kept, second device', nets=('fast', 'slow'))
+def _(t):
+    t.signin(); t.see('Hi, Jordan'); p = t.p; B = lambda n, **k: p.get_by_role('button', name=n, **k); row = lambda n: p.locator('.liftpick', has_text=n).first
+    p.get_by_role('link', name='Weights').click(); B('Build a workout').click(); p.get_by_label('Find an exercise').fill('bench press'); row('Barbell bench press').click()
+    B('Add a lift').click(); p.get_by_label('Find an exercise').fill('viking press'); t.see('We don’t have “viking press” yet.'); B('Add “viking press” and send it').click(); t.see('We’ve been sent it')
+    assert t.fake.requests and t.fake.requests[-1]['name'] == 'viking press' and t.fake.requests[-1]['kind'] == 'weights', t.fake.requests
+    p.get_by_label('Workout name').fill('Push day'); B('Save workout').click(); B('Start Push day').click()
+    p.get_by_label('Barbell bench press set 1 reps').fill('8'); p.get_by_label('Barbell bench press set 1 weight in kg').fill('60'); B(re.compile('Barbell bench press set 1 done')).click()
+    expect(p.locator('.restbar [role=timer]')).to_be_visible(); p.get_by_label('Rest after each set of Barbell bench press').select_option('60'); B('Skip rest').click()
+    p.get_by_label('viking press set 1 reps').fill('10'); B(re.compile('viking press set 1 done')).click(); B('Skip rest').click(); B('Finish and save').click(); t.see('2 lifts · 2 sets · 480 kg lifted')
+    expect(p.locator('.pill').first).to_contain_text('Saved', timeout=30000)
+    row_ = t.fake.rows['u-jordan']; assert len(row_['weights']) == 1 and row_['liftPlans'][0]['name'] == 'Push day' and row_['myLifts'] == ['viking press'] and row_['liftRest'] == {'barbell bench press': 60}, {k: row_.get(k) for k in ('weights', 'liftPlans', 'myLifts', 'liftRest')}
+    # a session in progress survives a reload
+    B('Start Push day').click(); t.see('Last time:'); B(re.compile('Barbell bench press set 1 done')).click(); expect(p.get_by_label('Barbell bench press set 1 weight in kg')).to_have_value('60'); B('Skip rest').click()
+    p.reload(); p.wait_for_selector('#root > *'); t.see('Session in progress'); t.see('1 set done'); B('Continue').click(); expect(p.get_by_label('Barbell bench press set 1 reps')).to_have_value('8'); B('Finish and save').click(); t.see('2 sessions')
+    # the rest of the app counts it
+    p.get_by_role('link', name='Home').click(); B(re.compile('week streak')).click(); t.see('Push day'); t.see('Barbell bench press: 8 reps × 60 kg'); t.close_sheet()
+    p.get_by_role('link', name='Progress').click(); t.see('2 weights'); assert not t.overflow(), 'progress scrolls sideways'
+    # a second device gets everything from the account
+    expect(p.locator('.pill').first).to_contain_text('Saved', timeout=30000); p.evaluate('localStorage.clear()'); t.open()
+    t.fill('Email', 'jordan@test.dev'); p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Hi, Jordan')
+    p.get_by_role('link', name='Weights').click(); t.see('Push day'); t.see('2 sessions'); B('Start Push day').click(); expect(p.get_by_label('Barbell bench press set 1 reps')).to_have_attribute('placeholder', '8')
+    expect(p.get_by_label('Rest after each set of Barbell bench press')).to_have_value('60'); B('Discard').click(); expect(t.sheet()).to_have_count(0)
 @test('auth: validation, modes, eye toggle', nets=('fast', 'slow'))
 def _(t):
     t.open()
@@ -171,11 +194,11 @@ def _(t):
     eye = t.b('Show password'); eye.click(); expect(t.p.locator('#root input[type=text]').last).to_be_visible(); t.b('Hide password').click()
     t.click('Forgot password?'); t.see('Reset your password'); t.fill('Email', 'jordan@test.dev'); t.click('Email me a reset link'); t.see('a reset link is on its way')
     t.click('Back to sign in'); t.click('Create account'); t.see('Create your account'); t.see('at least 8 characters')
-    t.fill('Email', 'stranger@x.com'); t.p.locator('input[type=password]').fill('password123'); t.b('Create account', True).last.click(); t.see('too easy to guess'); t.see('Tick both boxes')
+    t.fill('Email', 'broken@x.com'); t.p.locator('input[type=password]').fill('password123'); t.b('Create account', True).last.click(); t.see('too easy to guess'); t.see('Tick both boxes')
     t.p.locator('input[type=password]').fill('copper-lamp-42'); t.b('Create account', True).last.click(); t.see('Tick both boxes')
     assert not any(c[1] == '/auth/v1/signup' for c in t.fake.calls), 'sign-up was sent without consent'
     for box in t.p.locator('.check input').all(): box.check()
-    t.b('Create account', True).last.click(); t.see('invite-only right now')
+    t.b('Create account', True).last.click(); t.see('We couldn’t create your account just now.')
     t.fill('Email', 'jordan@test.dev'); t.b('Create account', True).last.click(); t.see('already has an account')
     t.click('Back to sign in'); t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('wrongpass1'); t.b('Sign in', True).last.click(); t.see('don’t match')
     assert not t.overflow(), 'page scrolls sideways'
