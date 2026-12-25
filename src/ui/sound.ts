@@ -15,13 +15,20 @@ if (typeof window !== 'undefined') for (const type of ['pointerdown', 'touchend'
 export function beep() {
   const c = wake();
   if (!c) return;
-  for (const at of [0, 0.3, 0.6]) {
-    const osc = c.createOscillator(), gain = c.createGain(), t = c.currentTime + at;
-    osc.frequency.value = 880;
-    gain.gain.setValueAtTime(0.4, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-    osc.connect(gain).connect(c.destination); osc.start(t); osc.stop(t + 0.25);
-  }
+  const ring = () => {
+    for (const at of [0, 0.3, 0.6]) {
+      const osc = c.createOscillator(), gain = c.createGain(), t = c.currentTime + at;
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.4, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.connect(gain).connect(c.destination); osc.start(t); osc.stop(t + 0.25);
+    }
+  };
+  // A context that the phone suspended (screen lock, a call, a background tab) stays silent until it is resumed, so resume first.
+  if (c.state === 'running') ring(); else void c.resume().then(ring, () => { /* no audio */ });
 }
+
+// Coming back to the page can leave the audio context suspended, so wake it on return.
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 
 /** Keeps the screen on while a timer is running, because a sleeping phone can't ring. */
 export function useAwake(on: boolean) {
