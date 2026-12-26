@@ -14,8 +14,9 @@ python3 tests/e2e.py   # clicks every screen as guest and signed in, on fast, sl
 
 ## How it is served
 
-GitHub Pages serves this branch as it is. `npm run build` writes the finished site into the `calisthenics-coach/` folder, which is the live path
-(`…github.io/calisthenics-coach/calisthenics-coach/`). Commit that folder together with the source change that produced it.
+The live site is built from `main`: Netlify runs `npm run build` and publishes the `calisthenics-coach/` folder (`netlify.toml`, which also sets the
+security headers), and GitHub Pages serves the same folder as it is (`…github.io/calisthenics-coach/calisthenics-coach/`). Commit that folder together
+with the source change that produced it. Work in progress goes to the `staging` branch, which is not published.
 
 ## Exercise visuals
 
@@ -32,13 +33,13 @@ The library has about 740 exercises filed by body part, equipment and type of tr
 
 `src/data/core.json` has the first 25 skills and `src/data/skills2.json` the rest. Each skill has a category (`cat`), a type of move (`sub`), a difficulty from 1 to 10 and its steps. The categories and levels are defined in `src/engine/library.ts`, the search in `src/engine/find.ts`. To add a skill, add it to `skills2.json`; every step must name an exercise that has a figure. Tests check all of this.
 
-## Plyometrics and rings
 The Flexibility section was removed (stretching lives on the Stretch tab). Its nine skills are still in `skills2.json` with `cat: "flex"`, so a path someone already chose keeps working, but `allSkillKeys` leaves them out of every list, search and the workout builder.
 
 ## Sounds
 
 A finished set rings once and a finished timer rings three times (`src/ui/sound.ts`). Profile has the switch and a volume slider (`settings.volume`, 0 to 100, 70 to start); moving the slider plays the ring at the new level.
 
+## Plyometrics and rings
 
 Two of the skill sections. Their exercises are written in `tools/fig/rings_plyo.py` (names, captions, muscles, how-to); `python3 rings_plyo.py` writes them into `source.json`, `src/data/demos.json` and `src/data/ex8.json`. The jumps themselves are in `tools/fig/plyo.js`, in the same timed format as the flips, and the ring positions are in `poses.js` under "rings". An exercise with `rings: 1` in `source.json` is drawn on rings in place of a bar. `python3 strip.py out.png id 8` shows a move frame by frame, and `python3 toes.py id` prints how high each foot is at every position.
 
@@ -60,7 +61,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`, `goalrep-d
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
 - `public` – icons, web app manifest, service worker.
 - `src/screens/Legal.tsx` – privacy policy, consumer health data policy, terms and licenses. Set `CONTACT` there, and change `LEGAL_VERSION` in `src/cloud/auth.ts` when the wording changes in a way that matters.
-- `supabase` – SQL for the database (one private row per user, approved-email sign-up, admin card, account deletion).
+- `supabase` – SQL for the database, numbered in the order it was applied (one private row per user, public sign-up with an account log, admin totals, move requests, guest device count, account deletion). A new file is reviewed before it is run; `012` has not been run yet.
 
 ## Not built yet
 
@@ -78,11 +79,13 @@ Coach Max (the AI chat) has its own section describing the idea. No chat UI or A
 
 When a signed-in person adds a skill the app has no picture for, they can send a YouTube link, a screenshot, or neither. Requests land in `move_requests` (`supabase/007_move_requests.sql`): only the sender can read their own, ten waiting per account, screenshots are redrawn as a small JPEG in the browser first. The admin page shows how many are waiting. Building them is manual: add the figure and path, ship it, then mark the request `built`.
 
-## Before opening sign-ups to the public
+## Now that sign-ups are public
 
-1. Replace `CONTACT` in `src/screens/Legal.tsx` with an email address, and have the legal pages reviewed.
-2. Supabase > Authentication: set up custom SMTP (the built-in sender only emails the project's own team), add the site address to the redirect URLs, turn on CAPTCHA, and set the minimum password length to 8.
-3. Remove the approved-email trigger on `auth.users`.
+Done: the contact address is set in `src/screens/Legal.tsx`, and the approved-email trigger is removed (`supabase/010`). Still to check in the Supabase dashboard:
+
+1. Have the legal pages reviewed.
+2. Authentication: custom SMTP (the built-in sender only emails the project's own team), the site address in the redirect URLs, CAPTCHA, a minimum password length of 8, and leaked-password protection (off on 26 December 2026).
+3. Run `supabase/012_move_request_kinds_and_trigger_grant.sql` after reading it. Until then a request for a flip or trick is sent without its kind, because the database would refuse it.
 4. Move the Supabase project to a paid plan. The free plan pauses a quiet project after about a week, has no downloadable backups, and its built-in email sender is limited to a few messages an hour.
 5. Lower the per-account save limit (`user_state_data_size`, 3 MB today) to what real use needs, so many accounts can't fill the database.
 
