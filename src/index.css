@@ -145,6 +145,9 @@ form > .seg { margin-bottom: 16px; }
 .toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
 .toggle[aria-checked=true] i { background: var(--ok); border-color: transparent; }
 .toggle[aria-checked=true] i::after { transform: translateX(20px); background: var(--ink); }
+.volume { gap: 12px; min-height: 48px; }
+.volume input { flex: 1; min-width: 0; height: 28px; accent-color: var(--ok); }
+.volume output { flex: none; width: 4ch; text-align: right; }
 
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .days button { min-height: 48px; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: var(--small); font-weight: 700; }

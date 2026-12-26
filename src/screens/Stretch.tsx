@@ -16,7 +16,7 @@ import { confetti } from '../ui/confetti';
 import { HistorySheet } from '../ui/History';
 import { UpNext } from '../ui/UpNext';
 import { Stepper } from './Workout';
-import { beep, useAwake } from '../ui/sound';
+import { beep, setDoneSound, useAwake } from '../ui/sound';
 import { RoutineSheet } from './RoutineSheet';
 
 /** Marks today as a stretch day and notes each stretch done, for its history. Returns the XP that earned. */
@@ -240,6 +240,8 @@ export function StretchRun({ id }: { id: string }) {
     const badW = i > idx && w && w !== '0' ? check('kg', typedKg == null ? null : wIn(typedKg, u), u) : null;
     setWeightErr(badW);
     if (bad || badW) return;
+    // A set counted in reps ends when the person says so; a timed one rings by itself when the clock runs out.
+    if (i > idx && step?.reps && S.settings.sound) setDoneSound(S.settings.volume);
     saveWeights();
     if (i >= list.length) { setGained(markStretched(doneTo(list.length))); confetti(110); setIdx(list.length); return; }
     setIdx(i); setEnd(Date.now() + list[i].sec * 1000); setLeft(null);
@@ -247,7 +249,7 @@ export function StretchRun({ id }: { id: string }) {
   useEffect(() => {
     if (!running || !timed || left != null || msLeft > 0) return;
     if (S.settings.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(150);
-    if (S.settings.sound) beep();
+    if (S.settings.sound) beep(S.settings.volume);
     goTo(idx + 1);
   }, [msLeft, running, left]);
 

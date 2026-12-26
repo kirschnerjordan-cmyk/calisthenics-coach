@@ -6,7 +6,7 @@ import { check, num } from '../engine/validate';
 import { hms, wIn, wOut } from '../engine/units';
 import { DemoPlayer, HowToText, NoVideo, Thumb, hasDemo } from '../ui/Demo';
 import { canHoldWeight, eachOf } from '../engine/sides';
-import { beep, useAwake } from '../ui/sound';
+import { beep, setDoneSound, useAwake } from '../ui/sound';
 import { UpNext } from '../ui/UpNext';
 import { xpOf } from '../engine/xp';
 import { confetti } from '../ui/confetti';
@@ -36,7 +36,7 @@ function Rest({ a, S, paused }: { a: Active; S: State; paused: boolean }) {
   useEffect(() => {
     if (rest.left != null || left > 0) return;
     if (S.settings.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.([200, 100, 200]);
-    if (S.settings.sound) beep();
+    if (S.settings.sound) beep(S.settings.volume);
     patchActive(x => { x.rest = null; });
   }, [left, rest.left, S.settings.sound, S.settings.vibrate]);
   const shift = (ms: number) => patchActive(x => { const r = x.rest!; if (r.left != null) r.left = Math.max(1000, r.left + ms); else r.end = Math.max(Date.now() + 1000, r.end + ms); r.total = Math.max(1, r.total + ms / 1000); });
@@ -79,6 +79,7 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
     const bad = { val: check(time ? 'sec' : 'reps', num(val)), load: loadKey && !(optional && !load.trim()) ? check('kg', kgOf(load), u) : null };
     setErrs(bad);
     if (bad.val || bad.load) return;
+    if (S.settings.sound) setDoneSound(S.settings.volume);
     let finished = false;
     patchActive(x => {
       const cur = x.entries[x.idx], s = cur.sets[setNo];

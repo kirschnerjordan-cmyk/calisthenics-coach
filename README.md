@@ -33,6 +33,12 @@ The library has about 740 exercises filed by body part, equipment and type of tr
 `src/data/core.json` has the first 25 skills and `src/data/skills2.json` the rest. Each skill has a category (`cat`), a type of move (`sub`), a difficulty from 1 to 10 and its steps. The categories and levels are defined in `src/engine/library.ts`, the search in `src/engine/find.ts`. To add a skill, add it to `skills2.json`; every step must name an exercise that has a figure. Tests check all of this.
 
 ## Plyometrics and rings
+The Flexibility section was removed (stretching lives on the Stretch tab). Its nine skills are still in `skills2.json` with `cat: "flex"`, so a path someone already chose keeps working, but `allSkillKeys` leaves them out of every list, search and the workout builder.
+
+## Sounds
+
+A finished set rings once and a finished timer rings three times (`src/ui/sound.ts`). Profile has the switch and a volume slider (`settings.volume`, 0 to 100, 70 to start); moving the slider plays the ring at the new level.
+
 
 Two of the skill sections. Their exercises are written in `tools/fig/rings_plyo.py` (names, captions, muscles, how-to); `python3 rings_plyo.py` writes them into `source.json`, `src/data/demos.json` and `src/data/ex8.json`. The jumps themselves are in `tools/fig/plyo.js`, in the same timed format as the flips, and the ring positions are in `poses.js` under "rings". An exercise with `rings: 1` in `source.json` is drawn on rings in place of a bar. `python3 strip.py out.png id 8` shows a move frame by frame, and `python3 toes.py id` prints how high each foot is at every position.
 

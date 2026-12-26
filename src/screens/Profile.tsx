@@ -13,6 +13,7 @@ import { Btn, Field, Header, Icon, Seg, Sheet, Toggle, dayList, go } from '../ui
 import { AbilityForm, AboutForm, GoalsForm, ScheduleForm, goalName, runningOn } from './forms';
 import { fmtH, fmtW } from '../engine/units';
 import type { Settings, Units } from '../engine/types';
+import { cleanVolume, setDoneSound } from '../ui/sound';
 
 interface InstallEvent extends Event { prompt: () => Promise<void> }
 /** The browser's install offer, kept until the person asks for it. */
@@ -101,7 +102,14 @@ export default function Profile() {
         <div className="row between line wrap"><span>Height</span><Seg label="Height unit" value={u.h} onChange={h => setUnit({ h })} options={[['cm', 'cm'], ['ft', 'ft + in']]} /></div>
         <div className="row between line wrap"><span>Distance</span><Seg label="Distance unit" value={u.d} onChange={d => setUnit({ d })} options={[['km', 'km'], ['mi', 'miles']]} /></div>
         <div className="row between line wrap"><span>Theme</span><Seg label="Theme" value={S.settings.theme} onChange={theme => set({ theme })} options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></div>
-        <Toggle label="Timer sound" on={S.settings.sound} onChange={sound => set({ sound })} />
+        <Toggle label="Sound" on={S.settings.sound} onChange={sound => set({ sound })} />
+        {S.settings.sound && <div className="row between line volume">
+          <label htmlFor="volume">Volume</label>
+          {/* Every move of the slider plays the set-done ring at the new level, so the change can be heard. */}
+          <input id="volume" type="range" min={0} max={100} step={5} value={cleanVolume(S.settings.volume)} aria-valuetext={`${cleanVolume(S.settings.volume)} percent`}
+            onChange={e => { const volume = cleanVolume(+e.target.value); set({ volume }); setDoneSound(volume); }} />
+          <output htmlFor="volume" className="num small muted">{cleanVolume(S.settings.volume)}%</output>
+        </div>}
         <Toggle label="Vibration" on={S.settings.vibrate} onChange={vibrate => set({ vibrate })} />
         {!id && <Toggle label="Count this device (anonymous)" on={!noCount} onChange={on => setPrefs({ noCount: !on, told: true })} />}
       </section>

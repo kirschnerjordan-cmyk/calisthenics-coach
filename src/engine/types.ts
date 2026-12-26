@@ -90,7 +90,8 @@ export interface Cardio {
 /** Units only change what is shown and typed. Everything is stored in kilograms, centimeters and kilometers. */
 export interface Units { w: 'kg' | 'lb'; h: 'cm' | 'ft'; d: 'km' | 'mi' }
 /** `look` marks settings written since black became the default, so a later choice of "System" is kept. */
-export interface Settings { theme: 'system' | 'light' | 'dark'; sound: boolean; vibrate: boolean; units: Units; look?: number }
+/** `volume` is how loud the sounds are, 0 to 100. Missing in older saves, which get the default. */
+export interface Settings { theme: 'system' | 'light' | 'dark'; sound: boolean; volume?: number; vibrate: boolean; units: Units; look?: number }
 
 export interface State {
   v: number;

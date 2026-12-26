@@ -9,7 +9,7 @@ import { num } from '../engine/validate';
 import { hms, wIn, wOut } from '../engine/units';
 import { createStore, readJSON, writeJSON } from '../engine/tiny';
 import { toast } from '../ui/toast';
-import { beep, useAwake } from '../ui/sound';
+import { beep, setDoneSound, useAwake } from '../ui/sound';
 import { DemoPlayer, NoVideo, PastList, Thumb } from '../ui/Demo';
 import { ReferenceBox } from '../ui/Matches';
 import { Bar, Btn, Chart, Empty, Field, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
@@ -190,7 +190,7 @@ function RestBar({ rest, onChange }: { rest: NonNullable<Draft['rest']>; onChang
     // A timer that ran out while the app was closed is cleared quietly.
     if (left > -5000) {
       if (S.settings.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.([200, 100, 200]);
-      if (S.settings.sound) beep();
+      if (S.settings.sound) beep(S.settings.volume);
       toast('Rest is over. Next set.');
     }
     onChange(null);
@@ -243,6 +243,7 @@ function LogSheet({ d, onClose }: { d: Draft; onClose: () => void }) {
     const reps = x.reps || x.last?.reps || '', kg = x.kg || x.last?.kg || '';
     if (!reps && !kg) { setErr(`Type the reps or weight for set ${j + 1} of ${r.name} first.`); return; }
     setErr(null);
+    if (S.settings.sound) setDoneSound(S.settings.volume);
     const sec = restFor(S, r.name), cur = draft.get()!;
     setDraft({ ...cur, rows: cur.rows.map((row, k) => (k !== i ? row : { ...row, sets: row.sets.map((s, m) => (m === j ? { ...s, reps, kg, done: true } : s)) })), rest: sec > 0 ? { end: Date.now() + sec * 1000, total: sec, name: r.name } : null });
   };

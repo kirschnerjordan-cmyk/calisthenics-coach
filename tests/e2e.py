@@ -270,6 +270,28 @@ def _(t):
     t.p.locator('nav.week button.today').click(); expect(t.sheet().get_by_role('button', name='Delete this workout')).to_be_visible()
     t.sheet().get_by_role('button', name='Delete this workout').click(); t.see('Workout deleted.'); t.click('Undo'); t.see('Partly done')
 
+@test('sound: a finished set rings once, the end of a rest rings three times, and the volume slider changes how loud it is')
+def _(t):
+    t.ctx.route('**/figure.js*', lambda r: r.abort())
+    heard = lambda: t.p.evaluate('window.flexiqHeard.map(h => [h.rings, Math.round(h.gain * 1000) / 1000])')
+    def wait(n):
+        for _ in range(60):
+            if t.p.evaluate('window.flexiqHeard.length') >= n: break
+            t.p.wait_for_timeout(250)
+        assert t.p.evaluate('window.flexiqHeard.length') == n, f'expected {n} sounds, heard {heard()}'
+    t.guest(); t.click('Start workout'); t.see('Set 1 of'); t.click('Done set'); expect(t.p.get_by_role('timer')).to_be_visible()
+    wait(1); assert heard() == [[1, 0.49]], heard()  # one ring at the starting volume of 70
+    for _ in range(6): t.click('15 seconds less')
+    wait(2); assert heard()[1] == [3, 0.49], heard()  # the rest ran out: three rings
+    t.see('Set 2 of'); t.click('Exit'); t.click('Save progress and exit'); t.click('Back to Home')
+    t.p.get_by_role('link', name='Profile').click(); vol = t.p.locator('#volume'); expect(vol).to_have_value('70')
+    vol.fill('20'); wait(3); assert heard()[2] == [1, 0.04], heard(); t.see('20%')
+    vol.fill('100'); wait(4); assert heard()[3] == [1, 1], heard()
+    vol.fill('0'); t.see('0%'); t.p.wait_for_timeout(400); assert len(heard()) == 4, 'volume 0 still made a sound'
+    vol.fill('100'); wait(5)
+    t.p.get_by_role('link', name='Home').click(); t.click(re.compile('Start workout|Train anyway|Continue')); t.see('Set 1 of'); t.click('Done set'); wait(6); assert heard()[5] == [1, 1], heard()
+    t.p.locator('.restcard .iconbtn').first.click(); t.click('Skip', True); t.click('Done set'); t.p.wait_for_timeout(400); assert len(heard()) == 6, 'sound was off but a set still rang'
+
 @test('workout: finish a whole session, exit without saving')
 def _(t):
     t.guest(); t.click('Start workout'); t.click('Done set'); t.see('Rest'); t.open('/'); t.see('Resume workout'); t.click('Resume workout')
@@ -474,7 +496,7 @@ def _(t):
     t.p.get_by_role('button', name=re.compile('^Goals')).click(); t.click('Show all skills'); t.sheet().locator('.chip').first.click(); t.click('Save', True)
     t.p.get_by_role('button', name=re.compile('^Schedule')).click(); t.sheet().locator('.days button, [role=group] button').first.click(); t.click('Save', True)
     for th in ['Light', 'Dark', 'System']: t.p.get_by_text(th, exact=True).first.click()
-    t.p.get_by_text('Timer sound').click(); t.p.get_by_text('Vibration').click()
+    t.p.get_by_role('switch', name='Sound').click(); expect(t.p.locator('#volume')).to_have_count(0); t.p.get_by_role('switch', name='Sound').click(); expect(t.p.locator('#volume')).to_be_visible(); t.p.get_by_text('Vibration').click()
     with t.p.expect_download() as d: t.click('Export my data (JSON)')
     path = d.value.path(); exported = open(path).read(); assert '"data"' in exported
     t.p.get_by_text('What is stored, and where').click()

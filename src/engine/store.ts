@@ -9,6 +9,7 @@ import { todayStr, uid } from './dates';
 import { cleanUnits } from './units';
 import type { Entry, Log, State } from './types';
 import { toast } from '../ui/toast';
+import { cleanVolume } from '../ui/sound';
 
 // The single source of truth. Only accounts are saved. What a guest logs lives in memory and is gone on reload.
 const LEGACY_KEY = 'calicoach-state-v1';
@@ -25,7 +26,7 @@ export function normalize(raw: unknown, sample: boolean): State {
   S.updatedAt = +r.updatedAt || 0;
   S.profile = { name: String(r.profile?.name || '').slice(0, 40), heightCm: +r.profile?.heightCm > 0 ? +r.profile.heightCm : null, weightKg: +r.profile?.weightKg > 0 ? +r.profile.weightKg : 70 };
   const theme = r.settings?.theme;
-  S.settings = { look: 2, theme: theme === 'light' || theme === 'dark' ? theme : theme === 'system' && r.settings?.look === 2 ? 'system' : 'dark', sound: r.settings?.sound !== false, vibrate: r.settings?.vibrate !== false, units: cleanUnits(r.settings?.units) };
+  S.settings = { look: 2, theme: theme === 'light' || theme === 'dark' ? theme : theme === 'system' && r.settings?.look === 2 ? 'system' : 'dark', sound: r.settings?.sound !== false, volume: cleanVolume(r.settings?.volume), vibrate: r.settings?.vibrate !== false, units: cleanUnits(r.settings?.units) };
   S.running = { goalKm: r.running?.goalKm, goal1kSec: r.running?.goal1kSec, runs: (r.running?.runs || []).map((x: Record<string, unknown>) => { const { shape: _s, chunks: _c, ...rest } = x; return rest; }) };
   S.bw = Array.isArray(r.bw) ? r.bw : [];
   S.overrides = r.overrides || {};
