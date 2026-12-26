@@ -129,6 +129,8 @@ const T=g.POSE_TABLE={
  crow:{k:'hands',s:S,pitch:112,ang:26,r:.80,hip:122,knee:128,add:24,sp:[8,8,8,-22,-26],pole:[.45,.3,-.9]},
  elbowLever:{k:'hands',s:S,pitch:90,ang:46,r:.60,hip:-3,knee:2,wide:.13,sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9]},elbowLeverFwd:{k:'hands',s:S,pitch:92,ang:54,r:.62,hip:-3,knee:2,wide:.13,sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9]},
  oneLever:{k:'hands',s:S,pitch:90,ang:46,r:.60,hip:-3,knee:2,wide:.05,one:'out',sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9],free2:[-.35,.0,1]},
+ // the same lever with the other hand out to the side, only its fingertips on the floor
+ oneLeverTips:{k:'hands',s:S,view:.6,pitch:90,ang:46,r:.60,hip:-3,knee:2,wide:.13,one:'tips',sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9]},
  hs:{k:'hands',pitch:180,ang:0,hip:0,knee:2,sp:[0,0,0,-6,-12]},wallHs:{k:'hands',pitch:184,ang:0,hip:2,knee:2,sp:[0,0,0,-6,-12]},
  wallHsPartial:{k:'hands',pitch:185,ang:2,r:.72,hip:2,knee:2,sp:[0,0,0,-10,-18],pole:[.6,.3,-.8]},wallHsBottom:{k:'hands',pitch:187,ang:6,r:.53,hip:2,knee:2,sp:[0,0,0,-14,-22],pole:[.6,.35,-.8]},hsBottom:{k:'hands',pitch:174,ang:14,r:.53,hip:2,knee:2,sp:[0,0,0,-14,-22],pole:[.6,.35,-.8]},
  straddleHs:{as:'hs',add:40},pressMid:{k:'hands',pitch:168,ang:8,hip:78,knee:2,add:40,sp:[4,4,2,-6,-10]},
@@ -275,6 +277,7 @@ g.solvePose=(B,D,name,m={})=>{
   P.arm={ang,r:t.r||.985};if(t.one){P.arm.side='L';P.handL=flat(.0,0);P.handL.pole=q.slice();P.arm.dx=0;}
   if(t.roll){P.roll=t.roll;P.root[0]=t.rx;}settle();
   if(t.one==='out'){P.arm.dx=.16;settle();const S=B.Ss.R;P.handR=free({p:[-S.x+.12,S.y+.02,S.z+.48],n:[0,-1,0],pole:[1,.2,0]});}
+  if(t.one==='tips'){P._view=t.view;P.arm.dx=.10;settle();const S=B.Ss.R;P.handR={...flat(-S.x+.27,S.z+.05,.192),d:[.25,-.8,.45],n:[-.5,-.55,-.65],pole:[.9,.6,-.3],curl:[-8,6,4]};}
   if(t.one==='finger')P.handR={...flat(.44,.02,.17),d:[-.1,-.75,.6],n:[-.2,-.6,-.7],pole:[.8,.2,-.4],curl:[-8,6,4]};
   if(t.one==='side'){const S=B.Ss.R;P.handR=free({p:[-S.x+.40,S.y+.20,S.z],n:[0,0,1],pole:[.2,-1,-.2]});P.roll=5;}
   if(t.tap){P.arm={ang:0,r:.985,side:'L',dx:-.10};P.handL=flat(.12,0);P.handL.pole=[.7,.1,-.7];settle();const S=B.Ss.L;P.handR=free({p:[-S.x+.06,S.y-.02,S.z-.13],n:[0,-.3,1],pole:[.8,-.7,-.5]});}

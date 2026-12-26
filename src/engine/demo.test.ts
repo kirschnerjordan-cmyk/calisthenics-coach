@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import demos from '../data/demos.json';
-import { SKILLS, blankState } from './library';
+import { EX, SKILLS, blankState } from './library';
 import { demoFor, demoName, hasDemo, stepDemo, stretchDemo } from './demo';
 import { buildSteps } from './skillbuild';
 
@@ -42,6 +42,9 @@ describe('exercise figures', () => {
     for (const [n, id] of [['Crunch', 'crunch'], ['Step up', 'step_up'], ['Sit-ups', 'situp'], ['Jump squats', 'jump_squat'], ['Burpee', 'burpee'], ['Box jumps', 'box_jump'], ['Ring rows', 'ring_row']]) expect(stretchDemo('my_x', n)?.id, n).toBe(id);
     for (const n of ['Hip thrust', 'Side bridge', 'Banded row']) expect(stretchDemo('my_x', n), n).toBeNull();
     expect(stretchDemo('my_4', 'Anything', 'stretch_neck')?.id).toBe('stretch_neck'); expect(demoName('stretch_neck')).toBeTruthy();
+  });
+  it('has a moving figure for every built-in exercise, with none left waiting', () => {
+    expect(Object.keys(EX).filter(id => !hasDemo(id))).toEqual([]);
   });
   it('keeps the exercise of every built-in step', () => {
     const S = blankState();
