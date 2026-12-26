@@ -47,6 +47,9 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** iPhones and iPads mute a web page's sounds while the ring/silent switch is on silent, whatever the volume says. */
+const APPLE_TOUCH = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
 export default function Profile() {
   const S = useS();
   const { email, id } = auth.use();
@@ -110,6 +113,7 @@ export default function Profile() {
             onChange={e => { const volume = cleanVolume(+e.target.value); set({ volume }); setDoneSound(volume); }} />
           <output htmlFor="volume" className="num small muted">{cleanVolume(S.settings.volume)}%</output>
         </div>}
+        {S.settings.sound && APPLE_TOUCH && <p className="small muted">On an iPhone or iPad the sounds follow the ring/silent switch. Set it to ring to hear them.</p>}
         <Toggle label="Vibration" on={S.settings.vibrate} onChange={vibrate => set({ vibrate })} />
         {!id && <Toggle label="Count this device (anonymous)" on={!noCount} onChange={on => setPrefs({ noCount: !on, told: true })} />}
       </section>
