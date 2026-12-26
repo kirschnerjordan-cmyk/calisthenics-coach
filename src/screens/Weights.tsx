@@ -262,7 +262,7 @@ function LogSheet({ d, onClose }: { d: Draft; onClose: () => void }) {
       }).filter(x => x.reps != null || x.kg != null);
       if (!sets.length) continue;
       if (sets.some(x => (x.reps != null && (x.reps < 0 || x.reps > 500 || !Number.isInteger(x.reps))) || (x.kg != null && (x.kg < 0 || x.kg > 1000)))) {
-        setErr('Reps must be whole numbers up to 500, and weights up to 1,000 kg.'); return;
+        setErr(`Reps must be whole numbers up to 500, and weights up to ${u.w === 'lb' ? '2,200 lb' : '1,000 kg'}.`); return;
       }
       entries.push({ id: r.id, name: r.name.trim().slice(0, 60), sets });
     }
