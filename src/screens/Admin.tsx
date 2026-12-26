@@ -9,8 +9,10 @@ import { Btn, Header, Seg } from '../ui/kit';
 interface Stats {
   users: number; newUsers7d: number; newUsers30d: number; activeUsers7d: number;
   calLogsAll: number; cardioLogsAll: number; goalsReached: number;
+  /** Gym sessions from the Weights tab. Missing until supabase/013 has run; the chart then shows the other two only. */
+  gymLogsAll?: number;
   guests?: number; guests7d?: number;
-  daily?: Partial<Record<'newUsers' | 'guests' | 'cal' | 'cardio' | 'steps', Record<string, number>>>;
+  daily?: Partial<Record<'newUsers' | 'guests' | 'cal' | 'gym' | 'cardio' | 'steps', Record<string, number>>>;
 }
 interface Series { name: string; cls: 's1' | 's2' | 's3'; v: number[] }
 
@@ -147,7 +149,7 @@ export default function Admin() {
   useEffect(load, [load]);
 
   const b = buckets(range, todayStr()), d = stats?.daily || {};
-  const users = sumInto(b, d.newUsers), cal = sumInto(b, d.cal), cardio = sumInto(b, d.cardio), steps = sumInto(b, d.steps), guests = sumInto(b, d.guests);
+  const users = sumInto(b, d.newUsers), cal = sumInto(b, d.cal), gym = sumInto(b, d.gym), cardio = sumInto(b, d.cardio), steps = sumInto(b, d.steps), guests = sumInto(b, d.guests);
   const total = (v: number[]) => v.reduce((a, c) => a + c, 0);
   return (
     <main className="screen admin">
@@ -165,8 +167,8 @@ export default function Admin() {
             series={[{ name: 'New accounts', cls: 's1', v: users }]} />
           <ChartCard title="Guest devices" big={n(stats.guests || 0)} note={`new ${SPAN[range]} · ${n(stats.guests7d || 0)} seen in the last 7 days`} b={b} empty="No new guest devices in this time."
             series={[{ name: 'New devices', cls: 's2', v: guests }]} />
-          <ChartCard title="Workouts logged" big={n(total(cal) + total(cardio))} note={`${SPAN[range]} · ${n(stats.calLogsAll + stats.cardioLogsAll)} all time`} b={b} empty="No workouts logged in this time. Bars appear with the first one."
-            series={[{ name: 'Bodyweight', cls: 's1', v: cal }, { name: 'Cardio', cls: 's3', v: cardio }]} />
+          <ChartCard title="Workouts logged" big={n(total(cal) + total(gym) + total(cardio))} note={`${SPAN[range]} · ${n(stats.calLogsAll + (stats.gymLogsAll || 0) + stats.cardioLogsAll)} all time`} b={b} empty="No workouts logged in this time. Bars appear with the first one."
+            series={[{ name: 'Bodyweight', cls: 's1', v: cal }, ...(stats.gymLogsAll === undefined ? [] : [{ name: 'Gym', cls: 's2' as const, v: gym }]), { name: 'Cardio', cls: 's3', v: cardio }]} />
           <ChartCard title="Skill steps reached" big={n(total(steps))} note={`${SPAN[range]} · ${n(stats.goalsReached)} all time`} b={b} empty="No steps marked done in this time. Steps set during sign-up don’t count."
             series={[{ name: 'Steps', cls: 's2', v: steps }]} />
           <section className="card chartcard">
