@@ -7,7 +7,7 @@ import { initSync } from './cloud/sync';
 import { installOffer } from './screens/Profile';
 
 // On the public site, refuse to run inside someone else's page, where a hidden overlay could trick people into tapping things.
-const framed = window.top !== window.self && location.hostname.endsWith('github.io');
+const framed = window.top !== window.self && /(^|\.)(github\.io|netlify\.app)$/.test(location.hostname);
 
 bootAuth();
 initSync();

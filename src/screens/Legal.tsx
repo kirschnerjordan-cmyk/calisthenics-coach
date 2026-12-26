@@ -30,7 +30,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>Who else handles it</h2>
       <ul>
         <li><b>Supabase</b> stores accounts and synced data on servers in the United States.</li>
-        <li><b>GitHub Pages</b> delivers the app’s files.</li>
+        <li><b>Netlify</b> and <b>GitHub Pages</b> deliver the app’s files.</li>
       </ul>
       <p>They process data to provide their service to us. We don’t share your data with anyone else, unless the law requires it.</p>
       <h2>Storage in your browser</h2>

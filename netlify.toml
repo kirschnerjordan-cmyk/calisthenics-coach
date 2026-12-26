@@ -1,3 +1,18 @@
 [build]
   command = "npm run build"
   publish = "calisthenics-coach"
+
+# No other site may show FlexIQ inside its own page, and browsers must not guess file types.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+
+# Hashed files never change, so browsers can keep them.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
