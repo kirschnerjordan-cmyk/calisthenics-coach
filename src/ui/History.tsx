@@ -39,7 +39,7 @@ export function HistorySheet({ open, onClose, stretch = false }: { open: boolean
   const cells = Array.from({ length: count }, (_, i) => addDays(month, i));
   const inMonth = cells.filter(counts).length;
   const move = (by: number) => { const m = addMonth(month, by); setMonth(m); setPick(m.slice(0, 7) === today.slice(0, 7) ? today : m); };
-  const logs = S.logs.filter(l => l.date === pick && logSets(l) > 0), runs = S.running.runs.filter(r => r.date === pick), stretched = S.stretch.includes(pick);
+  const logs = S.logs.filter(l => l.date === pick && logSets(l) > 0), gym = (S.weights || []).filter(l => l.date === pick), runs = S.running.runs.filter(r => r.date === pick), stretched = S.stretch.includes(pick);
   const moves = S.stretchLog.filter(e => e.date === pick);
   return (
     <Sheet open onClose={onClose} title={stretch ? 'Stretch calendar' : 'Your history'}>
@@ -75,7 +75,7 @@ export function HistorySheet({ open, onClose, stretch = false }: { open: boolean
             ))}
           </div>
         ))}
-        {!stretch && (S.weights || []).filter(l => l.date === pick).map(l => (
+        {!stretch && gym.map(l => (
           <div key={l.id} className="line">
             <b>{l.title}</b>
             {l.entries.map(e => <span key={e.id} className="small muted">{e.name}: {e.sets.map(s => [s.reps != null ? `${s.reps} reps` : '', s.kg != null ? fmtW(s.kg, S.settings.units) : ''].filter(Boolean).join(' × ')).join(', ')}</span>)}
@@ -85,7 +85,7 @@ export function HistorySheet({ open, onClose, stretch = false }: { open: boolean
         {stretch && stretched && <div className="line"><b>Stretched</b>
           {moves.map(e => <span key={e.id} className="small muted">{findStretch(e.id, S.myStretches)?.n || 'Stretch'}: {e.reps ? `${e.sets} × ${e.reps} reps` : `${e.sets} × ${e.sec} s`}{e.kg ? `, ${fmtW(e.kg, S.settings.units)}` : ''}</span>)}
         </div>}
-        {(stretch ? !stretched : !logs.length && !runs.length) && <p className="muted small">Nothing logged.</p>}
+        {(stretch ? !stretched : !logs.length && !gym.length && !runs.length) && <p className="muted small">Nothing logged.</p>}
       </section>
     </Sheet>
   );

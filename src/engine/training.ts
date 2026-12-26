@@ -1,7 +1,7 @@
 import { addDays, dowOf, weekStart, todayStr } from './dates';
 import { exOf, isTimeEx, skillDef, allSkillKeys } from './library';
 import { METRIC, fmtW, r1 } from './units';
-import type { Cardio, Entry, Log, Rx, SetLog, SkillLevel, State, Units } from './types';
+import type { Cardio, Entry, Log, Rx, SetLog, SkillLevel, State, Units, WeightLog } from './types';
 
 // ---------- basics ----------
 export const doneSets = (e: Entry) => (e.sets || []).filter(s => s.done);
@@ -262,21 +262,23 @@ function buildPlan(S: State, sig: string, days: number[]): string[] {
 
 // ---------- the week ----------
 export type DayStatus = 'done' | 'partial' | 'missed' | 'rest' | 'planned';
-export interface DayInfo { date: string; cal: string | null; cardioPlanned: boolean; logs: Log[]; runs: Cardio[]; planned: number; completed: number; status: DayStatus }
+/** `gym`: sessions from the Weights tab. They are never planned, so they don't count toward the week's planned sessions, but a day with one is not a rest day or a missed day. */
+export interface DayInfo { date: string; cal: string | null; cardioPlanned: boolean; logs: Log[]; runs: Cardio[]; gym: WeightLog[]; planned: number; completed: number; status: DayStatus }
 
 export function dayInfo(S: State, date: string, today = todayStr()): DayInfo {
   const cal = planFor(S, date);
   const cardioPlanned = S.cardioDays.includes(dowOf(date)) && !(S.programStart && date < S.programStart);
   const logs = S.logs.filter(l => l.date === date && logSets(l) > 0);
   const runs = S.running.runs.filter(r => r.date === date);
+  const gym = (S.weights || []).filter(l => l.date === date);
   const full = logs.some(l => !l.partial);
   const planned = (cal ? 1 : 0) + (cardioPlanned ? 1 : 0);
   const completed = (full ? 1 : 0) + (runs.length ? 1 : 0);
-  const status: DayStatus = !planned ? (completed || logs.length ? 'done' : 'rest')
+  const status: DayStatus = !planned ? (completed || logs.length || gym.length ? 'done' : 'rest')
     : (!cal || full) && (!cardioPlanned || runs.length) ? 'done'
-    : completed || logs.length ? 'partial'
+    : completed || logs.length || gym.length ? 'partial'
     : date < today ? 'missed' : 'planned';
-  return { date, cal, cardioPlanned, logs, runs, planned, completed, status };
+  return { date, cal, cardioPlanned, logs, runs, gym, planned, completed, status };
 }
 
 /** Sunday to Saturday of the week holding `today`, with sessions completed against planned. */

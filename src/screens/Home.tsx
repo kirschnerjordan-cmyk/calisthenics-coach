@@ -3,6 +3,7 @@ import { HistorySheet } from '../ui/History';
 import { LevelsSheet } from '../ui/Levels';
 import { data, restore, startWorkout, update, useS, prefs, setPrefs } from '../engine/store';
 import { deleteCardio, deleteLog } from '../engine/edit';
+import { deleteWeightLog } from '../engine/weights';
 import { addDays, dowOf, fmt, todayStr } from '../engine/dates';
 import { dayInfo, logSets, planFor, rxText, weekInfo, type DayInfo } from '../engine/training';
 import { eachOf } from '../engine/sides';
@@ -20,6 +21,7 @@ import { MyWorkouts } from './Build';
 
 const STATUS_TEXT = { done: 'done', partial: 'partly done', missed: 'missed', rest: 'rest day', planned: 'planned' } as const;
 const STATUS_ICON = { done: 'check', partial: 'minus', missed: 'x', rest: '', planned: '' } as const;
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const minutes = (s: Session, S: State) => Math.max(5, Math.round(s.items.reduce((t, it) => t + (it.sets || S.rx[it.exId]?.sets || 2) * (40 + (it.rest ?? 60)), 0) / 300) * 5);
 
 function nextPlanned(S: State, from: string): string | null {
@@ -52,7 +54,13 @@ function DaySheet({ date, onClose }: { date: string | null; onClose: () => void 
           <IconBtn n="trash" label="Delete this cardio session" onClick={() => undoable('Cardio session deleted.', s => deleteCardio(s, r.id))} />
         </div>
       ))}
-      {!d.logs.length && !d.runs.length && <p className="muted">{d.planned ? `${[d.cal && S.sessions[d.cal].n, d.cardioPlanned && 'Cardio'].filter(Boolean).join(' and ')} ${past ? 'was planned. Nothing is logged yet.' : 'is planned.'}` : 'Rest day. Nothing planned and nothing logged.'}</p>}
+      {d.gym.map(l => (
+        <div key={l.id} className="row line">
+          <div className="grow"><b>{l.title}</b><div className="small muted">{plural(l.entries.length, 'lift')} · {plural(l.entries.reduce((n, e) => n + e.sets.length, 0), 'set')}{l.durSec ? ` · ${hms(l.durSec)}` : ''}</div></div>
+          <IconBtn n="trash" label="Delete this gym session" onClick={() => undoable('Gym session deleted.', s => deleteWeightLog(s, l.id))} />
+        </div>
+      ))}
+      {!d.logs.length && !d.runs.length && !d.gym.length && <p className="muted">{d.planned ? `${[d.cal && S.sessions[d.cal].n, d.cardioPlanned && 'Cardio'].filter(Boolean).join(' and ')} ${past ? 'was planned. Nothing is logged yet.' : 'is planned.'}` : 'Rest day. Nothing planned and nothing logged.'}</p>}
       {past && <div className="actions col">
         {sessions.map(k => <Btn key={k} kind={k === d.cal ? 'pri' : 'plain'} block onClick={() => { startWorkout(k, date); go('/workout'); }}>Start {S.sessions[k].n}</Btn>)}
         <Btn block onClick={() => openCardioLog(date)}>Log cardio</Btn>
@@ -96,7 +104,7 @@ function Hero({ day, openDay }: { day: DayInfo; openDay: () => void }) {
   if (!Object.keys(S.sessions).length && !S.cardioDays.length) return (
     <section className="card"><Empty text="No plan yet. Pick a skill path and your training days, and your sessions appear here. Or start a gym session, cardio or a stretch below." action="Choose a skill" onAction={() => go('/skills')} /></section>
   );
-  const done = day.completed > 0 || day.logs.length > 0;
+  const done = day.completed > 0 || day.logs.length > 0 || day.gym.length > 0;
   return (
     <section className={`hero ${done ? 'done' : 'off'}`}>
       <span className="tag">Today</span>
@@ -106,8 +114,6 @@ function Hero({ day, openDay }: { day: DayInfo; openDay: () => void }) {
     </section>
   );
 }
-
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /** Today's exercises with a picture of each. Tapping one shows how to do it. */
 function TodayList({ day }: { day: DayInfo }) {

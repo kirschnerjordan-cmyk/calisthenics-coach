@@ -104,6 +104,17 @@ describe('week', () => {
     s.programStart = T; // nothing before the first day of use counts as missed
     expect(dayInfo(s, '2026-12-15', T).status).toBe('rest');
   });
+  it('a gym session is never a rest day or a missed day, and leaves the planned count alone', () => {
+    const s = sample([]);
+    s.cardioDays = [2]; // Tuesday
+    const gym = (date: string) => ({ id: date, date, title: 'Push day', entries: [{ id: 'e', name: 'Bench press', sets: [{ reps: 8, kg: 60 }] }] });
+    s.weights = [gym('2026-12-14'), gym('2026-12-15')];
+    expect(dayInfo(s, '2026-12-14', T).status).toBe('done');    // Mon, nothing planned, gym logged
+    expect(dayInfo(s, '2026-12-14', T).gym).toHaveLength(1);
+    expect(dayInfo(s, '2026-12-15', T).status).toBe('partial'); // Tue, cardio planned, gym logged instead
+    const w = weekInfo(s, T);
+    expect(w.planned).toBe(4); expect(w.completed).toBe(0);
+  });
 });
 
 describe('progress totals match the raw logs (hand-calculated)', () => {
