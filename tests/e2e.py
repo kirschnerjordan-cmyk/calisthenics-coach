@@ -679,6 +679,8 @@ def _(t):
         t.p.get_by_role('link', name=tab, exact=True).click(); rows = t.p.locator('h2:has-text("History") + ul.list > li'); expect(rows).to_have_count(30)
         expect(rows.first).to_contain_text('Dec 27'); t.click('Show 30 more'); expect(rows).to_have_count(60); t.click('Show 15 more'); expect(rows).to_have_count(75)
         expect(t.b('Show', False).filter(has_text='more')).to_have_count(0); assert not t.overflow()
+    # a chart of 75 sessions draws the latest 60 and says so
+    t.p.get_by_role('link', name='Cardio', exact=True).click(); expect(t.p.locator('.chart .dot')).to_have_count(60); expect(t.p.locator('.chart figcaption')).to_contain_text('75 sessions'); expect(t.p.locator('.chart figcaption')).to_contain_text('latest 60')
 
 @test('cardio: with running switched off the page does not ask for running goals')
 def _(t):
@@ -815,6 +817,23 @@ def _(t):
     puts = len([c for c in t.fake.calls if c == ('POST', '/rest/v1/user_state')])
     t.p.locator('input[type=file]').set_input_files({'name': 'big.json', 'mimeType': 'application/json', 'buffer': json.dumps({**base, 'logs': [{**l, 'title': 'x' * 200} for l in logs]}).encode()})
     t.see('too large to sync'); assert len([c for c in t.fake.calls if c == ('POST', '/rest/v1/user_state')]) == puts
+
+@test('privacy: a live session and an unfinished gym session never reach the next person on the device')
+def _(t):
+    keys = lambda: t.p.evaluate("Object.keys(localStorage).filter(k => /live|wdraft|legacy|u-jordan/.test(k))")
+    t.signin(); t.see('Hi, Jordan'); expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=20000)
+    t.p.evaluate("localStorage.setItem('calicoach-legacy-backup', JSON.stringify({ logs: [] }))")
+    t.p.get_by_role('link', name='Cardio', exact=True).click(); t.p.get_by_role('button', name='Set up a live run').click(); t.click('Start', True); t.see('Session in progress'); t.close_sheet(); t.see('In progress')
+    assert t.p.evaluate("JSON.parse(localStorage.getItem('calicoach-live-v1')).who") == 'u-jordan'
+    t.p.get_by_role('link', name='Profile').click(); t.click('Sign out'); t.see('Master your'); t.p.wait_for_timeout(500); assert keys() == [], keys()
+    # someone else signs in on the same device: no session in progress, and nothing of the first account
+    t.fill('Email', 'admin@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Hi, Jordan')
+    t.p.get_by_role('link', name='Cardio', exact=True).click(); t.see('Start a live session'); t.gone('In progress')
+    # an unfinished gym session counts as unsaved on sign-out, and goes with the account when it is deleted
+    t.p.get_by_role('link', name='Weights', exact=True).click(); t.click('Chest & Back'); t.see('Gym session'); t.close_sheet()
+    assert any('wdraft-u-admin' in k for k in t.p.evaluate('Object.keys(localStorage)'))
+    t.p.get_by_role('link', name='Profile').click(); t.click('Delete account'); t.fill('Type DELETE to confirm', 'DELETE'); t.click('Delete my account'); t.see('Master your'); t.p.wait_for_timeout(500)
+    left = t.p.evaluate("Object.keys(localStorage).filter(k => /live|wdraft|legacy|u-admin|u-jordan/.test(k))"); assert left == [], left
 
 @test('privacy: signing out removes the account’s data from the device')
 def _(t):
