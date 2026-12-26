@@ -529,7 +529,7 @@ body[data-tab=admin] { --a1: #ffe03d; --a2: #3ddc97; }
 .chartcard table { width: 100%; border-collapse: collapse; font-size: var(--small); font-variant-numeric: tabular-nums; }
 .chartcard :is(th, td) { padding: 8px 0; border-top: 1px solid var(--line); text-align: right; }
 .chartcard :is(th, td):first-child { text-align: left; }
-.ring { display: flex; align-items: center; gap: 24px; }
+.ring { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .ring svg { width: 132px; flex: none; }
 .ring circle { fill: none; stroke-width: 12; }
 .ring .track { stroke: color-mix(in srgb, var(--s1) 22%, var(--surface)); }
