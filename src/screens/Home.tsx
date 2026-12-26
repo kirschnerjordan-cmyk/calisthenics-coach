@@ -38,7 +38,12 @@ function DaySheet({ date, onClose }: { date: string | null; onClose: () => void 
   const S = useS();
   if (!date) return null;
   const today = todayStr(), d = dayInfo(S, date, today), past = date <= today;
-  const sessions = Object.keys(S.sessions).sort((a, b) => +(b === d.cal) - +(a === d.cal));
+  // A plan built from one skill gives every training day the same session. Those are offered once, not once per day.
+  const same = new Set<string>();
+  const sessions = Object.keys(S.sessions).sort((a, b) => +(b === d.cal) - +(a === d.cal)).filter(k => {
+    const sig = `${S.sessions[k].n}|${S.sessions[k].items.map(i => i.exId).join(',')}`;
+    return same.has(sig) ? false : !!same.add(sig);
+  });
   const undoable = (msg: string, fn: (s: State) => void) => { const prev = update(fn); toast(msg, { undo: () => restore(prev) }); };
   return (
     <Sheet open onClose={onClose} title={fmt(date, { weekday: 'long', month: 'short', day: 'numeric' })}>
