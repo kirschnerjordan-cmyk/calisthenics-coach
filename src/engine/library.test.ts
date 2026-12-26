@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CATS, EX, LEVELS, SKILLS, blankState, levelName } from './library';
+import { CATS, EX, LEVELS, SKILLS, allSkillKeys, blankState, isRetired, levelName } from './library';
 import { applyBaseline, seedNewSkills } from './baseline';
 import { findSkills } from './find';
 import { normalize } from './store';
 
-const all = Object.entries(SKILLS);
+const every = Object.entries(SKILLS);
+/** The skills the library lists. The retired Flexibility skills are defined but never listed. */
+const all = every.filter(([k]) => !isRetired(k));
 
 describe('skill library', () => {
   it('is big, and every skill is filed under a real category, type and level', () => {
@@ -16,8 +18,16 @@ describe('skill library', () => {
     for (const c of CATS) for (const sub of c.subs) expect(all.filter(([, s]) => s.cat === c.id && s.sub === sub).length, `${c.id}/${sub}`).toBeGreaterThan(1);
     expect(new Set(all.map(([, s]) => s.n.toLowerCase())).size).toBe(all.length);
   });
+  it('keeps the removed Flexibility skills out of every list and search, except for someone who already chose one', () => {
+    const S = blankState(), gone = every.filter(([k]) => isRetired(k)).map(([k]) => k);
+    expect(gone.length).toBe(9); expect(CATS.some(c => (c.id as string) === 'flex')).toBe(false);
+    for (const k of gone) expect(allSkillKeys(S)).not.toContain(k);
+    expect(findSkills(S, 'front split')).toEqual([]); expect(findSkills(S, 'flexibility')).toEqual([]);
+    S.skillOrder = ['frontsplit']; expect(allSkillKeys(S)).toContain('frontsplit'); expect(allSkillKeys(S)).not.toContain('pancake');
+    applyBaseline(S, { pull: 5, push: 25, squat: 30, plank: 60 }); seedNewSkills(S); expect(S.skills.pancake).toBeUndefined();
+  });
   it('every skill has a path of clear steps with a written how-to for each exercise', () => {
-    for (const [k, s] of all) {
+    for (const [k, s] of every) {
       expect(s.levels.length, k).toBeGreaterThanOrEqual(3);
       expect(new Set(s.levels.map(l => l.n)).size, k).toBe(s.levels.length);
       for (const l of s.levels) for (const e of l.ex!) expect(EX[e]?.i?.length, `${k}: ${e}`).toBeGreaterThan(0);

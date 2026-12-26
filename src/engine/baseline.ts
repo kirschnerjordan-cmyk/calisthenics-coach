@@ -1,4 +1,4 @@
-import { SKILLS, allSkillKeys, exOf, skillDef } from './library';
+import { SKILLS, allSkillKeys, exOf, isRetired, skillDef } from './library';
 import { markDone, skillTree } from './training';
 import { todayStr } from './dates';
 import type { SkillLevel, State } from './types';
@@ -83,7 +83,7 @@ export const OURS = [BASELINE_NOTE, 'Set in setup'];
 export function seedNewSkills(S: State) {
   if (!S.baseline?.a) return;
   for (const k of Object.keys(SKILLS)) {
-    if (S.skills[k]) continue;
+    if (S.skills[k] || isRetired(k)) continue;
     const upTo = startingStep(SKILLS[k].levels, S.baseline.a);
     for (let i = 0; i < upTo; i++) markDone(S, k, i, BASELINE_NOTE);
   }

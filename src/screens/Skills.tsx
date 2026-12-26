@@ -24,8 +24,8 @@ const exactId = (d: { id: string; exact: boolean }) => (d.exact ? d.id : null);
 const honest = (levels: SkillLevel[], skill: string): SkillLevel[] => levels.map(l => (l.ex?.length || l.pic !== undefined || demoFor(l.n, null, skill).exact ? l : { ...l, pic: '' }));
 
 // One accent per category, used everywhere a path of that category appears.
-const KIND_CAT: Record<Kind, Cat> = { pull: 'pull', push: 'push', core: 'core', legs: 'legs', balance: 'balance', stretch: 'flex', tricks: 'tricks' };
-const catOf = (S: State, k: string): Cat => { const d = skillDef(S, k); return d?.cat || KIND_CAT[guessKind(d?.n || '') || 'core']; };
+const KIND_CAT: Record<Kind, Cat | 'flex'> = { pull: 'pull', push: 'push', core: 'core', legs: 'legs', balance: 'balance', stretch: 'flex', tricks: 'tricks' };
+const catOf = (S: State, k: string): Cat | 'flex' => { const d = skillDef(S, k); return d?.cat || KIND_CAT[guessKind(d?.n || '') || 'core']; };
 const pathClass = (S: State, k: string) => `path-${catOf(S, k)}`;
 
 /** Where Back goes from a skill: the list it was opened from. */

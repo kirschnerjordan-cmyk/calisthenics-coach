@@ -25,7 +25,7 @@ export const SKILLS: Record<string, Skill> = {
 };
 
 // ---------- how the skill library is organized: category, then type of move, then level ----------
-export type Cat = 'push' | 'pull' | 'core' | 'legs' | 'balance' | 'flex' | 'tricks' | 'plyo' | 'rings';
+export type Cat = 'push' | 'pull' | 'core' | 'legs' | 'balance' | 'tricks' | 'plyo' | 'rings';
 export const CATS: { id: Cat; n: string; about: string; pic: string; subs: string[] }[] = [
   { id: 'push', n: 'Push', about: 'Chest, shoulders and triceps', pic: 'full_planche', subs: ['Push-ups', 'Dips', 'Planche'] },
   { id: 'pull', n: 'Pull', about: 'Back, biceps and grip', pic: 'strict_pullup', subs: ['Pull-ups & muscle-ups', 'Hangs & rows', 'Levers'] },
@@ -72,8 +72,14 @@ export function skillDef(S: State, k: string): (Skill & { id: string }) | null {
   const c = (S.customSkills || []).find(x => x.id === k);
   return c || null;
 }
+/**
+ * The Flexibility section is gone: stretching lives on the Stretch tab. Its skills stay defined so a path someone
+ * already chose keeps working, but they are not listed, searched or offered to anyone else.
+ */
+export const isRetired = (k: string) => Object.hasOwn(SKILLS, k) && SKILLS[k].cat === 'flex';
 export function allSkillKeys(S: State): string[] {
-  return Object.keys(SKILLS).concat((S.customSkills || []).map(c => c.id));
+  const chosen = (k: string) => (S.skillOrder || []).includes(k) || !!S.skills?.[k]?.active;
+  return Object.keys(SKILLS).filter(k => !isRetired(k) || chosen(k)).concat((S.customSkills || []).map(c => c.id));
 }
 /** All skills, easiest first. */
 export function skillsByDifficulty(S: State): string[] {
