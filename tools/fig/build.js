@@ -49,7 +49,7 @@ g.buildMove=(B,D,id,over)=>{
   else if(k==='@tback'){P=mix(a,sv('archerTop'),.5);P.root[0]=0;P.arm={ang:208,r:.78};P.spine=[-3,-5,-6,-6,-6];P.sh={el:-4,pro:-6};for(const s of'LR'){P['hand'+s].loc=0;P['hand'+s].pole=[.7,-.8,-.1];}for(const s of'LR')if(a['hand'+s].loc){a['hand'+s].loc=0;a['hand'+s].pole=[.6,-.6,-.4];}}
   else if(k==='@tL'||k==='@tR'){P=sv('archerTop');if(k==='@tR'){P.root[0]*=-1;[P.handL,P.handR]=[P.handR,P.handL];P.arm.side='R';}else P.arm.side='L';}
   P.name=k;keys[i]=P;}
- if(/skin_the_cat/.test(id)){keys[5].pitch-=360;keys[5].arm.ang=174;keys.forEach(k=>{for(const s of'LR'){k['hand'+s].loc=1;k['hand'+s].pole=[.6,-.5,-.5];}});}
+ if(/skin_the_cat/.test(id)){if(!e.rings)for(const s of'LR'){const l=keys[3]['leg'+s];l.hip=140;l.knee=150;l.foot=-20;}/* on a bar the feet tuck tighter, with the toes pulled back, so they pass under it */keys[5].pitch-=360;keys[5].arm.ang=174;keys.forEach(k=>{for(const s of'LR'){k['hand'+s].loc=1;k['hand'+s].pole=[.6,-.5,-.5];}});}
  if(id==='mu_transition'||id==='muscle_up'){keys.forEach(k=>{if(/sbDip/.test(k.name))k.arm.ang+=360;for(const s of'LR')k['hand'+s].loc=0;if(k.name==='highTopM')for(const s of'LR')k['hand'+s].pole=[.7,-.4,-.8];});keys[0].handL.pole=keys[0].handL.pole;}
  if(id==='archer_pullup'){keys[1].root[0]=.085;}
  // one way of describing legs and arms for the whole move

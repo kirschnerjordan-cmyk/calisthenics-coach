@@ -52,7 +52,7 @@ describe('weights library', () => {
   it('never shows a near match: a lift without its own figure has no picture', () => {
     expect(findLift('Machine Bench Press')).toMatchObject({ fig: '' });
     expect(findLift('Ring Dips')?.fig).toBe('ring_dip');
-    expect(hasDemo('skin_the_cat')).toBe(false);
+    expect(hasDemo('oael_assisted')).toBe(false); expect(hasDemo('skin_the_cat')).toBe(true);
   });
   it('keeps a person’s own lifts apart from the library', () => {
     const s = { myLifts: [] } as unknown as State;
