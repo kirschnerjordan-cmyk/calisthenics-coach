@@ -178,7 +178,8 @@ export default function Workout() {
       {paused
         ? <section className="card pausecard"><h1 className="display">Paused</h1><p className="muted">The clock and the rest timer are stopped.</p><Btn kind="pri" block className="big" onClick={pause}>Resume workout</Btn></section>
         : a.rest ? <Rest a={a} S={S} paused={paused} /> : <SetCard a={a} S={S} onFinish={() => finish(false)} />}
-      {!paused && <UpNext rows={later} />}
+      {/* The very next exercise is on the line under the progress bar, so this list starts with the one after it. */}
+      {!paused && <UpNext rows={later} after={1} />}
       <Sheet open={leaving} onClose={() => setLeaving(false)} title="Leave this workout?">
         <p className="muted">You have done {done} of {total} sets.</p>
         <div className="actions col">
