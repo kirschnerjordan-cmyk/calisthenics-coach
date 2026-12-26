@@ -3,6 +3,7 @@ import { auth } from './cloud/auth';
 import { useIsAdmin } from './cloud/admin';
 import { resetSync, sync } from './cloud/sync';
 import { data, openStore, prefs } from './engine/store';
+import { keepLiveFor } from './screens/Live';
 import { useGuestCount } from './cloud/guest';
 import { AuthScreen, NewPassword } from './screens/Auth';
 import Setup from './screens/Setup';
@@ -84,6 +85,7 @@ export default function App() {
   useEffect(() => {
     if (a.status === 'boot') return;
     if (data.get().who !== a.id) openStore(a.id);
+    keepLiveFor(a.id);
     resetSync(!!a.id);
     if (seen.current !== undefined && seen.current !== a.id && location.hash.length > 2) location.hash = '/';
     seen.current = a.id;

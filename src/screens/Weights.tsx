@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { data, restore, update, useS } from '../engine/store';
+import { data, gymDraftKey, restore, update, useS } from '../engine/store';
 import { auth } from '../cloud/auth';
 import { NO_REFERENCE, sendMoveRequest, youtubeLink } from '../cloud/requests';
 import { addDays, fmtShort, isDate, todayStr, uid } from '../engine/dates';
@@ -21,18 +21,17 @@ type Row = { id: string; name: string; sets: Set_[]; lastDate?: string };
 /** A session being logged. It is kept when the form is closed, so nothing is lost mid-workout. */
 interface Draft { editId: string | null; day: string; title: string; rows: Row[]; rest: { end: number; total: number; name: string } | null }
 
-const draftKey = (who: string) => `calicoach-wdraft-${who}`;
 const draft = createStore<Draft | null>(null);
 let draftFor: string | null | undefined;
 /** Loads the draft of whoever is signed in. Guests keep theirs only until the page reloads, like the rest of their data. */
 function useDraft(): Draft | null {
   const who = data.use().who;
-  if (draftFor !== who) { draftFor = who; draft.set(who ? readJSON<Draft | null>(draftKey(who), null) : null); }
+  if (draftFor !== who) { draftFor = who; draft.set(who ? readJSON<Draft | null>(gymDraftKey(who), null) : null); }
   return draft.use();
 }
 function setDraft(d: Draft | null) {
   const who = data.get().who;
-  if (who) writeJSON(draftKey(who), d);
+  if (who) writeJSON(gymDraftKey(who), d);
   draft.set(d);
 }
 

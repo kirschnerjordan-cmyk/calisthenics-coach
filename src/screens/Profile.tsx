@@ -1,10 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { data, replace, resetAll, prefs, restore, setGuest, setPrefs, update, useS, wipeAccount } from '../engine/store';
+import { data, gymDraftKey, replace, resetAll, prefs, restore, setGuest, setPrefs, update, useS, wipeAccount } from '../engine/store';
 import { pathSkills } from '../engine/training';
 import { parseImport } from '../engine/validate';
 import { downloadState } from '../engine/export';
 import { LegalLinks } from './Legal';
-import { createStore } from '../engine/tiny';
+import { createStore, readJSON } from '../engine/tiny';
 import { fmtShort } from '../engine/dates';
 import { auth, deleteAccount, signOut } from '../cloud/auth';
 import { flushSync, forgetSync, sync } from '../cloud/sync';
@@ -66,7 +66,8 @@ export default function Profile() {
   /** Signs out and, once everything is safely in the cloud, removes this account's copy so the next person on the device can't see it. */
   const leave = async () => {
     await flushSync();
-    const safe = sync.get().state === 'saved' && !data.get().active;
+    // A workout or gym session that is still open is not in the cloud yet, so it counts as unsaved.
+    const safe = sync.get().state === 'saved' && !data.get().active && !readJSON(gymDraftKey(id!), null);
     await signOut();
     if (safe) { wipeAccount(id!); forgetSync(id!); }
     else toast('Signed out. Some of your data was not in the cloud yet, so a copy stays on this device until you sign in again.');

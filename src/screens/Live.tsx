@@ -7,13 +7,18 @@ import { fmtD, hms } from '../engine/units';
 import { Btn, Sheet, Toggle, useNow } from '../ui/kit';
 import type { CardioType } from '../engine/types';
 
-/** A cardio session being timed right now. Kept in the browser for accounts, so a reload does not lose it. */
-export interface Live { act: CardioType; startedAt: number; pausedAt: number | null; pausedMs: number; gps: boolean; km: number; last: { lat: number; lon: number } | null }
+/** A cardio session being timed right now. Kept in the browser for accounts, so a reload does not lose it. `who` is the account that started it. */
+export interface Live { who?: string; act: CardioType; startedAt: number; pausedAt: number | null; pausedMs: number; gps: boolean; km: number; last: { lat: number; lon: number } | null }
 const KEY = 'calicoach-live-v1';
 export const live = createStore<Live | null>(readJSON<Live | null>(KEY, null));
 /** Guests keep nothing. Clearing is always allowed. */
 const keep = (next: Live | null) => { if (!next || data.get().who) writeJSON(KEY, next); };
 const put = (next: Live | null) => { live.set(next); keep(next); };
+/**
+ * A timed session belongs to the account that started it. Called whenever the open account changes: a session left running by
+ * someone else on this device is removed, with the position it held, so the next person never sees it.
+ */
+export function keepLiveFor(who: string | null) { const l = live.get(); if (l && (l.who ?? who) !== who) put(null); }
 
 export const elapsedSec = (l: Live, now = Date.now()) => Math.max(0, Math.round(((l.pausedAt ?? now) - l.startedAt - l.pausedMs) / 1000));
 
@@ -56,7 +61,7 @@ export function LiveSheet({ open, initial, onClose, onStop }: { open: boolean; i
     return () => { if (watch.current != null) navigator.geolocation.clearWatch(watch.current); };
   }, [l?.gps, !!l]);
 
-  const start = () => { setErr(''); put({ act, startedAt: Date.now(), pausedAt: null, pausedMs: 0, gps: gps && activity(act).dist !== 'none' && 'geolocation' in navigator, km: 0, last: null }); };
+  const start = () => { setErr(''); put({ who: data.get().who || undefined, act, startedAt: Date.now(), pausedAt: null, pausedMs: 0, gps: gps && activity(act).dist !== 'none' && 'geolocation' in navigator, km: 0, last: null }); };
   const pause = () => l && put({ ...l, pausedAt: Date.now() });
   const resume = () => l && put({ ...l, pausedMs: l.pausedMs + (Date.now() - (l.pausedAt || Date.now())), pausedAt: null, last: null });
   const stop = () => {

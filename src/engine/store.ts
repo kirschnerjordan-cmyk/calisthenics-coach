@@ -16,6 +16,8 @@ const LEGACY_KEY = 'calicoach-state-v1';
 const PREFS_KEY = 'calicoach-prefs-v1';
 const stateKey = (who: string) => `calicoach-user-${who}`;
 const activeKey = (who: string) => `calicoach-active-${who}`;
+/** Where an account's unfinished gym session is kept on this device. */
+export const gymDraftKey = (who: string) => `calicoach-wdraft-${who}`;
 
 /** Fills in anything missing, so saves from earlier versions load. Guests get the sample plan; accounts never do. */
 export function normalize(raw: unknown, sample: boolean): State {
@@ -122,7 +124,10 @@ export function resetAll(): State {
   return update(s => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, data.get().who ? blankState() : sampleState()); });
 }
 /** Removes an account's copy from this device (after the account is deleted). */
-export function wipeAccount(id: string) { writeJSON(stateKey(id), null); writeJSON(activeKey(id), null); }
+export function wipeAccount(id: string) {
+  // The unfinished gym session and the copy kept from the earlier version of the site go too, so nothing of the account stays behind.
+  for (const k of [stateKey(id), activeKey(id), gymDraftKey(id), 'calicoach-legacy-backup']) writeJSON(k, null);
+}
 
 // ---------- preferences kept on this device only ----------
 /** told: this guest has been shown that devices are counted. noCount: they turned it off. */
