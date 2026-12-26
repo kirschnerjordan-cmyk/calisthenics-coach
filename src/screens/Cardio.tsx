@@ -9,7 +9,7 @@ import { createStore } from '../engine/tiny';
 import { xpOf } from '../engine/xp';
 import { toast } from '../ui/toast';
 import { Bar, Btn, Chart, Choice, Empty, Field, Header, Icon, Seg, Sheet, go, usePaged } from '../ui/kit';
-import { RunGoalsForm } from './forms';
+import { RunGoalsForm, runningOn } from './forms';
 import { LiveSheet, elapsedSec, live } from './Live';
 import type { Cardio, CardioType, Effort } from '../engine/types';
 
@@ -140,7 +140,8 @@ function Goals({ onEdit }: { onEdit: () => void }) {
   const u = S.settings.units, one = u.d === 'mi' ? '1 mile' : '1 km';
   const { goalKm } = S.running, goal1kSec = S.running.goal1kSec && Math.round(S.running.goal1kSec * unitKm(u));
   const longest = longestRun(S), best = best1k(S, unitKm(u));
-  if (!goalKm && !goal1kSec) return <section className="card"><Empty text="Set a running goal to see your progress toward it here." action="Set goals" onAction={onEdit} /></section>;
+  // With running switched off (Profile, Goals), the page stays about the cardio the person does and doesn't ask for running goals.
+  if (!goalKm && !goal1kSec) return runningOn(S) ? <section className="card"><Empty text="Set a running goal to see your progress toward it here." action="Set goals" onAction={onEdit} /></section> : null;
   const gap = best && goal1kSec ? best.sec - goal1kSec : null;
   return (
     <section className="card">
