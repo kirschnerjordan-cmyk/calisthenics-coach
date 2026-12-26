@@ -205,9 +205,12 @@ export function Bar({ value, max, label }: { value: number; max: number; label: 
 
 // ---------- the one chart component ----------
 export interface Point { label: string; y: number; tip: string }
+/** The most points a chart draws. Years of sessions would be too dense to read or tap, so only the latest are drawn. */
+const MAX_POINTS = 60;
 /** Line chart with a tooltip on hover, tap or keyboard focus, and a text summary underneath. */
-export function Chart({ points, summary, lowerIsBetter }: { points: Point[]; summary: string; lowerIsBetter?: boolean }) {
+export function Chart({ points: all, summary: whole, lowerIsBetter }: { points: Point[]; summary: string; lowerIsBetter?: boolean }) {
   const [hit, setHit] = useState<number | null>(null);
+  const points = all.slice(-MAX_POINTS), summary = all.length > MAX_POINTS ? `${whole} The chart shows the latest ${MAX_POINTS}.` : whole;
   const W = 320, H = 136, L = 8, R = 8, T = 16, B = 24;
   const ys = points.map(p => p.y), lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1;
   const x = (i: number) => (points.length === 1 ? W / 2 : L + (i / (points.length - 1)) * (W - L - R));
@@ -235,7 +238,6 @@ export function Chart({ points, summary, lowerIsBetter }: { points: Point[]; sum
   );
 }
 
-/** Re-renders every `ms` while `on` is true and returns the current time. */
 /**
  * Long lists show their newest rows first and the rest behind "Show more", so years of history never draw at once.
  * Returns the rows to draw and the button, which is null when everything is already on screen.
@@ -246,6 +248,7 @@ export function usePaged<T>(rows: T[], page = 30): [T[], ReactNode] {
   return [rows.slice(0, shown), left > 0 ? <Btn block onClick={() => setShown(shown + page)}>Show {Math.min(page, left)} more</Btn> : null];
 }
 
+/** Re-renders every `ms` while `on` is true and returns the current time. */
 export function useNow(on: boolean, ms = 250) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!on) return; const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [on, ms]);
