@@ -655,6 +655,37 @@ def _(t):
     assert empty == [], empty
     t.open('/licenses'); t.see('Free Exercise DB')
 
+def _account(t, **more):
+    """Signs in as an account whose saved data has `more` on top of a finished setup."""
+    t.fake.rows['u-jordan'] = {'updatedAt': 1, 'setupDone': True, 'profile': {'name': 'Jordan', 'weightKg': 75, 'heightCm': 180}, 'calDays': [1, 3, 5], 'cardioDays': [], 'skillOrder': ['pullup'], 'logs': [], 'bw': [], 'running': {'runs': []}, 'skills': {}, 'sessions': {}, 'rx': {}, 'settings': {}, **more}
+    t.signin(setup_done=False); t.see('Hi, Jordan')
+_gym = lambda i, date: {'id': f'w{i}', 'date': date, 'title': 'Push day', 'entries': [{'id': 'e1', 'name': 'Barbell bench press', 'sets': [{'reps': 8, 'kg': 60}, {'reps': 8, 'kg': 60}]}]}
+
+@test('home: a gym session shows on its day, in the week strip, the day sheet and the history')
+def _(t):
+    _account(t, weights=[_gym(1, '2026-12-27')])  # Sunday, with nothing planned
+    t.see('Done for today'); day = t.p.get_by_role('button', name='Sunday 27: done'); expect(day).to_be_visible(); day.click()
+    expect(t.sheet()).to_contain_text('Push day'); expect(t.sheet()).to_contain_text('1 lift · 2 sets'); expect(t.sheet()).not_to_contain_text('nothing logged')
+    t.sheet().get_by_role('button', name='Delete this gym session').click(); t.see('Gym session deleted.'); expect(t.sheet()).to_contain_text('Nothing planned and nothing logged')
+    t.click('Undo'); expect(t.sheet()).to_contain_text('Push day'); t.close_sheet()
+    t.p.get_by_role('button', name=re.compile('week streak')).click(); expect(t.sheet()).to_contain_text('Push day'); expect(t.sheet()).to_contain_text('Barbell bench press'); expect(t.sheet()).not_to_contain_text('Nothing logged.')
+
+@test('lists: years of cardio and gym history are shown 30 at a time')
+def _(t):
+    import datetime as dt
+    days = [(dt.date(2026, 12, 27) - dt.timedelta(i)).isoformat() for i in range(75)]
+    _account(t, weights=[_gym(i, d) for i, d in enumerate(days)], running={'runs': [{'id': f'r{i}', 'date': d, 'km': 5, 'sec': 1500, 'act': 'run'} for i, d in enumerate(days)]})
+    for tab in ('Cardio', 'Weights'):
+        t.p.get_by_role('link', name=tab, exact=True).click(); rows = t.p.locator('h2:has-text("History") + ul.list > li'); expect(rows).to_have_count(30)
+        expect(rows.first).to_contain_text('Dec 27'); t.click('Show 30 more'); expect(rows).to_have_count(60); t.click('Show 15 more'); expect(rows).to_have_count(75)
+        expect(t.b('Show', False).filter(has_text='more')).to_have_count(0); assert not t.overflow()
+
+@test('cardio: with running switched off the page does not ask for running goals')
+def _(t):
+    _account(t, runOn=False); t.p.get_by_role('link', name='Cardio', exact=True).click(); t.see('Start a live session'); t.gone('Set a running goal to see your progress toward it here.')
+    t.p.get_by_role('link', name='Profile').click(); t.see('Running off'); t.p.get_by_text('Goals', exact=True).click(); t.p.get_by_role('switch', name='Add running').click(); t.sheet().get_by_role('button', name='Save', exact=True).click(); expect(t.sheet()).to_have_count(0)
+    t.p.get_by_role('link', name='Cardio', exact=True).click(); t.see('Set a running goal to see your progress toward it here.')
+
 @test('admin: tab and charts for the admin only')
 def _(t):
     t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Admin').click(); t.see('Total accounts'); t.see('2 waiting')
