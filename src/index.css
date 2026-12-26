@@ -424,8 +424,9 @@ button.score { color: inherit; font: inherit; text-align: left; cursor: pointer;
 .act:active { transform: scale(.96); }
 
 /* sign-in */
-.perks { display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.perks li { padding: 5px 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--lime); }
+/* One row on a phone: the pills shrink with the screen. On a very narrow screen they wrap, so the page never scrolls sideways. */
+.perks { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(3px, 1vw, 6px); margin: 0; padding: 0; list-style: none; }
+.perks li { padding: 5px clamp(4px, 1.6vw, 9px); border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font-size: clamp(9px, 2.75vw, 12px); font-weight: 700; white-space: nowrap; color: var(--lime); }
 .perks li:nth-child(2) { color: var(--cyan); } .perks li:nth-child(3) { color: var(--violet); } .perks li:nth-child(4) { color: var(--magenta); } .perks li:nth-child(5) { color: var(--orange); }
 :root[data-theme=light] .perks li { color: var(--text); }
 .auth .logo { filter: drop-shadow(0 14px 30px rgb(61 231 255 / .35)); }

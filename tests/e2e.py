@@ -202,6 +202,9 @@ def _(t):
     t.fill('Email', 'jordan@test.dev'); t.b('Create account', True).last.click(); t.see('already has an account')
     t.click('Back to sign in'); t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('wrongpass1'); t.b('Sign in', True).last.click(); t.see('don’t match')
     assert not t.overflow(), 'page scrolls sideways'
+    tops = t.p.evaluate("[...document.querySelectorAll('.perks li')].map(li => li.offsetTop)"); assert len(tops) == 5 and len(set(tops)) == 1, f'the five pills are not on one row: {tops}'
+    for w in (360, 320, 1280):
+        t.p.set_viewport_size({'width': w, 'height': 800}); assert not t.overflow(), f'page scrolls sideways at {w}px'
 
 @test('auth: sign in with server unreachable')
 def _(t):
