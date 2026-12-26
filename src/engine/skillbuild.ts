@@ -1,5 +1,5 @@
-import { EX, SKILLS, exOf } from './library';
-import type { Skill, SkillLevel, State } from './types';
+import { EX, SKILLS } from './library';
+import type { Skill, SkillLevel } from './types';
 
 // Works out the steps for a skill from its name alone. It looks for, in order: a skill in the library, an exercise
 // that sits on one of its paths, and last a plan built from the type of movement.
@@ -94,6 +94,4 @@ export function levelsFrom(names: string[], known: SkillLevel[]): SkillLevel[] {
   const pool = [...known];
   return names.map(n => { const i = pool.findIndex(l => l.n === n); return i >= 0 ? pool.splice(i, 1)[0] : { n }; });
 }
-/** The exercise whose demo belongs to a step, if it has one. */
-export const stepEx = (S: State, l: SkillLevel) => (l.ex?.[0] && exOf(S, l.ex[0]).n !== l.ex[0] ? l.ex[0] : null);
 export type NewSkill = Skill & { id: string };

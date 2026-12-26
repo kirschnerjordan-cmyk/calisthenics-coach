@@ -42,9 +42,6 @@ export const NO_REFERENCE: Reference = { link: '', image: null };
 export const sendMoveRequest = (name: string, kind: Kind | 'weights' | null, ref: Reference) =>
   api<null>('/rest/v1/move_requests', { body: { name: name.trim().slice(0, 60), kind, link: ref.link.trim() ? youtubeLink(ref.link) : null, image: ref.image }, prefer: 'return=minimal' });
 
-/** How many requests are waiting. Answers null for anyone but the admin. */
-export const moveRequestsWaiting = () => rpc<number | null>('admin_move_requests');
-
 /** A move someone asked for, as the admin sees it. Nothing here says who sent it. */
 export interface MoveRequest { id: string; name: string; kind: string | null; link: string | null; image: string | null; created_at: string }
 
