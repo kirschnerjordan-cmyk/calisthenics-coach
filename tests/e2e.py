@@ -640,6 +640,21 @@ def _(t):
     # when sending fails the skill is still saved and the person is told
     t.fake.error500 = True; unknown('Tornado press'); ask(); t.fill('YouTube link', 'https://youtu.be/dQw4w9WgXcQ'); t.click('Add skill'); t.see('Your skill is saved, but we couldn’t send your request'); expect(t.p.locator('ol.tree')).to_be_visible()
 
+@test('figures: the fingertip-assisted one-arm elbow lever has its own moving figure')
+def _(t):
+    t.guest(); t.open('/skills/oael'); t.p.locator('.node > button').nth(2).click(); t.see('Fingertip-assisted one-arm elbow lever')
+    expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); t.gone('No video yet.'); t.see('steadies with its fingertips')
+
+@test('workout: the line under the progress bar names the exercise after this one; terms page has no empty heading')
+def _(t):
+    t.guest(); t.click('Start workout'); t.see('Done set')
+    line = t.p.get_by_label('The exercise after this one'); expect(line).to_contain_text('After this'); expect(line).to_contain_text('Scapular pull-ups')
+    t.click('Done set'); t.see('Up next: Assisted pull-ups, set 2 of 3'); expect(line).to_contain_text('Scapular pull-ups')
+    t.open('/terms'); t.see('Copyright complaints')
+    empty = t.p.evaluate("[...document.querySelectorAll('main.legal h2')].filter(h => !h.nextElementSibling || h.nextElementSibling.tagName === 'H2').map(h => h.textContent)")
+    assert empty == [], empty
+    t.open('/licenses'); t.see('Free Exercise DB')
+
 @test('admin: tab and charts for the admin only')
 def _(t):
     t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Admin').click(); t.see('Total accounts'); t.see('2 waiting')
@@ -655,6 +670,22 @@ def _(t):
 def _(t):
     t.signin(); t.see('Hi, Jordan'); t.p.wait_for_timeout(500); expect(t.p.get_by_role('link', name='Admin')).to_have_count(0)
     t.open('/admin'); t.see('only for the admin account'); expect(t.p.locator('.plot')).to_have_count(0)
+
+@test('admin: gym sessions count as workouts once the server sends them, and the page fits a small phone')
+def _(t):
+    t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Admin').click(); t.see('Workouts logged')
+    card = t.p.locator('.chartcard').filter(has_text='Workouts logged'); expect(card.locator('.key li')).to_have_text(['Bodyweight', 'Cardio'])
+    before = card.locator('.bignum').inner_text()
+    # after supabase/013 the server also returns the gym sessions from the Weights tab
+    t.fake.stats = {**STATS, 'gymLogsAll': 40, 'daily': {**_d, 'gym': {'2026-12-26': 25, '2026-12-27': 15}}}
+    t.p.get_by_role('link', name='Home').click(); t.p.get_by_role('link', name='Admin').click(); t.see('Workouts logged')
+    expect(card.locator('.key li')).to_have_text(['Bodyweight', 'Gym', 'Cardio']); num = lambda x: int(x.replace(',', ''))
+    assert num(card.locator('.bignum').inner_text()) == num(before) + 40, (before, card.locator('.bignum').inner_text())
+    expect(card.locator('p.small').first).to_contain_text(f"{STATS['calLogsAll'] + STATS['cardioLogsAll'] + 40:,} all time")
+    # totals only: nothing on the page or in what the server was asked for names a person
+    assert '@' not in t.p.locator('main.admin').inner_text(), 'an email address is on the admin page'
+    for w in (320, 390, 1280):
+        t.p.set_viewport_size({'width': w, 'height': 800}); t.p.wait_for_timeout(200); assert not t.overflow(), f'sideways scroll at {w}px'
 
 @test('admin: a brand new app with no activity still draws, and a failed load can be retried')
 def _(t):
