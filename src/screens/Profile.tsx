@@ -66,8 +66,10 @@ export default function Profile() {
   /** Signs out and, once everything is safely in the cloud, removes this account's copy so the next person on the device can't see it. */
   const leave = async () => {
     await flushSync();
-    // A workout or gym session that is still open is not in the cloud yet, so it counts as unsaved.
-    const safe = sync.get().state === 'saved' && !data.get().active && !readJSON(gymDraftKey(id!), null);
+    // A workout in progress, or a gym session with sets already ticked or typed, is not in the cloud yet, so it counts as unsaved.
+    const gym = readJSON<{ rows?: { sets?: { done?: boolean; reps?: string; kg?: string }[] }[] } | null>(gymDraftKey(id!), null);
+    const gymOpen = Array.isArray(gym?.rows) && gym.rows.some(r => Array.isArray(r?.sets) && r.sets.some(x => x?.done || x?.reps || x?.kg));
+    const safe = sync.get().state === 'saved' && !data.get().active && !gymOpen;
     await signOut();
     if (safe) { wipeAccount(id!); forgetSync(id!); }
     else toast('Signed out. Some of your data was not in the cloud yet, so a copy stays on this device until you sign in again.');
