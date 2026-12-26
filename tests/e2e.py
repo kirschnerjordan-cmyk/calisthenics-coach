@@ -666,6 +666,7 @@ def _(t):
     _account(t, weights=[_gym(1, '2026-12-27')])  # Sunday, with nothing planned
     t.see('Done for today'); day = t.p.get_by_role('button', name='Sunday 27: done'); expect(day).to_be_visible(); day.click()
     expect(t.sheet()).to_contain_text('Push day'); expect(t.sheet()).to_contain_text('1 lift · 2 sets'); expect(t.sheet()).not_to_contain_text('nothing logged')
+    expect(t.sheet().get_by_role('button', name=re.compile('^Start '))).to_have_count(1)  # three training days share one session: offered once
     t.sheet().get_by_role('button', name='Delete this gym session').click(); t.see('Gym session deleted.'); expect(t.sheet()).to_contain_text('Nothing planned and nothing logged')
     t.click('Undo'); expect(t.sheet()).to_contain_text('Push day'); t.close_sheet()
     t.p.get_by_role('button', name=re.compile('week streak')).click(); expect(t.sheet()).to_contain_text('Push day'); expect(t.sheet()).to_contain_text('Barbell bench press'); expect(t.sheet()).not_to_contain_text('Nothing logged.')
@@ -823,6 +824,8 @@ def _(t):
     keys = lambda: t.p.evaluate("Object.keys(localStorage).filter(k => /live|wdraft|legacy|u-jordan/.test(k))")
     t.signin(); t.see('Hi, Jordan'); expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=20000)
     t.p.evaluate("localStorage.setItem('calicoach-legacy-backup', JSON.stringify({ logs: [] }))")
+    # a gym session that was only opened, with nothing ticked or typed, is not unsaved work and goes on sign-out
+    t.p.get_by_role('link', name='Weights', exact=True).click(); t.click('Chest & Back'); t.see('Gym session'); t.close_sheet()
     t.p.get_by_role('link', name='Cardio', exact=True).click(); t.p.get_by_role('button', name='Set up a live run').click(); t.click('Start', True); t.see('Session in progress'); t.close_sheet(); t.see('In progress')
     assert t.p.evaluate("JSON.parse(localStorage.getItem('calicoach-live-v1')).who") == 'u-jordan'
     t.p.get_by_role('link', name='Profile').click(); t.click('Sign out'); t.see('Master your'); t.p.wait_for_timeout(500); assert keys() == [], keys()
