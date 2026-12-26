@@ -73,7 +73,7 @@ Coach Max (the AI chat) has its own section describing the idea. No chat UI or A
 - New accounts must confirm their email. Admin rights need a listed address with a confirmation link that was really sent.
 - The built page carries a Content Security Policy (`vite.config.ts`): only this site's own code runs, and it only talks to its own database.
 - Saved and imported data is repaired by `src/engine/clean.ts` before use, and fuzz-tested.
-- Signing out removes the account's data from the device once it is safely in the cloud.
+- Signing out removes the account's data from the device once it is safely in the cloud. A live cardio session belongs to the account that started it and is removed when anyone else opens the app on that device; deleting an account also removes its unfinished gym session.
 
 ## Moves people show us
 
