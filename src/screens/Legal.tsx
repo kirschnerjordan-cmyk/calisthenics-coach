@@ -91,9 +91,9 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <p>FlexIQ is free and provided “as is” and “as available”, without warranties of any kind, as far as the law allows. It may change, have errors, be unavailable or end. If it ends, we will try to give you time to export your data.</p>
       <h2>Liability</h2>
       <p>As far as the law allows, FlexIQ’s owner is not liable for injuries, lost data or indirect losses from using the app. Nothing here limits liability that can’t legally be limited, or takes away rights you have as a consumer where you live.</p>
-      <h2>Law, changes and contact</h2>
       <h2>Copyright complaints</h2>
       <p>If you believe something in FlexIQ copies your work without permission, write to <Contact /> with what the work is, where it appears in the app and how to reach you. We will look at it and remove what should not be there.</p>
+      <h2>Law, changes and contact</h2>
       <p>These terms follow the laws of the State of New York, USA, along with any consumer protections of the place where you live. If they change in a way that matters, the app will say so. Questions: <Contact />.</p>
       <p><a href="#/privacy">Privacy policy</a></p>
     </>,
@@ -108,6 +108,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
         <li><b>three.js</b>, which draws the exercise figure. Copyright three.js authors. MIT License.</li>
         <li><b>The figure’s muscles</b> are adapted from <a href="https://github.com/Charleeh/ecorche" target="_blank" rel="noopener noreferrer">Écorché</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>, based on BodyParts3D (© The Database Center for Life Science, CC BY 4.0) and Z-Anatomy (Gauthier Kervyn, CC BY-SA 4.0). They were reshaped, given joints and recoloured. The adapted 3D body, and the pictures and animations made with it, are shared under CC BY-SA 4.0 as well.</li>
         <li><b>The figure’s head, hands and feet</b> come from MakeHuman, released into the public domain (CC0).</li>
+        <li><b>Exercise names and written steps</b> in the lift library and the “Did you mean” list come from <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">Free Exercise DB</a>, released into the public domain (The Unlicense). Its photos are not used.</li>
       </ul>
       <p>The icons, logo and charts were drawn for this app. The app uses no stock photos, music or sound files.</p>
     </>,
