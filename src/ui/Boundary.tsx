@@ -12,7 +12,7 @@ export class Boundary extends Component<{ children: ReactNode }, { failed: boole
     return (
       <main className="screen setup">
         <h1 className="display">This screen hit a problem</h1>
-        <p className="sub">Your data is still saved on this device. Go back to Home to carry on, or export a copy first to be safe.</p>
+        <p className="sub">{data.get().who ? 'Your data is still saved on this device. Go back to Home to carry on, or export a copy first to be safe.' : 'Nothing is saved for a guest, so going back to Home starts the tour again. Export a copy first if you want to keep what you logged.'}</p>
         <div className="actions col">
           <Btn kind="pri" block onClick={() => { location.hash = '/'; location.reload(); }}>Back to Home</Btn>
           <Btn block onClick={() => downloadState(data.get().S)}>Export my data (JSON)</Btn>
