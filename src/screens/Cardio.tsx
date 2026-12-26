@@ -8,7 +8,7 @@ import { dOut, fmtD, hms, parseHMS, unitKm } from '../engine/units';
 import { createStore } from '../engine/tiny';
 import { xpOf } from '../engine/xp';
 import { toast } from '../ui/toast';
-import { Bar, Btn, Chart, Choice, Empty, Field, Header, Icon, Seg, Sheet, go } from '../ui/kit';
+import { Bar, Btn, Chart, Choice, Empty, Field, Header, Icon, Seg, Sheet, go, usePaged } from '../ui/kit';
 import { RunGoalsForm } from './forms';
 import { LiveSheet, elapsedSec, live } from './Live';
 import type { Cardio, CardioType, Effort } from '../engine/types';
@@ -177,6 +177,7 @@ export default function CardioScreen() {
   const u = S.settings.units;
   const val = (r: Cardio) => (metric === 'km' ? distText(cardioType(r), r.km, u) : metric === 'cal' ? `~${burn(r)} kcal` : hms(r.sec));
   const any = S.running.runs.length > 0;
+  const [rows, more] = usePaged(list);
   const log = () => setSheet({ edit: null, date: todayStr() });
   const noun = type === 'all' ? 'sessions' : `${CARDIO.find(c => c.id === type)!.n.toLowerCase()} sessions`;
   return (
@@ -205,13 +206,14 @@ export default function CardioScreen() {
       {list.length > 0 && <>
         <h2>History</h2>
         <ul className="list">
-          {list.map(r => (
+          {rows.map(r => (
             <li key={r.id}><button type="button" onClick={() => setSheet({ edit: r, date: r.date })} aria-label={`Edit ${cardioName(r)} on ${fmtShort(r.date)}`}>
               <span className="grow"><b>{cardioName(r)} · {fmtShort(r.date)}</b><span className="small muted num">{cardioLine(S, r)}{r.note ? ` · ${r.note}` : ''}</span></span>
               <Icon n="edit" />
             </button></li>
           ))}
         </ul>
+        {more}
       </>}
       {sheet && <LogSheet key={sheet.edit?.id || 'new'} edit={sheet.edit} date={sheet.date} pre={sheet.pre} onClose={() => setSheet(null)} />}
       <LiveSheet open={liveOpen} initial={pick} onClose={() => setLiveOpen(false)} onStop={r => { setLiveOpen(false); setSheet({ edit: null, date: todayStr(), pre: r }); }} />

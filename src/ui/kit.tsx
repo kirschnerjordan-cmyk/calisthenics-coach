@@ -236,6 +236,16 @@ export function Chart({ points, summary, lowerIsBetter }: { points: Point[]; sum
 }
 
 /** Re-renders every `ms` while `on` is true and returns the current time. */
+/**
+ * Long lists show their newest rows first and the rest behind "Show more", so years of history never draw at once.
+ * Returns the rows to draw and the button, which is null when everything is already on screen.
+ */
+export function usePaged<T>(rows: T[], page = 30): [T[], ReactNode] {
+  const [shown, setShown] = useState(page);
+  const left = rows.length - shown;
+  return [rows.slice(0, shown), left > 0 ? <Btn block onClick={() => setShown(shown + page)}>Show {Math.min(page, left)} more</Btn> : null];
+}
+
 export function useNow(on: boolean, ms = 250) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!on) return; const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [on, ms]);

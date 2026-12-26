@@ -12,7 +12,7 @@ import { toast } from '../ui/toast';
 import { beep, setDoneSound, useAwake } from '../ui/sound';
 import { DemoPlayer, NoVideo, PastList, Thumb } from '../ui/Demo';
 import { ReferenceBox } from '../ui/Matches';
-import { Bar, Btn, Chart, Empty, Field, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
+import { Bar, Btn, Chart, Empty, Field, Header, Icon, IconBtn, Sheet, go, usePaged } from '../ui/kit';
 import type { LiftPlan, Units, WeightLog, WeightSet } from '../engine/types';
 
 /** One set being logged. `last` is what was done last time: it shows greyed in the boxes and is used when the set is ticked with a box left empty. */
@@ -437,6 +437,7 @@ export default function WeightsScreen() {
   const weekAgo = addDays(today, -6);
   const thisWeek = logs.filter(l => l.date >= weekAgo && l.date <= today).length;
   const sorted = [...logs].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const [rows, more] = usePaged(sorted);
   const show = (kg: number) => `${wOut(kg, u)} ${u.w}`;
   const doneSets = d ? d.rows.reduce((n, r) => n + r.sets.filter(s => s.done).length, 0) : 0;
 
@@ -493,7 +494,7 @@ export default function WeightsScreen() {
       {sorted.length > 0 && <>
         <h2>History</h2>
         <ul className="list">
-          {sorted.map(l => (
+          {rows.map(l => (
             <li key={l.id}>
               <button type="button" onClick={() => start({ editId: l.id, day: l.date, title: l.title, rows: rowsOf(l, u), rest: null })} aria-label={`Edit ${l.title} on ${fmtShort(l.date)}`}>
                 <span className="grow">
@@ -505,6 +506,7 @@ export default function WeightsScreen() {
             </li>
           ))}
         </ul>
+        {more}
       </>}
 
       {d && open && <LogSheet d={d} onClose={() => setOpen(false)} />}
