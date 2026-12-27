@@ -154,8 +154,8 @@ def _(t):
     p.get_by_role('link', name='Weights').click(); t.see('Exercise library'); B('Browse the library').click()
     p.get_by_label('Find an exercise').fill('squat'); row('Barbell back squat').click()
     expect(p.locator('figure.demo[data-state=on]')).to_be_visible(timeout=20000); t.see('How to do it'); assert not t.overflow(), 'lift page scrolls sideways'
-    B('Close').last.click(); p.get_by_label('Find an exercise').fill('machine bench'); row('Machine Bench Press').click(); t.see('No video yet.'); expect(p.locator('figure.demo')).to_have_count(0)
-    B('Close').last.click(); p.get_by_label('Find an exercise').fill(''); B('Equipment and type').click(); B('Medicine ball').click(); t.see('17 exercises')
+    B('Close').last.click(); p.get_by_label('Find an exercise').fill('machine bench'); row('Machine Bench Press').click(); expect(p.locator('.sheet figure.demo')).to_have_attribute('data-demo', 'g_machine_bench_press'); t.gone('No video yet.')
+    B('Close').last.click(); p.get_by_label('Find an exercise').fill(''); B('Equipment and type').click(); B('Medicine ball', exact=True).click(); t.see('17 exercises')
     p.go_back(); B('Build a workout').click(); p.get_by_label('Find an exercise').fill('bench press'); row('Barbell bench press').click()
     B('Add a lift').click(); p.get_by_label('Find an exercise').fill('viking press'); t.see('We don’t have “viking press” yet.'); B('Add “viking press”').click()
     p.get_by_label('Workout name').fill('Push day'); B('Save workout').click(); B('Start Push day').click()
@@ -1001,6 +1001,17 @@ def _(t):
 def _(t):
     t.signin(); t.see('We updated our terms'); t.click('OK', True); t.gone('We updated our terms'); t.p.wait_for_timeout(1500)
     t.p.reload(); t.see('Hi, Jordan'); t.p.wait_for_timeout(500); t.gone('We updated our terms')
+
+@test('weights: library figures load when opened, play, and say so when they cannot')
+def _(t):
+    t.guest(); p = t.p; p.evaluate("location.hash='/weights/library'"); fetched = []; p.on('request', lambda r: fetched.append(r.url))
+    p.wait_for_timeout(500); assert not [u for u in fetched if 'moves2' in u or 'libfigs' in u], fetched
+    for name, id_ in [('Atlas Stones', 'g_atlas_stones'), ('Kettlebell Halo', 'g_kettlebell_halo'), ('Seated Leg Tucks', 'g_seated_leg_tucks'), ('Hurdle Hops', 'g_hurdle_hops'), ('Tire Flip', 'g_tire_flip'), ('Band Pull Apart', 'g_band_pull_apart')]:
+        p.get_by_label('Find an exercise').fill(name); p.locator('.liftpick').filter(has=p.get_by_text(name, exact=True)).first.click()
+        expect(p.locator('.sheet .demo[data-state=on]')).to_have_attribute('data-demo', id_, timeout=60000)
+        t.see('Common mistakes'); assert p.locator('.sheet .demo-map img').evaluate('i => i.complete && i.naturalWidth > 0') or p.wait_for_timeout(1500) or p.locator('.sheet .demo-map img').evaluate('i => i.complete && i.naturalWidth > 0'), name
+        assert p.locator('.sheet ol li').count() >= 3, name; assert not t.overflow(), name; t.close_sheet()
+    assert len([u for u in fetched if 'moves2' in u]) == 1, 'the library moves are fetched once'
 
 @test('offline: reload the app with no connection', sw=True)
 def _(t):
