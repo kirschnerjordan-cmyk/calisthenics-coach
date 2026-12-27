@@ -15,6 +15,7 @@ import { DemoPlayer, NoVideo, PastList, Thumb } from '../ui/Demo';
 import { confetti } from '../ui/confetti';
 import { HistorySheet } from '../ui/History';
 import { UpNext } from '../ui/UpNext';
+import { Stopwatch } from '../ui/Stopwatch';
 import { Stepper } from './Workout';
 import { beep, setDoneSound, useAwake } from '../ui/sound';
 import { RoutineSheet } from './RoutineSheet';
@@ -173,25 +174,6 @@ export default function StretchHome() {
       </section>
       {edit && <RoutineSheet id={edit === 'new' ? null : edit} newId={`r_${uid()}`} onClose={close} />}
     </main>
-  );
-}
-
-/** A stopwatch for holding a stretch that is counted in reps. */
-function Stopwatch() {
-  const [since, setSince] = useState<number | null>(null);
-  const [banked, setBanked] = useState(0);
-  const now = useNow(since != null);
-  const ms = banked + (since == null ? 0 : Math.max(0, now - since));
-  const toggle = () => { if (since == null) setSince(Date.now()); else { setBanked(banked + Date.now() - since); setSince(null); } };
-  return (
-    <div className="stopwatch">
-      <p className="eyebrow">Timer</p>
-      <p className="display num clock" role="timer" aria-live="off">{hms(Math.floor(ms / 1000))}</p>
-      <div className="grid2">
-        <Btn onClick={toggle}>{since != null ? 'Stop' : ms ? 'Resume' : 'Start timer'}</Btn>
-        <Btn onClick={() => { setSince(null); setBanked(0); }} disabled={!ms && since == null}>Reset</Btn>
-      </div>
-    </div>
   );
 }
 

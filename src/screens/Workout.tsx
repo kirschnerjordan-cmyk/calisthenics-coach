@@ -8,6 +8,7 @@ import { DemoPlayer, HowToText, NoVideo, Thumb, hasDemo } from '../ui/Demo';
 import { canHoldWeight, eachOf } from '../engine/sides';
 import { beep, setDoneSound, useAwake } from '../ui/sound';
 import { UpNext } from '../ui/UpNext';
+import { Stopwatch } from '../ui/Stopwatch';
 import { xpOf } from '../engine/xp';
 import { confetti } from '../ui/confetti';
 import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
@@ -111,6 +112,8 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
       <h1 className="display">{ex.n}</h1>
       <p className="target">{rxText(S, e.exId, rx)}{eachOf(e.exId)}</p>
       {hasDemo(e.exId) ? <DemoPlayer id={e.exId} /> : <NoVideo />}
+      {/* The clock fills in the seconds as it runs, so a hold never has to be counted in the head. */}
+      {time && <Stopwatch key={`${a.idx}-${setNo}`} onTime={sec => { setVal(String(sec)); setErrs({ val: null, load: null }); }} />}
       <div className={loadKey ? 'grid2' : ''}>
         <Stepper label={time ? 'Seconds held' : 'Reps done'} value={val} onChange={setVal} step={time ? 5 : 1} error={errs.val} />
         {loadKey && <Stepper label={loadKey === 'assistKg' ? `Help (${u.w})` : optional ? `Weight (${u.w}), if any` : `Added weight (${u.w})`} value={load} onChange={setLoad} step={u.w === 'lb' ? 5 : 2.5} error={errs.load} />}
