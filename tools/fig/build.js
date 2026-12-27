@@ -39,7 +39,7 @@ g.buildMove=(B,D,id,over)=>{
  for(let i=0;i<keys.length;i++)if(typeof keys[i]==='string'){const k=keys[i],a=keys[i-1],b=keys.slice(i+1).find(x=>typeof x!=='string')||a;let P;
   if(k==='@back'||k==='@aback'||k==='@oback'){P=mix(a,b,.5);P.arm.ang=k==='@oback'?212:208;P.arm.r=.76;P.pitch=mix(a,b,.4).pitch+(Math.abs(a.pitch)<20&&Math.abs(b.pitch)<20?2:0);P.spine=[-3,-5,-6,-6,-6].map((v,j)=>v+(/legRaise/.test(a.name+b.name)?6-j:0));P.sh={el:-4,pro:-6};for(const s of'LR')if(!P['hand'+s].free){P['hand'+s].loc=0;P['hand'+s].pole=[.75,-.75,-.1];}for(const q of[a,b])for(const s of'LR')if(q['hand'+s].loc){q['hand'+s].loc=0;q['hand'+s].pole=[.6,-.6,-.4];}
    if(k==='@aback')for(const s of'LR')P['hand'+s].pole=[.7,-.8,-.1];}
-  else if(k==='@single'){P=mix(a,b,.5);if(/shrimp/.test(b.name)){P.legR.hip=0;P.legR.knee=128;P.root[1]+=.05;}else{P.legR.hip+=/dragon/.test(b.name)?44:26;P.root[1]+=.02;}}
+  else if(k==='@single'){P=mix(a,b,.5);if(/shrimp/.test(b.name)){P.legR.hip=0;P.legR.knee=128;P.root[1]+=.05;}else{P.legR.hip+=/dragon/.test(b.name)?58:26;P.root[1]+=.02;}}
   else if(k==='@pL'||k==='@pR'){P=sv('pushBottom',ref);if(k==='@pR'){P.root[0]*=-1;[P.handL,P.handR]=[P.handR,P.handL];delete P.arm;}}
   else if(k==='@tw'){P=mix(a,b,.5);for(const s of'LR'){P['hand'+s].p=[.05,P.root[1]+.42,P.root[2]+.10];P['hand'+s].fr=.72;}}
   else if(k==='@vup'){P=mix(a,b,.5);B.pose(P);const S=B.Ss.L;for(const s of'LR')P['hand'+s].p=[.18,S.y+.49,S.z+.06];}
@@ -52,6 +52,8 @@ g.buildMove=(B,D,id,over)=>{
  if(/skin_the_cat/.test(id)){if(!e.rings)for(const s of'LR'){const l=keys[3]['leg'+s];l.hip=140;l.knee=150;l.foot=-20;}/* on a bar the feet tuck tighter, with the toes pulled back, so they pass under it */keys[5].pitch-=360;keys[5].arm.ang=174;keys.forEach(k=>{for(const s of'LR'){k['hand'+s].loc=1;k['hand'+s].pole=[.6,-.5,-.5];}});}
  if(id==='mu_transition'||id==='muscle_up'){keys.forEach(k=>{if(/sbDip/.test(k.name))k.arm.ang+=360;for(const s of'LR')k['hand'+s].loc=0;if(k.name==='highTopM')for(const s of'LR')k['hand'+s].pole=[.7,-.4,-.8];});keys[0].handL.pole=keys[0].handL.pole;}
  if(id==='archer_pullup'){keys[1].root[0]=.085;}
+ // a one-leg squat starts with the free foot already lifted, so its toes never drag through the floor
+ if(/^(pistol_squat|assisted_pistol|box_pistol|shrimp_squat|x_dragon_squat)$/.test(id)&&!keys[0].legR.ankle)keys[0].legR={...keys[0].legR,...(/shrimp/.test(id)?{hip:2,knee:40}:/dragon/.test(id)?{hip:12,knee:58}:{hip:26,knee:26}),foot:0,toe:0};
  // one way of describing legs and arms for the whole move
  const allArm=keys.every(k=>k.arm);if(!allArm)keys.forEach(k=>{if(k.arm){B.pose(k);delete k.arm;}});
  if(id==='ring_fly')keys.forEach(k=>{if(k.arm){B.pose(k);delete k.arm;}});
