@@ -17,6 +17,7 @@ import { NO_REFERENCE, sendMoveRequest, youtubeLink } from '../cloud/requests';
 import { Btn, Choice, Empty, Field, Header, Icon, Sheet, go } from '../ui/kit';
 import { DemoPlayer, HowToText, NoVideo, Thumb } from '../ui/Demo';
 import { AddToWorkout } from './Build';
+import { HistorySheet } from '../ui/History';
 import type { Skill, SkillLevel, State } from '../engine/types';
 
 /** Steps typed by hand show a picture only when their name is exactly a move we have. */
@@ -287,6 +288,7 @@ export default function Skills() {
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState(typed);
   const [allMine, setAllMine] = useState(false);
+  const [calendar, setCalendar] = useState(false);
   const mine = pathSkills(S), lib = library(S), found = q.trim() ? findSkills(S, q) : null;
   const type = (v: string) => { typed = v; setQ(v); };
   const add = <Btn block onClick={() => setAdding(true)}><Icon n="plus" />New skill</Btn>;
@@ -303,6 +305,7 @@ export default function Skills() {
           : <div className="card"><Empty text={`Nothing called “${q.trim()}”. You can add it yourself.`} /></div>}
         {add}
       </> : <>
+        <Btn block onClick={() => setCalendar(true)}><Icon n="chart" size={16} />Workout calendar</Btn>
         <h2>My paths</h2>
         {mine.length ? (allMine || mine.length <= 4 ? mine : mine.slice(0, 3)).map((k, i) => {
           const t = skillTree(S, k);
@@ -338,6 +341,7 @@ export default function Skills() {
         <h2>Can’t find a move?</h2>
         {add}
       </>}
+      {calendar && <HistorySheet open only="cal" onClose={() => setCalendar(false)} />}
       {adding && <NewSkillSheet start={found && !found.length ? q.trim() : ''} onClose={() => setAdding(false)} />}
     </main>
   );

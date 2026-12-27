@@ -128,7 +128,7 @@ export default function StretchHome() {
     <main className="screen stretch">
       <Header title="Stretch" sub={done ? `Done for today${streak > 1 ? `. ${streak} days in a row.` : '.'}` : streak ? `${streak}-day streak. Keep it going.` : 'Loosen up, or follow the plan you were given.'} />
       <Btn block onClick={() => setCalendar(true)}><Icon n="chart" size={16} />Stretch calendar</Btn>
-      {calendar && <HistorySheet open stretch onClose={() => setCalendar(false)} />}
+      {calendar && <HistorySheet open only="stretch" onClose={() => setCalendar(false)} />}
       <div className="row between"><h2>My routines</h2>{S.myRoutines.length > 0 && <Btn small onClick={() => setEdit('new')}><Icon n="plus" size={16} />New routine</Btn>}</div>
       {!S.myRoutines.length && <section className="card">
         <p className="muted">Got stretches from a trainer or physical therapist? Add them here with your own times or reps.</p>

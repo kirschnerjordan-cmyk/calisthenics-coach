@@ -24,26 +24,28 @@ const monthStart = (d: string) => d.slice(0, 8) + '01';
 function addMonth(first: string, by: number) { const d = parseD(first); d.setMonth(d.getMonth() + by); return toStr(d); }
 const WHAT = [['cal', 'Bodyweight'], ['weights', 'Weights'], ['cardio', 'Cardio']] as const;
 const STRETCH = [['stretch', 'Stretch']] as const;
+const CAL = [['cal', 'Bodyweight']] as const;
 
-/** Training history a month at a time; `stretch` shows the stretch calendar instead. Tap a day to see what was done. */
-export function HistorySheet({ open, onClose, stretch = false }: { open: boolean; onClose: () => void; stretch?: boolean }) {
+/** Training history a month at a time. `only` narrows it to stretches or to bodyweight workouts. Tap a day to see what was done. */
+export function HistorySheet({ open, onClose, only }: { open: boolean; onClose: () => void; only?: 'stretch' | 'cal' }) {
+  const stretch = only === 'stretch', cal = only === 'cal';
   const S = useS();
   const today = todayStr();
   const [month, setMonth] = useState(() => monthStart(today));
   const [pick, setPick] = useState(today);
   if (!open) return null;
-  const days = activeDays(S), kinds = stretch ? STRETCH : WHAT;
+  const days = activeDays(S), kinds = stretch ? STRETCH : cal ? CAL : WHAT;
   const counts = (d: string) => kinds.some(([k]) => days.get(d)?.[k]);
   const first = monthStart([...days.keys()].filter(counts).sort()[0] || today);
   const count = Math.round((parseD(addMonth(month, 1)).getTime() - parseD(month).getTime()) / 864e5);
   const cells = Array.from({ length: count }, (_, i) => addDays(month, i));
   const inMonth = cells.filter(counts).length;
   const move = (by: number) => { const m = addMonth(month, by); setMonth(m); setPick(m.slice(0, 7) === today.slice(0, 7) ? today : m); };
-  const logs = S.logs.filter(l => l.date === pick && logSets(l) > 0), gym = (S.weights || []).filter(l => l.date === pick), runs = S.running.runs.filter(r => r.date === pick), stretched = S.stretch.includes(pick);
+  const logs = S.logs.filter(l => l.date === pick && logSets(l) > 0), gym = cal ? [] : (S.weights || []).filter(l => l.date === pick), runs = cal ? [] : S.running.runs.filter(r => r.date === pick), stretched = S.stretch.includes(pick);
   const moves = S.stretchLog.filter(e => e.date === pick);
   return (
-    <Sheet open onClose={onClose} title={stretch ? 'Stretch calendar' : 'Your history'}>
-      <p className="muted small">{stretch ? 'Every day you stretched. Tap one to see what you did.' : 'A week counts toward your streak when you log at least one workout, gym session or cardio session.'}</p>
+    <Sheet open onClose={onClose} title={stretch ? 'Stretch calendar' : cal ? 'Workout calendar' : 'Your history'}>
+      <p className="muted small">{stretch ? 'Every day you stretched. Tap one to see what you did.' : cal ? 'Every day you did a bodyweight workout. Tap one to see your sets.' : 'A week counts toward your streak when you log at least one workout, gym session or cardio session.'}</p>
       <div className="row between calnav">
         <IconBtn n="back" label="Previous month" onClick={() => move(-1)} disabled={month <= first} />
         <span className="center"><b>{fmt(month, { month: 'long', year: 'numeric' })}</b><span className="small muted">{inMonth} {stretch ? 'stretch' : 'training'} {inMonth === 1 ? 'day' : 'days'}</span></span>
@@ -64,7 +66,7 @@ export function HistorySheet({ open, onClose, stretch = false }: { open: boolean
           );
         })}
       </div>
-      {!stretch && <ul className="calkey small muted">{kinds.map(([k, label]) => <li key={k}><em className={`dot-${k}`} />{label}</li>)}</ul>}
+      {!only && <ul className="calkey small muted">{kinds.map(([k, label]) => <li key={k}><em className={`dot-${k}`} />{label}</li>)}</ul>}
       <section className="calinfo" aria-live="polite">
         <h3>{fmt(pick, { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
         {!stretch && logs.map(l => (
