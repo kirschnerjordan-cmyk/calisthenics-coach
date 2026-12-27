@@ -51,6 +51,8 @@ export async function syncNow(): Promise<void> {
     return done('error');
   }
   const push = await api('/rest/v1/user_state', { prefer: 'resolution=merge-duplicates', body: { user_id: id, data: local, updated_at: new Date(local.updatedAt).toISOString() } });
+  // Someone else signed in while this was being sent: what it says now is not about their data.
+  if (auth.get().id !== id) { if (push.ok) writeJSON(baseKey(id), local.updatedAt); return; }
   if (!push.ok) return done(push.offline ? 'offline' : 'error');
   writeJSON(baseKey(id), local.updatedAt);
   local = data.get().S;
