@@ -123,6 +123,7 @@ export function DemoPlayer({ id, label }: { id: string; label?: string }) {
         <span className="demo-cap">{d.ph[Math.min(phase, d.ph.length - 1)].c}</span>
         <ul className="demo-mus" aria-label={word}>{top.map(([k, v]) => <li key={k}><span>{cap(MUS[k])}</span><span className="demo-bar"><i ref={e => { bars.current[k] = e; }} className={level(v)} style={{ width: `${Math.round(v * 100)}%` }} /></span></li>)}</ul>
         {d.note && <span className="small muted">{d.note}</span>}
+        <span className="demo-credit">3D body adapted from <a href="#/licenses">Écorché by Charleeh, BodyParts3D and Z-Anatomy</a>, CC BY-SA 4.0</span>
       </figcaption>
     </figure>
   );

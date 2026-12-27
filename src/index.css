@@ -681,3 +681,6 @@ button.thumb.own { cursor: pointer; }
 .pickcats { margin: 12px 0; }
 .liftpick[aria-pressed=true] .icon { color: var(--acc-text); }
 .liftpick[aria-pressed=true] .small { color: var(--acc-text); }
+
+.demo-credit { display: block; font-size: 11px; line-height: 1.4; color: var(--muted); }
+.demo-credit a { color: inherit; }
