@@ -342,6 +342,7 @@ def _(t):
     t.ctx.route('**/figure.js*', lambda r: r.abort())  # fast-forwarding the clock would draw thousands of 3D frames
     t.guest(); t.p.clock.install(time=FIXED); t.p.reload(); t.p.get_by_role('link', name='Stretch').click()
     t.click('Upper body', True); t.click('Start · about'); t.see('Neck circles')
+    t.p.clock.pause_at(t.p.evaluate('Date.now()') / 1000 + 2)  # from here time moves only when told to, however slow this machine is
     t.p.clock.run_for(31000); t.see('Arm circles'); t.p.clock.run_for(31000); t.see('Left arm'); t.p.clock.run_for(31000); t.see('Right arm')
     for _ in range(3): t.click('Next', True)
     t.click('Exit'); t.see('Stretch saved for today.'); t.see('Done for today')
@@ -992,7 +993,8 @@ def _(t):
     t.guest(); t.p.evaluate("location.hash='/weights/library'"); t.p.locator('.liftpick').first.click()
     credit = t.p.locator('.demo-credit').first; expect(credit).to_be_visible(timeout=15000)
     for w in ['Charleeh', 'BodyParts3D', 'Z-Anatomy', 'CC BY-SA 4.0']: expect(credit).to_contain_text(w)
-    credit.get_by_role('link').click(); t.see('Charleeh'); body = t.p.locator('#root').inner_text()
+    credit.get_by_role('link').click(); t.see('Gauthier Kervyn')  # only on the credits page, unlike the names in the figure's own line
+    body = t.p.locator('#root').inner_text()
     for w in ['Charleeh', '© The Database Center for Life Science licensed under CC Attribution 4.0 International', 'Gauthier Kervyn', 'MakeHuman', 'three.js', 'Archivo', 'React', 'Free Exercise DB', 'Ollie Jennings']: assert w in body, w
     assert not t.overflow()
     hrefs = t.p.eval_on_selector_all('#root a[href^="http"]', 'a => a.map(x => [x.href, x.rel])'); assert hrefs and all(h.startswith('https://') and 'noopener' in r for h, r in hrefs), hrefs
