@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import demos from '../data/demos.json';
+import libfigs from '../data/libfigs.json';
 import { EX } from './library';
 import { SPLITS } from './weights';
-import { addMyLift, cleanMyLifts, findLift, GEAR, GROUPS, KINDS, LIFTS, searchLifts } from './lifts';
+import { addMyLift, cleanMyLifts, findLift, GEAR, GROUPS, KINDS, liftHow, LIFTS, searchLifts } from './lifts';
 import { hasDemo } from './demo';
 import { cleanPlans, cleanRest, lastSets, restFor, savePlan } from './weights';
 import type { State, WeightLog } from './types';
@@ -11,17 +12,19 @@ const stills = Object.keys(import.meta.glob('/public/fig/stills/*.webp'));
 const maps = Object.keys(import.meta.glob('/public/fig/maps/*.webp'));
 const thumbs = Object.keys(import.meta.glob('/public/fig/thumbs/*.webp'));
 
+const LIB = libfigs as unknown as Record<string, { ph: { c: string; m: Record<string, number> }[]; x: string[]; map?: string }>;
+
 describe('weights library', () => {
   it('is large, and a lift either has its own figure with every picture, or none at all', () => {
     expect(LIFTS.length).toBeGreaterThan(700);
-    expect(LIFTS.filter(l => l.fig).length).toBeGreaterThan(80);
+    expect(LIFTS.filter(l => !l.fig).map(l => l.n)).toEqual([]);
     for (const l of LIFTS) {
       expect(GROUPS.some(g => g[0] === l.group) && GEAR.some(g => g[0] === l.gear) && KINDS.some(k => k[0] === l.kind), l.n).toBe(true);
       if (!l.fig) continue;
       expect(hasDemo(l.fig), l.n).toBe(true);
       expect(stills, l.n).toContain(`/public/fig/stills/${l.fig}.webp`);
       expect(thumbs, l.n).toContain(`/public/fig/thumbs/${l.fig}.webp`);
-      expect(maps, l.n).toContain(`/public/fig/maps/${l.fig}.webp`);
+      expect(maps, l.n).toContain(`/public/fig/maps/${LIB[l.fig]?.map || l.fig}.webp`);
     }
   });
   it('has no two lifts with the same name', () => {
@@ -49,10 +52,22 @@ describe('weights library', () => {
     expect(searchLifts('glutes kettlebell').length).toBeGreaterThan(0);
     expect(searchLifts('zzzz')).toEqual([]);
   });
-  it('never shows a near match: a lift without its own figure has no picture', () => {
-    expect(findLift('Machine Bench Press')).toMatchObject({ fig: '' });
+  it('gives every library figure captions, known muscles, mistakes and written steps', async () => {
+    for (const l of LIFTS.filter(x => !Object.hasOwn(demos.ex, x.fig))) {
+      const d = LIB[l.fig];
+      expect(d, l.n).toBeTruthy();
+      expect(d.ph.every(p => p.c.length > 5 && Object.keys(p.m).length > 0 && Object.keys(p.m).every(m => Object.hasOwn(demos.mus, m))), l.n).toBe(true);
+      expect(new Set(d.ph.flatMap(p => Object.keys(p.m))).size, l.n).toBeLessThan(5);
+      const how = await liftHow(l);
+      expect(how.steps.length, l.n).toBeGreaterThan(2);
+      expect(how.mistakes.length, l.n).toBeGreaterThan(1);
+    }
+  });
+  it('shows each lift its own figure: only names for the same movement share one', () => {
+    expect(findLift('Machine Bench Press')?.fig).toBe('g_machine_bench_press');
+    expect(findLift('Smith Machine Bench Press')?.fig).toBe('g_smith_machine_bench_press');
     expect(findLift('Ring Dips')?.fig).toBe('ring_dip');
-    expect(hasDemo('oael_assisted')).toBe(true); expect(hasDemo('skin_the_cat')).toBe(true);
+    expect(hasDemo('g_atlas_stones')).toBe(true); expect(hasDemo('skin_the_cat')).toBe(true); expect(hasDemo('g_nothing')).toBe(false);
   });
   it('keeps a person’s own lifts apart from the library', () => {
     const s = { myLifts: [] } as unknown as State;

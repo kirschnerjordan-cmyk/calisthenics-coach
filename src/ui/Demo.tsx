@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import demos from '../data/demos.json';
-import { demoName, hasDemo } from '../engine/demo';
+import { demoName, hasDemo, inLibrary } from '../engine/demo';
 import { exOf } from '../engine/library';
 import { useS } from '../engine/store';
 import { doneSets } from '../engine/training';
@@ -16,13 +16,13 @@ export { hasDemo };
 // The figure lives in public/fig and loads only when the first one is opened; a still shows until then, and offline.
 
 interface Phase { c: string; m: Record<string, number> }
-interface DemoData { ph: Phase[]; note?: string }
+interface DemoData { ph: Phase[]; note?: string; /** The figure whose muscle picture this one shares. */ map?: string }
 const EXD = demos.ex as unknown as Record<string, DemoData>;
 const MUS = demos.mus as Record<string, string>;
 
 const BASE = import.meta.env.BASE_URL + 'fig/';
 /** Change this when anything in public/fig changes, so phones fetch the new files. */
-const VER = '12';
+const VER = '13';
 const pic = (kind: 'stills' | 'thumbs' | 'maps', id: string) => `${BASE}${kind}/${id}.webp?v=${VER}`;
 
 interface Handle { detach(): void; view(v: string): void; pause(p: boolean): void; slow(s: number): void; zoom(f: number): void }
@@ -37,11 +37,14 @@ const script = (name: string) => new Promise<void>((ok, bad) => {
   s.onload = () => ok(); s.onerror = () => { s.remove(); bad(new Error(name)); };
   document.head.appendChild(s);
 });
-let loading: Promise<boolean> | null = null;
+let loading: Promise<boolean> | null = null, more: Promise<boolean> | null = null;
 /** Loads the figure once. Resolves false when the device or connection can't. */
-function loadFigure(): Promise<boolean> {
-  return (loading ||= (api() ? Promise.resolve() : Promise.all(['three.min.js', 'body.js', 'moves.js', 'figure.js'].map(script)).then(() => undefined))
+function loadFigure(id: string): Promise<boolean> {
+  const core = (loading ||= (api() ? Promise.resolve() : Promise.all(['three.min.js', 'body.js', 'moves.js', 'figure.js'].map(script)).then(() => undefined))
     .then(() => api()!.load()).catch(() => false).then(ok => { if (!ok) loading = null; return ok; }));
+  if (!inLibrary(id)) return core;
+  // The moves of the weights library are a second file, fetched the first time one is opened.
+  return core.then(ok => ok && (more ||= script('moves2.js').then(() => true, () => { more = null; return false; })));
 }
 
 /** Main muscles, hardest working first. */
@@ -61,7 +64,26 @@ export const NoVideo = () => <p className="note info novideo">No video yet.</p>;
 
 /** The moving figure with the muscle picture beside it. */
 export function DemoPlayer({ id, label }: { id: string; label?: string }) {
-  const d = EXD[id];
+  const [lib, setLib] = useState<Record<string, DemoData> | null>(null), [failed, setFailed] = useState(false), [again, setAgain] = useState(0);
+  const need = !EXD[id];
+  useEffect(() => {
+    if (!need) return;
+    let live = true; setFailed(false);
+    import('../data/libfigs.json').then(m => { if (live) setLib(m.default as unknown as Record<string, DemoData>); }, () => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [need, again]);
+  const d = EXD[id] || lib?.[id];
+  if (d) return <Player id={id} label={label} d={d} />;
+  return (
+    <figure className="demo" data-demo={id} data-state={failed ? 'fail' : 'load'}>
+      <div className="demo-pair"><div className="demo-stage">
+        <img src={pic('stills', id)} alt={`${label || demoName(id)}: position`} width={360} height={260} />
+        {failed ? <button type="button" className="demo-msg" onClick={() => setAgain(again + 1)}>Animation didn’t load · Try again</button> : <span className="demo-msg" role="status">Loading…</span>}
+      </div></div>
+    </figure>
+  );
+}
+function Player({ id, label, d }: { id: string; label?: string; d: DemoData }) {
   const host = useRef<HTMLDivElement>(null), h = useRef<Handle | null>(null), bars = useRef<Record<string, HTMLElement | null>>({});
   const [st, setSt] = useState<'load' | 'on' | 'fail'>('load');
   const [view, setView] = useState<string | null>('q');
@@ -74,7 +96,7 @@ export function DemoPlayer({ id, label }: { id: string; label?: string }) {
   first.current = { paused, slow };
   useEffect(() => {
     let live = true; setSt('load'); setPhase(0); setView('q');
-    void loadFigure().then(ok => {
+    void loadFigure(id).then(ok => {
       if (!live || !host.current) return;
       if (!ok || !api()!.has(id)) { setSt('fail'); return; }
       h.current = api()!.attach(host.current, {
@@ -111,7 +133,7 @@ export function DemoPlayer({ id, label }: { id: string; label?: string }) {
         </div>
         <div className="demo-map">
           <b>{word}</b>
-          <img src={pic('maps', id)} alt={`Front and back of the body. ${stretch ? 'Stretches' : 'Works'} ${listOf(top.map(([k]) => MUS[k]))}.`} width={376} height={379} loading="lazy" />
+          <img src={pic('maps', d.map || id)} alt={`Front and back of the body. ${stretch ? 'Stretches' : 'Works'} ${listOf(top.map(([k]) => MUS[k]))}.`} width={376} height={379} loading="lazy" />
           <span className="demo-key small muted"><i className="l1" /><i className="l2" /><i className="l3" />{stretch ? 'Darker stretches more' : 'Darker works harder'}</span>
         </div>
       </div>
@@ -134,7 +156,7 @@ export function Thumb({ id, onOpen }: { id: string | null | undefined; onOpen?: 
   const S = useS();
   if (!hasDemo(id)) return null;
   const img = <img src={pic('thumbs', id)} alt="" width={72} height={52} loading="lazy" decoding="async" />;
-  return onOpen ? <button type="button" className="thumb" aria-label={`How to do ${exOf(S, id).n}`} onClick={onOpen}>{img}</button> : <span className="thumb">{img}</span>;
+  return onOpen ? <button type="button" className="thumb" aria-label={`How to do ${exOf(S, id).n === id ? demoName(id) : exOf(S, id).n}`} onClick={onOpen}>{img}</button> : <span className="thumb">{img}</span>;
 }
 
 /** Written steps and common mistakes. */

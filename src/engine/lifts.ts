@@ -1,7 +1,7 @@
 // The exercise library for the Weights tab: every lift, where it is filed, and its figure if it has one. Built by tools/lifts/build.py.
 import rows from '../data/lifts.json';
 import { EX } from './library';
-import { loadCatalog } from './catalog';
+import { catalogSteps, loadCatalog } from './catalog';
 import type { State } from './types';
 
 export type Group = 'chest' | 'back' | 'shoulders' | 'arms' | 'legs' | 'core';
@@ -49,12 +49,15 @@ export function searchLifts(q: string, f: Filter = {}): Lift[] {
   return LIFTS.filter(hit).sort((a, b) => rank(a) - rank(b) || a.n.localeCompare(b.n));
 }
 
-/** Written steps and common mistakes for a lift. Lifts with their own figure carry them; the rest come from the big catalog. */
+/** Written steps and common mistakes for a lift. The first lifts carry them; the rest come from the big catalog and the library figures, both loaded when needed. */
 export async function liftHow(l: Lift): Promise<{ steps: string[]; mistakes: string[] }> {
   const own = l.fig ? EX[l.fig] : undefined;
   if (own?.i?.length) return { steps: own.i, mistakes: own.x || [] };
+  const mistakes = l.fig ? (await import('../data/libfigs.json').then(m => (m.default as unknown as Record<string, { x: string[] }>)[l.fig]?.x, () => undefined)) || [] : [];
+  const steps = await catalogSteps(l.n);
+  if (steps.length) return { steps, mistakes };
   const look = await loadCatalog();
-  for (const n of [l.n, ...l.also]) { const r = look(n, false); if (r.found?.how.length) return { steps: r.found.how, mistakes: [] }; }
+  for (const n of [l.n, ...l.also]) { const r = look(n, false); if (r.found?.how.length) return { steps: r.found.how, mistakes }; }
   return { steps: [], mistakes: [] };
 }
 

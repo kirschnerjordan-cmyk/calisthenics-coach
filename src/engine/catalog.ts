@@ -69,6 +69,11 @@ export async function loadCatalog(): Promise<(name: string, stretch: boolean) =>
   return (name, stretch) => lookup(all!, name, stretch);
 }
 
+/** The written steps filed under exactly this name, or none. */
+export async function catalogSteps(name: string): Promise<string[]> {
+  try { return ((await import('../data/catalog.json')).default as unknown as [string, number, string, string[]][]).find(r => r[0] === name)?.[3] || []; } catch { return []; }
+}
+
 export type Lookup = { found: Item; options: [] } | { found: null; options: Item[] };
 
 function distance(a: string, b: string): number {

@@ -401,7 +401,7 @@ export function WeightsLibrary() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <main className="screen acc-weights">
-      <Header title="Exercise library" sub={`${LIFTS.length} exercises. ${WITH_VIDEO} have a moving video so far.`} back={() => go('/weights')} />
+      <Header title="Exercise library" sub={WITH_VIDEO === LIFTS.length ? `${LIFTS.length} exercises, each with a moving video.` : `${LIFTS.length} exercises. ${WITH_VIDEO} have a moving video so far.`} back={() => go('/weights')} />
       <LiftBrowser onPick={setOpen} pickIcon="chev" />
       <LiftSheet name={open} onClose={() => setOpen(null)} onAdd={n => { pending = n; setOpen(null); go('/weights'); }} />
     </main>

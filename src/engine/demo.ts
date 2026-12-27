@@ -1,4 +1,5 @@
 import demos from '../data/demos.json';
+import lifts from '../data/lifts.json';
 import { EX, skillDef } from './library';
 import { guessKind, words, type Kind } from './skillbuild';
 import type { State } from './types';
@@ -9,8 +10,11 @@ import type { State } from './types';
 const DEMOS = demos.ex as unknown as Record<string, { n?: string }>;
 /** Moves whose figure shows something else. They say "No video yet" until their own figure is built. Empty today: every built-in move has its own. */
 const NO_VIDEO = new Set<string>([]);
-export const hasDemo = (id: string | null | undefined): id is string => !!id && Object.hasOwn(DEMOS, id) && !NO_VIDEO.has(id);
-export const demoName = (id: string) => DEMOS[id]?.n || EX[id]?.n || id;
+/** Figures of the weights library that are not in demos.json: id and lift name. Their captions are loaded when one is opened (see ui/Demo.tsx). */
+const LIBRARY = new Map((lifts as unknown as string[][]).filter(l => l[4] && !Object.hasOwn(DEMOS, l[4])).map(l => [l[4], l[0]]).reverse() as [string, string][]);
+export const inLibrary = (id: string) => LIBRARY.has(id);
+export const hasDemo = (id: string | null | undefined): id is string => !!id && (Object.hasOwn(DEMOS, id) || LIBRARY.has(id)) && !NO_VIDEO.has(id);
+export const demoName = (id: string) => DEMOS[id]?.n || EX[id]?.n || LIBRARY.get(id) || id;
 
 export interface DemoPick { id: string; exact: boolean }
 
