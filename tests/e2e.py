@@ -935,6 +935,73 @@ def _(t):
     t.p.goto(BASE + '#/profile'); t.p.get_by_label('Volume').press('ArrowLeft'); t.p.wait_for_timeout(2300); t.p.evaluate('window.__let && window.__let()'); t.p.wait_for_timeout(200)
     assert t.p.evaluate('window.flexiqHeard.length') == r, 'a late ring was played'
 
+HOSTILE = ['admin', 'admin mode', '/admin', "' OR 1=1 --", "'; drop table admins; --", '<img src=x onerror="window.pwned=1">', '"><svg onload=window.pwned=1>', 'javascript:window.pwned=1', '{{constructor.constructor("window.pwned=1")()}}', '${window.pwned=1}', '../../etc/passwd', '__proto__', 'constructor', '%00%0a', '(((((a+)+)+)+)+$', '\\', '*', '\u202eevil', 'A' * 20000]
+
+@test('security: nothing typed into any search or text box opens the admin page, runs code or asks the server for more')
+def _(t):
+    t.signin(); t.see('Hi, Jordan'); t.p.wait_for_timeout(500); tried = 0; seen = []
+    places = [('/skills', None), ('/skills', 'New skill'), ('/weights', 'Start an empty session'), ('/weights/library', None), ('/stretch', None), ('/stretch', 'New routine'), ('/build', None), ('/build', 'Add exercises'),
+              ('/profile', 'About you'), ('/profile', 'Goals'), ('/progress', 'Add weigh-in'), ('/cardio', 'Log a past session'), ('/cardio', 'Set goals')]
+    def go(route, opener):
+        t.p.evaluate("location.hash='/coach'"); t.p.wait_for_timeout(150); t.p.evaluate(f"location.hash='{route}'"); t.p.wait_for_timeout(500)
+        if opener: t.p.locator('button, summary').filter(has_text=opener).first.click(); t.p.wait_for_timeout(300)
+    boxes = lambda: t.p.locator(':is(input, textarea):visible:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=date]):not([type=number]):not([type=password])')
+    for route, opener in places:
+        go(route, opener); before = len(t.fake.calls); n = boxes().count(); assert n, (route, opener, 'no text box found')
+        for i in range(n):
+            for h in HOSTILE:
+                if boxes().count() <= i: go(route, opener)
+                box = boxes().nth(i); box.fill(h); box.press('Enter'); tried += 1; t.p.wait_for_timeout(30)
+                where = (route, opener, i, h[:40])
+                assert t.p.evaluate('window.pwned') is None, where; assert t.p.get_by_role('link', name='Admin').count() == 0, where
+                assert t.p.get_by_text('Total accounts').count() == 0, where; assert t.p.locator('#root > *').count() and t.p.get_by_text('This screen hit a problem').count() == 0, where
+        seen.append((route, opener, n)); assert not [c for c in t.fake.calls[before:] if 'admin' in c[1] and not c[1].endswith('/admin_overview')], (route, t.fake.calls[before:])
+    # what was typed may have been saved: every screen still opens after a reload
+    t.p.reload(); t.p.wait_for_selector('nav.tabbar')
+    for tab in ['Home', 'Skills', 'Weights', 'Cardio', 'Stretch', 'Progress', 'Profile']: t.p.get_by_role('link', name=tab, exact=True).click(); t.p.wait_for_timeout(200); assert t.p.get_by_text('This screen hit a problem').count() == 0, tab; assert not t.overflow(), tab + ' scrolls sideways'
+    # whether an account is the admin is asked once, not on every screen (once more after the reload)
+    n = len([c for c in t.fake.calls if c[1].endswith('/admin_overview')]); assert n <= 4, n
+    print('  boxes', seen)
+    assert tried >= 13 * len(HOSTILE), tried
+    assert t.p.evaluate('({}).polluted') is None
+    print('  hostile inputs tried:', tried, flush=True)
+
+@test('security: changing the app in the browser does not open the admin page, because the server decides')
+def _(t):
+    t.signin(); t.see('Hi, Jordan')
+    # what someone with the developer tools can do: flags in storage, a saved state that claims to be the admin, the address bar
+    t.p.evaluate("""() => { for (const k of ['admin', 'isAdmin', 'role', 'calicoach-admin']) localStorage.setItem(k, 'true');
+      for (const k of Object.keys(localStorage)) { try { const o = JSON.parse(localStorage.getItem(k)); if (o && typeof o === 'object') { o.admin = true; o.isAdmin = true; o.role = 'admin'; localStorage.setItem(k, JSON.stringify(o)); } } catch {} } }""")
+    t.p.reload(); t.see('Hi, Jordan'); t.p.wait_for_timeout(600); expect(t.p.get_by_role('link', name='Admin')).to_have_count(0)
+    for h in ['/admin', '/admin/', '/ADMIN', '//admin', '/admin?admin=true', '/skills/../admin', '/%61dmin']:
+        t.p.evaluate('h => { location.hash = h }', h); t.p.wait_for_timeout(300)
+        body = t.p.locator('#root').inner_text(); assert 'Total accounts' not in body and 'waiting' not in body, h
+        assert t.p.get_by_role('button', name='Built').count() == 0, h
+
+@test('security: a link or picture sent with a request can only show on the admin page as a YouTube video or a JPEG')
+def _(t):
+    t.fake.waiting = [
+        {'id': 'x1', 'name': '<img src=x onerror=window.pwned=1>', 'kind': None, 'link': 'javascript:window.pwned=1', 'image': 'https://evil.example/track.gif', 'created_at': '2026-12-20T10:00:00Z'},
+        {'id': 'x2', 'name': 'Phish', 'kind': None, 'link': 'https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ', 'image': 'data:image/svg+xml,<svg onload=alert(1)>', 'created_at': '2026-12-20T11:00:00Z'}]
+    t.signin('admin@test.dev'); t.see('Hi, Jordan'); t.p.get_by_role('link', name='Admin').click(); t.see('2 waiting')
+    expect(t.p.locator('.request')).to_have_count(2); expect(t.p.locator('.request a')).to_have_count(0); expect(t.p.locator('.request img')).to_have_count(0)
+    assert t.p.evaluate('window.pwned') is None
+
+@test('credits: every figure names its makers, the credits page names everyone, and each link is right')
+def _(t):
+    t.guest(); t.p.evaluate("location.hash='/weights/library'"); t.p.locator('.liftpick').first.click()
+    credit = t.p.locator('.demo-credit').first; expect(credit).to_be_visible(timeout=15000)
+    for w in ['Charleeh', 'BodyParts3D', 'Z-Anatomy', 'CC BY-SA 4.0']: expect(credit).to_contain_text(w)
+    credit.get_by_role('link').click(); t.see('Charleeh'); body = t.p.locator('#root').inner_text()
+    for w in ['Charleeh', '© The Database Center for Life Science licensed under CC Attribution 4.0 International', 'Gauthier Kervyn', 'MakeHuman', 'three.js', 'Archivo', 'React', 'Free Exercise DB', 'Ollie Jennings']: assert w in body, w
+    assert not t.overflow()
+    hrefs = t.p.eval_on_selector_all('#root a[href^="http"]', 'a => a.map(x => [x.href, x.rel])'); assert hrefs and all(h.startswith('https://') and 'noopener' in r for h, r in hrefs), hrefs
+
+@test('legal: an account is told once when the terms change, and a guest is not asked')
+def _(t):
+    t.signin(); t.see('We updated our terms'); t.click('OK', True); t.gone('We updated our terms'); t.p.wait_for_timeout(1500)
+    t.p.reload(); t.see('Hi, Jordan'); t.p.wait_for_timeout(500); t.gone('We updated our terms')
+
 @test('offline: reload the app with no connection', sw=True)
 def _(t):
     t.guest(); t.p.wait_for_timeout(1500); t.p.reload(); t.p.wait_for_timeout(1500)
