@@ -32,6 +32,7 @@ _t = {k: sum(v.values()) for k, v in _d.items()}
 STATS = {'users': _t['newUsers'], 'newUsers7d': 61, 'newUsers30d': 240, 'activeUsers7d': 412, 'calLogsAll': _t['cal'], 'calLogs7d': 1, 'cardioLogsAll': _t['cardio'], 'cardioLogs7d': 1, 'goalsReached': _t['steps'], 'guests': 37, 'guests7d': 9, 'daily': _d}
 
 class FakeSupabase:
+    queue = 0  # how many requests wait in all, when more than one page of them
     """Answers the app's Supabase calls. delay: seconds; down: network failure; error500: server error."""
     def __init__(self):
         self.users = {'jordan@test.dev': ('password123', 'u-jordan'), 'admin@test.dev': ('password123', 'u-admin')}
@@ -72,7 +73,7 @@ class FakeSupabase:
         if path.startswith('/rest/v1/rpc/admin_set_move_request'):
             if sub != 'u-admin': return route.fulfill(status=403, json={'code': '42501', 'message': 'not allowed'})
             self.decided.append((body['request_id'], body['new_status'])); self.waiting = [m for m in self.waiting if m['id'] != body['request_id']]; return route.fulfill(status=204, body='')
-        if path.startswith('/rest/v1/rpc/admin_move_requests'): return ok(len(self.requests) + 2 if sub == 'u-admin' else None)
+        if path.startswith('/rest/v1/rpc/admin_move_requests'): return ok((self.queue or len(self.waiting)) if sub == 'u-admin' else None)
         if path.startswith('/rest/v1/rpc/admin_overview'): return ok({'users': 2} if sub == 'u-admin' else None)
         if path.startswith('/rest/v1/rpc/admin_stats'): return ok(self.stats if sub == 'u-admin' else None)
         if path.startswith('/rest/v1/rpc/guest_ping'): self.guests.add(body['device']); return route.fulfill(status=204, body='')
@@ -871,6 +872,69 @@ def _(t):
     assert len(ids) == N and len(names) == N, f'{len(ids)} accounts, {len(names)} distinct saves'
 
 # ---------- Offline app shell ----------
+@test('workout: starting another one asks first, and can keep, save or drop the one in progress')
+def _(t):
+    t.guest(); t.click('Start workout'); t.click('Done set'); t.see('Rest'); t.p.goto(BASE + '#/skills/pullup')
+    title = lambda: t.p.evaluate("document.querySelector('.runner-top b').textContent")
+    t.click('Log it now'); t.see('You have a workout in progress'); t.click('Carry on with it'); expect(t.sheet()).to_have_count(0)
+    was = title(); assert t.p.locator('[role=progressbar][aria-label^="Sets done: 1 of"]').count() == 1, 'the set was lost'
+    t.p.goto(BASE + '#/skills/pullup'); t.click('Log it now'); t.click('Save it and start the new one'); expect(t.sheet()).to_have_count(0)
+    assert title() != was; assert t.p.locator('[role=progressbar][aria-label^="Sets done: 0 of"]').count() == 1
+    t.p.goto(BASE + '#/'); expect(t.p.locator('.score.done b')).to_have_text('1')  # the first one was saved
+    # nothing done yet: nothing to lose, so nothing is asked
+    t.p.goto(BASE + '#/skills/handstand'); t.click('Log it now'); expect(t.p.locator('.runner-top')).to_be_visible(); expect(t.sheet()).to_have_count(0)
+    t.click('Done set'); t.p.goto(BASE + '#/skills/pullup'); t.click('Log it now'); t.click('Throw it away'); expect(t.sheet()).to_have_count(0)
+    t.p.goto(BASE + '#/'); expect(t.p.locator('.score.done b')).to_have_text('1')
+
+@test('workout: a hold has a stopwatch that fills in the seconds, and a one-sided move names left and right')
+def _(t):
+    t.guest()
+    def one(q, name):
+        t.p.goto(BASE + '#/build'); t.click('Add exercises'); t.p.get_by_label('Search exercises').fill(q)
+        t.sheet().get_by_role('button', name=re.compile('^' + name + 'Tap to add')).click(); t.sheet().get_by_role('button', name=re.compile('^Done')).click(); t.click('Save and start now')
+    one('side plank', 'Side plank'); t.see('Left side, then right side')
+    before = t.p.get_by_label('Seconds held', exact=True).input_value()
+    t.click('Start timer'); t.p.wait_for_timeout(3300); t.click('Stop')
+    got = t.p.get_by_label('Seconds held', exact=True).input_value(); assert got != before and 2 <= int(got) <= 5, (before, got)
+    t.click('Exit'); one('pistol squat', 'Pistol squats?'); t.see('Left leg, then right leg'); expect(t.b('Start timer')).to_have_count(0)
+
+@test('weights: something that is not a number is pointed out, not dropped')
+def _(t):
+    t.guest(); t.p.goto(BASE + '#/weights'); t.click('Start an empty session'); t.p.get_by_label('Find an exercise').fill('barbell bench press')
+    t.p.locator('.liftpick').first.click(); t.fill('Barbell bench press set 1 reps', '8'); t.fill('Barbell bench press set 1 weight', '60'); t.fill('Barbell bench press set 2 reps', 'eight')
+    t.click('Finish and save'); t.see('Set 2 of Barbell bench press has something that isn’t a number'); t.fill('Barbell bench press set 2 reps', '8'); t.click('Finish and save'); t.see('Session saved: 1 lift, 2 sets')
+
+@test('weights: the added lifts play their own figure')
+def _(t):
+    t.guest()
+    for q, fig in [('arnold dumbbell press', 'g_arnold_press'), ('overhead squat', 'g_oh_squat'), ('push press', 'g_push_press'), ('knee tuck jump', 'tuck_jump')]:
+        t.p.goto(BASE + '#/weights/library'); t.p.get_by_label('Find an exercise').fill(q); t.p.locator('.liftpick').first.click()
+        expect(t.p.locator(f'.demo[data-demo={fig}][data-state=on]')).to_be_visible(timeout=30000); t.close_sheet()
+
+@test('skills: the workout calendar shows bodyweight days only')
+def _(t):
+    t.guest(); t.click('Start workout'); t.click('Done set'); t.click('Exit'); t.click('Save progress and exit'); t.click('Back to Home')
+    t.p.goto(BASE + '#/skills'); t.click('Workout calendar'); t.see('1 training day'); expect(t.p.locator('.calday.trained')).to_have_count(1); expect(t.p.locator('.calkey')).to_have_count(0); assert not t.overflow()
+
+@test('admin: a long queue of requests is loaded one page at a time')
+def _(t):
+    t.fake.waiting = [{'id': f'm{i}', 'name': f'Move {i}', 'kind': None, 'link': None, 'image': None, 'created_at': '2026-12-20T10:00:00Z'} for i in range(20)]; t.fake.queue = 57
+    urls = []; t.p.on('request', lambda q: urls.append(q.url)); t.signin('admin@test.dev'); t.see('This week'); t.p.goto(BASE + '#/admin')
+    t.see('57 waiting. The oldest 20 are shown'); assert any('admin_list_move_requests' in u and 'limit=20' in u for u in urls), urls
+
+@test('profile: clear all data also drops an unfinished gym session')
+def _(t):
+    t.guest(); t.p.goto(BASE + '#/weights'); t.click('Start an empty session'); t.p.locator('.liftpick').first.click(); t.p.locator('.setrow input').first.fill('5')
+    t.p.keyboard.press('Escape'); t.see('Session in progress'); t.p.goto(BASE + '#/profile'); t.click('Clear all data'); t.click('Clear everything'); t.p.goto(BASE + '#/weights'); t.see('Quick start'); t.gone('Session in progress')
+
+@test('sound: a ring that is long late is not played at the next tap')
+def _(t):
+    t.guest(); r = t.p.evaluate('''async () => { const h = window.flexiqHeard; return h ? h.length : -1; }'''); assert r >= 0
+    t.p.evaluate('''() => { const R = AudioContext.prototype.resume; window.__let = null; Object.defineProperty(AudioContext.prototype, 'state', { get: () => 'suspended', configurable: true });
+        AudioContext.prototype.resume = function () { return new Promise(ok => { window.__let = ok; }); }; }''')
+    t.p.goto(BASE + '#/profile'); t.p.get_by_label('Volume').press('ArrowLeft'); t.p.wait_for_timeout(2300); t.p.evaluate('window.__let && window.__let()'); t.p.wait_for_timeout(200)
+    assert t.p.evaluate('window.flexiqHeard.length') == r, 'a late ring was played'
+
 @test('offline: reload the app with no connection', sw=True)
 def _(t):
     t.guest(); t.p.wait_for_timeout(1500); t.p.reload(); t.p.wait_for_timeout(1500)
