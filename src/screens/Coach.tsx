@@ -16,7 +16,7 @@ export default function Coach() {
 
       <section className="card soon" aria-label="Status">
         <Icon n="bot" />
-        <span className="grow"><b>Not ready yet</b><span className="small muted">You can’t chat with Coach Max for now. Here is the idea.</span></span>
+        <span className="grow"><b>Not available yet</b><span className="small muted">You can’t chat with Coach Max for now. Here is the idea.</span></span>
       </section>
 
       <section className="card">

@@ -152,7 +152,7 @@ export default function StretchHome() {
       <h2>Stretch a muscle</h2>
       <section className="card">
         <p className="muted small">Pick your whole body, half of it, or just what feels tight.</p>
-        <Field label="Type the stretch you want">{i => <input id={i} className="inp" maxLength={60} autoComplete="off" placeholder="e.g. hip flexor" value={query} onChange={e => setQuery(e.target.value)} />}</Field>
+        <Field label="Find a stretch">{i => <input id={i} className="inp" maxLength={60} autoComplete="off" placeholder="e.g. hip flexor" value={query} onChange={e => setQuery(e.target.value)} />}</Field>
         {q && hits.length > 0 && <StretchList ids={hits} />}
         {q.length >= 3 && hits.length === 0 && <>
           <p className="note info">We don’t have “{query.trim()}” yet.</p>

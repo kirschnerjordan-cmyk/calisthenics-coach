@@ -138,9 +138,9 @@ def test(name, nets=('fast',), sw=False):
     def deco(fn): TESTS.append((name, fn, nets, sw)); return fn
     return deco
 
-@test('coach: own section, says it is not ready, no chat box')
+@test('coach: own section, says it is not available yet, no chat box')
 def _(t):
-    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(7); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not ready yet'); t.see('What Coach Max will do')
+    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(7); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not available yet'); t.see('What Coach Max will do')
     t.p.get_by_role('link', name='Home').click(); t.see('This week'); t.p.get_by_role('link', name='Coach Max').click()
     expect(t.p.locator('main.coach input, main.coach textarea')).to_have_count(0); assert not t.overflow()
     t.p.screenshot(path='/tmp/coach-phone.png')
