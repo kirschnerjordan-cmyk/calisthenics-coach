@@ -35,7 +35,10 @@ function ring(volume: number, at: number[], hz: number, len: number) {
     if (heard.length > 20) heard.shift();
   };
   // A context that the phone suspended (screen lock, a call, a background tab) stays silent until it is resumed, so resume first.
-  if (c.state === 'running') play(); else void c.resume().then(play, () => { /* no audio */ });
+  if (c.state === 'running') { play(); return; }
+  // A page nobody has tapped yet only gets its sound back with the next tap. A ring that late is about a timer long gone, so it is dropped.
+  const asked = Date.now();
+  void c.resume().then(() => { if (Date.now() - asked < 2000) play(); }, () => { /* no audio */ });
 }
 /** The last few sounds that were really played, with their loudness. Read by the tests. */
 export const heard: { at: number; gain: number; rings: number }[] = [];
