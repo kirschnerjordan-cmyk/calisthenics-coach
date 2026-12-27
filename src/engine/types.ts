@@ -97,6 +97,8 @@ export interface State {
   v: number;
   updatedAt: number;
   setupDone?: boolean;
+  /** The version of the terms and privacy policy this account has seen. */
+  legal?: string;
   profile: { name: string; heightCm: number | null; weightKg: number };
   settings: Settings;
   /** Schedule: the chosen calisthenics and cardio weekdays (0 = Sunday). `schedule` is derived from them by syncPlan. */

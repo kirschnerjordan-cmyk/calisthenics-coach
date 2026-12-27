@@ -10,7 +10,7 @@ import { eachOf } from '../engine/sides';
 import { cardioLine, cardioName, weeklyStreak } from '../engine/stats';
 import { levelOf, xpOf } from '../engine/xp';
 import { hms } from '../engine/units';
-import { auth } from '../cloud/auth';
+import { LEGAL_VERSION, auth } from '../cloud/auth';
 import { toast } from '../ui/toast';
 import { Bar, Btn, Empty, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
 import { ExRow, HowToSheet } from '../ui/Demo';
@@ -172,6 +172,19 @@ function GuestNotice() {
   );
 }
 
+/** Shown to accounts until they close it, whenever the terms or the privacy policy changed since they last saw them. */
+function LegalNotice() {
+  const S = useS();
+  if (!auth.use().id || S.legal === LEGAL_VERSION) return null;
+  return (
+    <section className="card">
+      <h2>We updated our terms and privacy policy</h2>
+      <p className="small muted">Please read the <a href="#/terms">terms</a>, the <a href="#/privacy">privacy policy</a> and the <a href="#/health-data">health data policy</a>. If you don’t agree, you can delete your account in Profile.</p>
+      <Btn small onClick={() => update(s => { s.legal = LEGAL_VERSION; })}>OK</Btn>
+    </section>
+  );
+}
+
 /** Guests can try everything, and are reminded that none of it is kept. */
 function GuestSave() {
   if (auth.use().id) return null;
@@ -196,6 +209,7 @@ export default function Home() {
       <Header title={name ? `Hi, ${name}` : 'Welcome'} sub={fmt(today, { weekday: 'long', month: 'long', day: 'numeric' })} />
       <GuestSave />
       <GuestNotice />
+      <LegalNotice />
       <Scoreboard />
       <Hero day={week.days.find(d => d.date === today)!} openDay={() => setOpen(today)} />
       <TodayList day={week.days.find(d => d.date === today)!} />

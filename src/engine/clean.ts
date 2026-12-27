@@ -82,6 +82,7 @@ export function cleanState(raw: Obj): Obj {
   }
   if (r.baseline != null) r.baseline = isObj(r.baseline) && isDate(r.baseline.date) && isObj(r.baseline.a) ? { date: r.baseline.date, a: dict(r.baseline.a, fin) } : undefined;
   if (typeof r.runOn !== 'boolean') r.runOn = undefined;
+  r.legal = typeof r.legal === 'string' ? r.legal.slice(0, 20) : undefined;
   r.calDays = days(r.calDays); r.cardioDays = days(r.cardioDays);
   if (r.skillOrder != null) r.skillOrder = strings(r.skillOrder, 80).filter(k => !BANNED.has(k));
   if (r.programStart != null && !isDate(r.programStart)) r.programStart = null;

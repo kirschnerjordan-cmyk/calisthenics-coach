@@ -50,7 +50,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>Security</h2>
       <p>Data travels over encrypted connections, and database rules let each account read only its own data. No service is perfectly secure. If a breach affects your data, we will tell you and the authorities as the law requires.</p>
       <h2>Changes and contact</h2>
-      <p>If this policy changes in a way that matters, the app will say so before the change applies to data you already gave. Questions and requests: <Contact />.</p>
+      <p>If this policy changes in a way that matters, the app shows a notice on your Home page. Questions and requests: <Contact />.</p>
       <p><a href="#/health-data">Consumer health data policy</a> · <a href="#/terms">Terms of use</a></p>
     </>,
   },
@@ -78,11 +78,13 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <p>By using FlexIQ you agree to these terms. If you don’t agree, please don’t use the app.</p>
       <h2>Train safely: this is not medical advice</h2>
       <p>FlexIQ gives general fitness information. It is not medical advice, a diagnosis or a personal training service, and nobody reviews your plan. Weight training, bodyweight training, stretching and cardio can cause serious injury. <b>Talk to a doctor before you start</b> if you have a heart condition, high blood pressure, an injury, are pregnant or recently gave birth, take medication that affects exercise, or haven’t trained in a while.</p>
-      <p><b>Stop right away</b> if you feel chest pain, dizziness, faintness, unusual shortness of breath or sharp pain, and get medical help. In an emergency, call your local emergency number. Check that bars, rings and other equipment are secure and can hold you, and don’t use the app while driving or where looking at a screen is unsafe. You choose what to attempt, and you do it at your own risk.</p>
+      <p><b>Stop right away</b> if you feel chest pain, dizziness, faintness, unusual shortness of breath or sharp pain, and get medical help. In an emergency, call your local emergency number. Check that bars, rings and other equipment are secure and can hold you, and don’t use the app while driving or where looking at a screen is unsafe. The figures, steps, targets and starting levels are general, are worked out by software and can be wrong for you. Flips, handstands, rings and heavy lifts are advanced: learn them from a qualified coach, with a spotter and the right equipment. You choose what to attempt, and you do it at your own risk.</p>
       <h2>Who can use it</h2>
       <p>You must be at least 13, or the older minimum age for online services where you live. If you are under 18, a parent or guardian must agree to these terms for you.</p>
       <h2>Your account and data</h2>
       <p>Keep your password private and use your own email address. Your data belongs to you. You let us store and process it only to run the app for you. Keep your own export of anything you can’t afford to lose.</p>
+      <h2>What you send us</h2>
+      <p>If you send a link, name or screenshot to ask for a move, send only what you have the right to share. You let us look at it and use it to build that move. We don’t publish what you send.</p>
       <h2>Fair use</h2>
       <p>Don’t try to break into the app or other people’s accounts, overload it, use it to break the law, or copy and resell it. We may limit or close accounts that do.</p>
       <h2>Ownership</h2>
@@ -94,7 +96,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>Copyright complaints</h2>
       <p>If you believe something in FlexIQ copies your work without permission, write to <Contact /> with what the work is, where it appears in the app and how to reach you. We will look at it and remove what should not be there.</p>
       <h2>Law, changes and contact</h2>
-      <p>These terms follow the laws of the State of New York, USA, along with any consumer protections of the place where you live. If they change in a way that matters, the app will say so. Questions: <Contact />.</p>
+      <p>These terms follow the laws of the State of New York, USA, along with any consumer protections of the place where you live. If they change in a way that matters, the app shows a notice on your Home page. If a court finds one part invalid, the rest still applies. Questions: <Contact />.</p>
       <p><a href="#/privacy">Privacy policy</a></p>
     </>,
   },
