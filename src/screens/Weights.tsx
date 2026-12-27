@@ -254,6 +254,9 @@ function LogSheet({ d, onClose }: { d: Draft; onClose: () => void }) {
     setDayErr(dErr);
     const entries = [];
     for (const r of rows) {
+      // Something typed that isn't a number would otherwise be dropped without a word.
+      const odd = r.sets.findIndex(x => [x.reps, x.kg].some(v => v.trim() && num(v) == null));
+      if (odd >= 0) { setErr(`Set ${odd + 1} of ${r.name} has something that isn’t a number. Fix it, then save.`); return; }
       // A set counts when it was ticked, or when something was typed into it.
       const sets = r.sets.filter(x => x.done || x.reps.trim() || x.kg.trim()).map(x => {
         const reps = num(x.reps), kgIn = num(x.kg);
