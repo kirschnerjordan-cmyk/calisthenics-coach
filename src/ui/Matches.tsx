@@ -23,7 +23,7 @@ export function Matches({ look, picked, onPick }: { look: Lookup | null; picked:
   return (
     <div className="matches" aria-live="polite">
       {item ? <>
-        <p className="note ok row"><Thumb id={item.fig} /><span className="grow">Found: <b>{item.n}</b>{item.fig ? '' : '. No animation for it yet, but the written how-to is saved.'}</span></p>
+        <p className="note ok row"><Thumb id={item.fig} /><span className="grow">Found: <b>{item.n}</b>{item.fig ? '' : item.how.length ? '. No animation for it yet, but the written how-to is saved.' : '. No animation or written steps for it yet.'}</span></p>
       </> : picked === 'none' || !look.options.length ? <p className="note info">We couldn’t find this in our exercise list, so it will be saved without a picture.</p> : <>
         <p className="small muted">We don’t know that name. Did you mean:</p>
         <div className="chips" role="group" aria-label="Did you mean">

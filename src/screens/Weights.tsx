@@ -81,6 +81,7 @@ export function LiftSheet({ name, onClose, onAdd }: { name: string | null; onClo
         <ol>{mine.steps.map((t, i) => <li key={i}>{t}</li>)}</ol>
         {mine.mistakes.length > 0 && <><p className="small muted">Common mistakes</p><ul>{mine.mistakes.map((t, i) => <li key={i}>{t}</li>)}</ul></>}
       </details>}
+      {mine && !mine.steps.length && <p className="small muted">No written steps yet.</p>}
       <PastList rows={past.map(p => ({ date: p.date, text: p.sets.map(one).join(', ') }))} />
       {onAdd && <div className="actions"><Btn kind="pri" block onClick={() => onAdd(name)}><Icon n="plus" />Add to my session</Btn></div>}
     </Sheet>
@@ -400,7 +401,7 @@ export function WeightsLibrary() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <main className="screen acc-weights">
-      <Header title="Exercise library" sub={`${LIFTS.length} exercises with a how-to. ${WITH_VIDEO} have a moving video so far.`} back={() => go('/weights')} />
+      <Header title="Exercise library" sub={`${LIFTS.length} exercises. ${WITH_VIDEO} have a moving video so far.`} back={() => go('/weights')} />
       <LiftBrowser onPick={setOpen} pickIcon="chev" />
       <LiftSheet name={open} onClose={() => setOpen(null)} onAdd={n => { pending = n; setOpen(null); go('/weights'); }} />
     </main>

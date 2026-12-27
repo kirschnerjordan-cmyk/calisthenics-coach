@@ -4,7 +4,7 @@ import { MORE_STRETCHES, STRETCHES } from './stretch';
 
 // The master exercise list. A name someone types is checked against it, so only real exercises get a picture and a how-to.
 // It joins the app's own stretches, a short list of common physical-therapy moves, and about 900 exercises from
-// Free Exercise DB (names and instructions, public domain; its photos are deliberately not used).
+// Free Exercise DB (names only; its photos and instructions are not used, the steps were written for FlexIQ: tools/lifts/howto.py).
 
 export interface Item { n: string; stretch: boolean; muscle: string; how: string[]; fig: string | null }
 
