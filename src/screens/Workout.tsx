@@ -5,7 +5,7 @@ import { doneSets, rxText } from '../engine/training';
 import { check, num } from '../engine/validate';
 import { hms, wIn, wOut } from '../engine/units';
 import { DemoPlayer, HowToText, NoVideo, Thumb, hasDemo } from '../ui/Demo';
-import { canHoldWeight, eachOf } from '../engine/sides';
+import { canHoldWeight, eachOf, sidesOf } from '../engine/sides';
 import { beep, setDoneSound, useAwake } from '../ui/sound';
 import { UpNext } from '../ui/UpNext';
 import { Stopwatch } from '../ui/Stopwatch';
@@ -111,6 +111,7 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
       <p className="eyebrow">Set {setNo + 1} of {e.sets.length}{e.booster ? ' · extra practice' : ''}</p>
       <h1 className="display">{ex.n}</h1>
       <p className="target">{rxText(S, e.exId, rx)}{eachOf(e.exId)}</p>
+      {sidesOf(e.exId) && <p className="setline">{sidesOf(e.exId)}</p>}
       {hasDemo(e.exId) ? <DemoPlayer id={e.exId} /> : <NoVideo />}
       {/* The clock fills in the seconds as it runs, so a hold never has to be counted in the head. */}
       {time && <Stopwatch key={`${a.idx}-${setNo}`} onTime={sec => { setVal(String(sec)); setErrs({ val: null, load: null }); }} />}
