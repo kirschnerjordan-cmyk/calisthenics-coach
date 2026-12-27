@@ -891,7 +891,7 @@ def _(t):
     t.guest()
     def one(q, name):
         t.p.goto(BASE + '#/build'); t.click('Add exercises'); t.p.get_by_label('Search exercises').fill(q)
-        t.sheet().get_by_role('button', name=re.compile('^' + name + 'Tap to add')).click(); t.sheet().get_by_role('button', name=re.compile('^Done')).click(); t.click('Save and start now')
+        t.sheet().get_by_role('button', name=re.compile('^' + name + r'\s*Tap to add')).click(); t.sheet().get_by_role('button', name=re.compile('^Done')).click(); t.click('Save and start now')
     one('side plank', 'Side plank'); t.see('Left side, then right side')
     before = t.p.get_by_label('Seconds held', exact=True).input_value()
     t.click('Start timer'); t.p.wait_for_timeout(3300); t.click('Stop')
