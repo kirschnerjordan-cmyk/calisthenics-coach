@@ -21,7 +21,7 @@ with the source change that produced it. Work in progress goes to the `staging` 
 ## Exercise visuals
 
 Every built-in exercise has a 3D figure that performs it and a standing picture of the muscles it works, main muscles only, darker for harder work. `public/fig` holds the figure (`figure.js`), the body, the moves and the pictures. `src/data/demos.json` has the captions and muscles, and `src/ui/Demo.tsx` shows them. All 364 built-in exercises have their own figure, and tests fail if any built-in exercise or skill step has no visual.
-Names people type for their own stretches and skills are checked against `src/engine/catalog.ts` (the app's moves, common physio stretches, and names and instructions from Free Exercise DB, The Unlicense; its photos are not used). An inexact name gets a "Did you mean" choice, and a move with no matching figure is left without a picture. See `tools/fig/README.md` to add or change a move. The 3D body is CC BY-SA 4.0 (`public/fig/BODY-LICENSE.txt`).
+Names people type for their own stretches and skills are checked against `src/engine/catalog.ts` (the app's moves, common physio stretches, and names from Free Exercise DB; its photos and instructions are not used, see `tools/lifts/howto.py`). An inexact name gets a "Did you mean" choice, and a move with no matching figure is left without a picture. See `tools/fig/README.md` to add or change a move. The 3D body is CC BY-SA 4.0 (`public/fig/BODY-LICENSE.txt`).
 
 ## Weights tab and exercise library
 
@@ -61,7 +61,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`, `goalrep-d
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
 - `public` – icons, web app manifest, service worker.
 - `src/screens/Legal.tsx` – privacy policy, consumer health data policy, terms and licenses. Set `CONTACT` there, and change `LEGAL_VERSION` in `src/cloud/auth.ts` when the wording changes in a way that matters.
-- `supabase` – SQL for the database, numbered in the order it was applied (one private row per user, public sign-up with an account log, admin totals, move requests, guest device count, account deletion). A new file is reviewed before it is run; `012`, `013` and `014` have not been run yet.
+- `supabase` – SQL for the database, numbered in the order it was applied (one private row per user, public sign-up with an account log, admin totals, move requests, guest device count, account deletion). A new file is reviewed before it is run; `012` to `015` have not been run yet.
 
 ## Not built yet
 
@@ -86,9 +86,10 @@ Done: the contact address is set in `src/screens/Legal.tsx`, and the approved-em
 1. Have the legal pages reviewed.
 2. Authentication: custom SMTP (the built-in sender only emails the project's own team), the site address in the redirect URLs, CAPTCHA, a minimum password length of 8, and leaked-password protection (off on 26 December 2026).
 3. Run `supabase/012_move_request_kinds_and_trigger_grant.sql` after reading it. Until then a request for a flip or trick is sent without its kind, because the database would refuse it. Then run `supabase/013_admin_stats_gym_sessions.sql`: until it has run, "Workouts logged" on the admin page leaves out sessions from the Weights tab. Then run `supabase/014_account_log_follows_the_account.sql`: until it has run, deleting an account leaves its sign-in times in `account_log`, which the privacy policy says are removed.
+   Then `supabase/015_safer_defaults.sql`: new tables start closed instead of open. After it, every migration must grant what the app needs by name.
 4. Move the Supabase project to a paid plan. The free plan pauses a quiet project after about a week, has no downloadable backups, and its built-in email sender is limited to a few messages an hour.
 5. Lower the per-account save limit (`user_state_data_size`, 3 MB today) to what real use needs, so many accounts can't fill the database.
 
 ## Copyright
 
-Copyright 2026 FlexIQ. All rights reserved. The code is public so GitHub Pages can serve it; no license to reuse it is given. Open-source parts keep their own licenses, listed in `third-party-licenses.txt` on the site.
+Copyright 2026 FlexIQ. All rights reserved. The code is public so GitHub Pages can serve it; no license to reuse it is given. The 3D body and every picture made with it are the exception: they are CC BY-SA 4.0 (`public/fig/BODY-LICENSE.txt`). Open-source parts keep their own licenses, listed in `third-party-licenses.txt` on the site.
