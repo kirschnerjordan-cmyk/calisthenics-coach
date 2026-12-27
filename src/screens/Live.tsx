@@ -4,6 +4,7 @@ import { activity, isSpeed, paceText } from '../engine/stats';
 import { data, useS } from '../engine/store';
 import { ActivityPicker } from './Cardio';
 import { fmtD, hms } from '../engine/units';
+import { useAwake } from '../ui/sound';
 import { Btn, Sheet, Toggle, useNow } from '../ui/kit';
 import type { CardioType } from '../engine/types';
 
@@ -37,6 +38,7 @@ export function LiveSheet({ open, initial, onClose, onStop }: { open: boolean; i
   const [gps, setGps] = useState(false);
   const [err, setErr] = useState('');
   const now = useNow(!!l && !l.pausedAt, 500);
+  useAwake(!!l?.gps && !l.pausedAt); // distance is only measured while the screen is on
   const watch = useRef<number | null>(null);
   const pausedRef = useRef(false);
   pausedRef.current = !!l?.pausedAt;
