@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { auth, rpc } from '../cloud/auth';
-import { countMoveRequests, decideMoveRequest, listMoveRequests, type MoveRequest } from '../cloud/requests';
+import { countMoveRequests, decideMoveRequest, listMoveRequests, youtubeLink, type MoveRequest } from '../cloud/requests';
 import { todayStr } from '../engine/dates';
 import { buckets, niceMax, runningTotal, sumInto, type Bucket, type Range } from '../engine/buckets';
 import { Btn, Header, Seg } from '../ui/kit';
@@ -117,8 +117,9 @@ function MoveRequests() {
       {items.map(m => (
         <article key={m.id} className="request">
           <p><b>{m.name}</b> <span className="small muted">{m.kind ? `${m.kind} · ` : ''}{new Date(m.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></p>
-          {m.link && <p className="small"><a href={m.link} target="_blank" rel="noopener noreferrer">Watch the video</a></p>}
-          {m.image && <img src={m.image} alt={`Picture sent for ${m.name}`} style={{ maxWidth: 240, borderRadius: 8, display: 'block' }} />}
+          {/* Sent in by strangers: checked again here, so only a YouTube video or a plain JPEG can ever show. */}
+          {m.link && youtubeLink(m.link) && <p className="small"><a href={youtubeLink(m.link)!} target="_blank" rel="noopener noreferrer">Watch the video</a></p>}
+          {m.image?.startsWith('data:image/jpeg;base64,') && <img src={m.image} alt={`Picture sent for ${m.name}`} style={{ maxWidth: 240, borderRadius: 8, display: 'block' }} />}
           <div className="row">
             <Btn onClick={() => decide(m.id, 'built')}>Built</Btn>
             <Btn onClick={() => decide(m.id, 'declined')}>Decline</Btn>
