@@ -213,9 +213,12 @@ public/fig/body.js and the pictures in public/fig/stills, thumbs and maps
 are licensed under Creative Commons Attribution-ShareAlike 4.0
 International (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
 
-Muscles adapted from Écorché (github.com/Charleeh/ecorche), CC BY-SA 4.0.
-Based on BodyParts3D, (c) The Database Center for Life Science, CC BY 4.0,
-and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0.
+Muscles adapted from Écorché by Charleeh
+(https://github.com/Charleeh/ecorche), CC BY-SA 4.0. It is based on:
+- BodyParts3D, (c) The Database Center for Life Science licensed under
+  CC Attribution 4.0 International
+  (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html)
+- Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0
 Changes: muscles selected, simplified and reshaped to an athletic build,
 given a skeleton and joints, recoloured, and posed.
 
@@ -224,7 +227,7 @@ mesh and rig, released under CC0 1.0 (public domain).
 
 
 ======================================================================
-Free Exercise DB (exercise names and instructions; no photos)
+Free Exercise DB (exercise names, muscle and equipment only; its instructions and photos are not used)
 https://github.com/yuhonas/free-exercise-db
 ======================================================================
 
