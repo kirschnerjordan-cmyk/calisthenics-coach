@@ -35,6 +35,9 @@ function setDraft(d: Draft | null) {
   draft.set(d);
 }
 
+/** Drops an unfinished gym session, for “Clear all data”. */
+export const clearGymDraft = () => setDraft(null);
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const show1 = (kg: number | null, u: Units) => (kg == null ? '' : String(wOut(kg, u)));
 const blankSet = (last?: WeightSet, u?: Units): Set_ => ({ reps: '', kg: '', done: false, last: last && u ? { reps: last.reps == null ? '' : String(last.reps), kg: show1(last.kg, u) } : undefined });

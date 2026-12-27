@@ -14,6 +14,7 @@ import { AbilityForm, AboutForm, GoalsForm, ScheduleForm, goalName, runningOn } 
 import { fmtH, fmtW } from '../engine/units';
 import type { Settings, Units } from '../engine/types';
 import { cleanVolume, setDoneSound } from '../ui/sound';
+import { clearGymDraft } from './Weights';
 
 interface InstallEvent extends Event { prompt: () => Promise<void> }
 /** The browser's install offer, kept until the person asks for it. */
@@ -149,7 +150,7 @@ export default function Profile() {
       <Sheet open={sheet === 'clear'} onClose={close} title="Clear all data?">
         <p className="muted">This removes every workout, cardio session, weigh-in and setting{id ? ' from this device and your account' : ' from this device'}. It can’t be undone.</p>
         <div className="actions col">
-          <Btn kind="danger" block onClick={() => { resetAll(); close(); toast('All data cleared.'); }}>Clear everything</Btn>
+          <Btn kind="danger" block onClick={() => { resetAll(); clearGymDraft(); close(); toast('All data cleared.'); }}>Clear everything</Btn>
           <Btn kind="ghost" block onClick={close}>Keep my data</Btn>
         </div>
       </Sheet>
