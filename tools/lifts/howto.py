@@ -166,7 +166,8 @@ st('Cuban Press','Hold light dumbbells with your elbows out and your forearms ha
 st('Donkey Calf Raises','Lean forward onto a support with the balls of your feet on a step.','Let your heels drop, then rise as high as you can.','Pause and lower slowly.')
 st('Downward Facing Balance','Lie face down over an exercise ball with your hands on the floor.','Lift both legs until your body is in one line.','Hold and breathe.')
 st('Drop Push','Take a push-up position with your hands on two low blocks.','Drop your hands to the floor between them and catch yourself with soft elbows.','Push up hard to get your hands back on the blocks.')
-for k in('Dumbbell Lying Pronation','Dumbbell Lying Supination'):st(k,'Lie on your side with your forearm supported and hold a dumbbell by one end.',f"Turn your palm slowly {'down' if 'Pron' in k else 'up'}.",'Return slowly. Use a light weight. '+SIDE)
+st('Dumbbell Lying Pronation','Lie face down on a high bench with one upper arm straight out to the side and the forearm hanging down.','Keep the elbow still and turn the forearm forward until it is level.','Return slowly. Use a light weight. '+SIDE)
+st('Dumbbell Lying Supination','Lie on your side with the top elbow bent to 90° against your side and the forearm in front of you.','Turn the forearm up until it points to the ceiling. The elbow stays put.','Return slowly. Use a light weight. '+SIDE)
 st('Dumbbell Seated Box Jump','Sit on a bench facing a low box with light dumbbells at your sides.','Stand up fast and jump onto the box.','Step down.')
 st('Fast Skipping','Skip forward with quick, low steps.','Swing the opposite arm with each knee.','Keep your feet on the ground as little as you can.')
 st('Double Leg Butt Kick','Dip a little and jump straight up.','Bring both heels up toward your glutes.','Straighten your legs and land softly.')
@@ -252,7 +253,7 @@ st('Suspended Reverse Crunch','Take a push-up position with your feet in the str
 st('Suspended Split Squat','Put one foot behind you in the strap.','Lower until the back knee is near the floor.','Push through the front foot. '+SIDE)
 st('Svend Press','Press two light plates together between your palms at your chest.','Push them straight out without letting go of the squeeze.','Bring them back slowly.')
 st('Tire Flip','Get low with your chest on the tire and your fingers under it.','Drive forward and up with your legs, not your arms.','Turn your hands and push it over. Never curl it with your arms.')
-st('Vertical Swing','Hold one dumbbell with both hands between your legs.','Hinge, then snap your hips and swing it to shoulder height.','Let it fall back between your legs.')
+st('Vertical Swing','Hold one dumbbell with both hands and hinge so it hangs between your legs.','Snap your hips and swing it up over your head with long arms.','Let it fall back between your legs and hinge again.')
 st('Weighted Bench Dip','Put your hands on a bench behind you and a plate on your thighs.','Bend your elbows until your upper arms are about level.','Push up to straight arms.')
 st('Wrist Roller','Hold the roller out in front at shoulder height.','Turn it with your wrists to wind the weight up.','Unwind it slowly.')
 st('Wrist Rotations with Straight Bar','Hold a light bar in front of you.','Roll it in your hands by bending your wrists up and down.','Keep your arms still.')
@@ -290,8 +291,12 @@ st('Split Jump','Start in a lunge with your chest up.','Jump straight up and bri
 st('Plyo Push-up','Take a push-up position, hands about shoulder-width apart.','Lower, then push up so hard that your hands leave the floor.','Land with soft elbows and go again.')
 st('Close-Grip Dumbbell Press','Lie on a flat bench and hold the dumbbells over your chest, pressed together with your palms facing each other.','Lower them to your chest with your elbows close to your sides.','Press to straight arms.')
 st('Machine Triceps Extension','Sit in the machine with your upper arms on the pad and hold the handles.','Straighten your elbows without lifting your upper arms.','Bend them again slowly.')
+st('Low Cable Triceps Extension','Lie on a flat bench with your head toward a low cable and hold the rope with your palms facing each other.','Point your elbows at the ceiling with your forearms reaching back toward the cable.','Straighten your arms until they point up, then bend them slowly.')
+st('Cable Russian Twists','Lie with your upper back on an exercise ball beside a cable, hips level, and hold the handle over your chest with straight arms.','Turn your upper body away from the cable. Your hips stay up.','Come back slowly. '+SIDE)
+st('Alternating Hanging Knee Raises','Hang from a bar with your shoulders pulled down.','Raise one knee as high as you can without swinging.','Lower it as you raise the other knee.')
+st('One-Arm Incline Lateral Raise','Lie sideways on an incline bench with a dumbbell in your top hand, arm out in front of you.','Keep the arm straight and raise it up to the side.','Lower slowly to the front. '+SIDE)
 # steps we could not write with confidence: left empty on purpose
-NONE={'low cable triceps extension'}
+NONE=set()
 # ---- families ----
 F=lambda *a:(lambda n,g:[x for x in(y(n,g) if callable(y) else y for y in a) if x]+([] if any('switch' in str(y(n,g) if callable(y) else y) or 'turns' in str(y(n,g) if callable(y) else y) for y in a) else one(n))+extra(n))
 rule(r'turkish get-up',F('Lie on your back with the bell pressed up in one hand and that knee bent.','Roll onto your elbow, then your hand, and lift your hips.',lambda n,g:'Sweep your leg under you, kneel, and stand up from the lunge.' if 'lunge' in n else 'Bring your feet under you and stand up from a squat.','Watch the bell the whole way and go down in the same order.',SIDE))
