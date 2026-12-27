@@ -45,8 +45,12 @@ export const sendMoveRequest = (name: string, kind: Kind | 'weights' | null, ref
 /** A move someone asked for, as the admin sees it. Nothing here says who sent it. */
 export interface MoveRequest { id: string; name: string; kind: string | null; link: string | null; image: string | null; created_at: string }
 
-/** The requests still waiting, oldest first. Fails for anyone but the admin. */
-export const listMoveRequests = () => rpc<MoveRequest[]>('admin_list_move_requests');
+/** How many requests the admin page loads at once. Each can carry a picture, so a long queue is never fetched whole. */
+export const REQUEST_PAGE = 20;
+/** The requests waiting longest, one page of them. Fails for anyone but the admin. */
+export const listMoveRequests = () => rpc<MoveRequest[]>(`admin_list_move_requests?order=created_at.asc&limit=${REQUEST_PAGE}`);
+/** How many are waiting in all. */
+export const countMoveRequests = () => rpc<number | null>('admin_move_requests');
 
 /** Marks one request built or declined. Declined requests leave the list. */
 export const decideMoveRequest = (id: string, status: 'built' | 'declined') =>

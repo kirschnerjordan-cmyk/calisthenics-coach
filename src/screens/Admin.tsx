@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { auth, rpc } from '../cloud/auth';
-import { decideMoveRequest, listMoveRequests, type MoveRequest } from '../cloud/requests';
+import { countMoveRequests, decideMoveRequest, listMoveRequests, type MoveRequest } from '../cloud/requests';
 import { todayStr } from '../engine/dates';
 import { buckets, niceMax, runningTotal, sumInto, type Bucket, type Range } from '../engine/buckets';
 import { Btn, Header, Seg } from '../ui/kit';
@@ -97,7 +97,9 @@ function Ring({ part, whole, children }: { part: number; whole: number; children
 function MoveRequests() {
   const [items, setItems] = useState<MoveRequest[] | null>(null);
   const [error, setError] = useState('');
+  const [total, setTotal] = useState(0);
   const load = useCallback(() => {
+    void countMoveRequests().then(r => { if (r.ok) setTotal(r.data || 0); });
     void listMoveRequests().then(r => {
       if (r.ok) { setItems(r.data); setError(''); } else setError(r.error);
     });
@@ -110,7 +112,7 @@ function MoveRequests() {
   return (
     <section className="card requests">
       <h2>Moves people asked for</h2>
-      <p className="small muted">{items.length === 0 ? 'Nothing waiting.' : `${n(items.length)} waiting. Build each one, then mark it built. Declined ones leave the list.`}</p>
+      <p className="small muted">{items.length === 0 ? 'Nothing waiting.' : `${n(Math.max(total, items.length))} waiting${total > items.length ? `. The oldest ${n(items.length)} are shown, and the next ones appear as you go` : ''}. Build each one, then mark it built. Declined ones leave the list.`}</p>
       {error && <p className="note info">{error}</p>}
       {items.map(m => (
         <article key={m.id} className="request">
