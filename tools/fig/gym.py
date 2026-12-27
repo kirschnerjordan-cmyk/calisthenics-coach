@@ -6,7 +6,7 @@ GYM={}
 exec(open(HERE+'/gym_lifts.py').read())
 if __name__=='__main__':
     src=json.load(open(HERE+'/source.json'));dem=json.load(open(HERE+'/../../src/data/demos.json'));ex={}
-    for k in [k for k in src['ex'] if k.startswith('g_')]:del src['ex'][k]
+    for k in [k for k in src['ex'] if k.startswith('g_') and not src['ex'][k].get('more')]:del src['ex'][k]
     for k in [k for k in dem['ex'] if k.startswith('g_')]:del dem['ex'][k]
     for i,e in GYM.items():
         main=sorted({m for q in e['ph'] for m in q['m']},key=lambda m:-max(q['m'].get(m,0) for q in e['ph']))

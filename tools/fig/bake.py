@@ -13,7 +13,7 @@ const L={hip:0,knee:3,add:0,foot:-3,toe:0};
 const P={pitch:0,roll:0,tilt:0,root:[0,.93,0],spine:[0,0,0,0,0],sh:{el:0,pro:0},legL:L,legR:{...L},handL:free(.35,.93,.02),handR:free(.35,.93,.02)};
 window.stand=(m,az)=>{S.mv={keys:[P],ph:[0],props:[],az};S.ph=[{m}];S.props([]);S.dyn=[];B.oneSide('');S.at(0);S.floor.visible=false;S.bb=[[-.47,.0,-.2],[.47,1.80,.2]];S.az=az;S.elv=.02;S.zoom=1.10;const r=cap(300,620);S.floor.visible=true;return r;};}"""
 im=lambda b:Image.open(io.BytesIO(base64.b64decode(b))).convert('RGBA')
-moves={};
+moves={};LIB=json.load(open(HERE+'/../../src/data/libfigs.json'))
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);pg=b.new_page(viewport=dict(width=400,height=300));pg.on('pageerror',lambda e:print('ERR',str(e)[:300]))
     pg.goto(f'http://127.0.0.1:{srv.server_port}/bake.html');pg.wait_for_function('window.READY===true',timeout=120000);pg.evaluate('('+JS+')()')
@@ -28,8 +28,11 @@ with sync_playwright() as p:
         for q in D['ex'][i]['ph']:
             for m,v in q['m'].items():pk[m]=max(pk.get(m,0),v)
         key=json.dumps(pk,sort_keys=True)
+        if D['ex'][i].get('more') and os.path.exists(HERE+'/../../src/data/libfigs.json') and LIB.get(i,{}).get('map'):continue
         if key not in seen:seen[key]=[im(pg.evaluate("([m,a])=>stand(m,a)",[pk,x])) for x in(0,3.14159265)]
         box=tuple(round(v*300/210) for v in (12, 37, 198, 416));g=Image.new('RGBA',(376, 379));[g.paste(q.crop(box).resize((186,379),Image.LANCZOS),(n*190,0)) for n,q in enumerate(seen[key])];g.save(f'{OUT}/maps/{i}.webp',quality=72,method=6,alpha_quality=75)
     b.close()
-open(OUT+'/moves.js','w').write('window.MOVES='+json.dumps(moves,separators=(',',':'))+';')
+core={k:v for k,v in moves.items() if not D['ex'][k].get('more')};more={k:v for k,v in moves.items() if k not in core}
+open(OUT+'/moves.js','w').write('window.MOVES='+json.dumps(core,separators=(',',':'))+';')
+open(OUT+'/moves2.js','w').write('Object.assign(window.MOVES,'+json.dumps(more,separators=(',',':'))+');')
 print(len(moves),'moves',os.path.getsize(OUT+'/moves.js')//1024,'KB;',len(seen),'maps;',{d:sum(os.path.getsize(f'{OUT}/{d}/{f}') for f in os.listdir(f'{OUT}/{d}'))//1024 for d in('stills','thumbs','maps')})

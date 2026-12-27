@@ -117,7 +117,7 @@ g.buildTrick=(B,id)=>{
  keys.forEach(P=>{B.pose(P);for(const q of'LR'){const H=P['hand'+q],sg=q==='L'?1:-1,W=B.Ws[q],S=B.Ss[q],E=B.p[B.ix['farm'+q]];
    if(H.free){const d=W.clone().sub(E).normalize();H.d=[d.x*sg,d.y,d.z];delete H.free;}
    H.p=[W.x*sg,W.y,W.z];H.off=0;delete H.along;delete H.gap;delete H.loc;H.fr=Math.min(.985,W.distanceTo(S)/L);}});
- const tm=KS.map(k=>k.t*SLOW),props=[];if(s.bar)props.push(['bar',BAR,.75]);if(s.wall)props.push(['wall',s.wall]);if(s.box)props.push(['box',...s.box]);
+ const tm=KS.map(k=>k.t*SLOW),props=[];if(s.bar)props.push(['bar',BAR,.75]);if(s.wall)props.push(['wall',s.wall]);if(s.box)props.push(['box',...s.box]);if(s.props)props.push(...s.props);
  const mid=P=>{B.pose(P);const c=com();return[c.x,c.z];},a=mid(keys[0]),b=mid(keys[keys.length-1]);
  keys.forEach(k=>{for(const q in k)if(q[0]==='_')delete k[q];});
  return{keys,ph:PH,hold:0,props,az:s.az,kind:'raw',tm,pic:PIC,tk:s.bar&&id!=='flyaway'||s.wall?undefined:[a,b]};

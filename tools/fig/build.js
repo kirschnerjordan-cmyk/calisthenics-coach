@@ -23,6 +23,7 @@ g.buildMove=(B,D,id,over)=>{
  else if(names.length===1){hold=1;const n0=ENTRY[id];names=n0?[n0,names[0]]:['~'+names[0],names[0]];ph=[-1,0];}
  else if(names.length===2){const [a,b]=names;if(HEADBACK[a]&&/pullTop|c2bTop|wTop|apmTop|lPullTop/i.test(b)){names=[a,'@back',b];ph=[0,.5,1];}else if(HEADBACK[b]&&/pullTop/.test(a)){names=[a,'@back',b];ph=[0,.5,1];}
   else if(/pistolBottom|boxPistol|pistolHold|shrimp|dragonSquat/.test(b)){names=[a,'@single',b];ph=[0,.5,1];}else if(a==='hangM'){names=[a,'@back',b];ph=[0,.45,1];}else if(a==='archerHang'){names=[a,'@aback',b];ph=[0,.5,1];}else if(a==='oneHang'){names=[a,'@oback',b];ph=[0,.5,1];}else if(b==='oneHang'){names=[a,'@oback',b];ph=[0,.5,1];}}
+ if(e.km){names=e.p.slice();ph=e.km.slice();hold=0;}
  // solve, sharing the planted feet and knees between keys
  const oneLeg=names.some(n=>/pistolBottom|boxPistol|pistolHold|shrimp|dragonSquat/.test(n));if(oneLeg)M.oneLeg=/shrimp/.test(id)?'back':1;
  const keys=[];const sv=(n,x)=>g.solvePose(B,D,n,{...M,...x});
@@ -58,7 +59,7 @@ g.buildMove=(B,D,id,over)=>{
  const allArm=keys.every(k=>k.arm);if(!allArm)keys.forEach(k=>{if(k.arm){B.pose(k);delete k.arm;}});
  if(id==='ring_fly')keys.forEach(k=>{if(k.arm){B.pose(k);delete k.arm;}});
  const sides=new Set(keys.map(k=>k.arm&&k.arm.side));if(allArm&&sides.size>1)keys.forEach(k=>{B.pose(k);delete k.arm;});
- if(keys.every(k=>k._ankle)&&!keys.some(k=>k._kind==='pike'&&keys.length>1&&keys.some(q=>q._kind==='hands'))){const a0=keys[0]._ankle;keys.forEach(k=>{const a=/^(scap_|push|tiger|extended|hindu|typewriter_push|plank_tap|incline_push|diam|wide|decl|incl|arch|one_arm|plank|pseudo|clap|planche_lean|ab_|pike|fe_|partial|ring_pushup|ring_fly|ring_plank)/.test(id)?a0:k._ankle;for(const s of'LR')k['leg'+s]={ankle:a.slice(),pole:[0,k._kind==='pike'?0:-1,k._kind==='pike'?1:0],foot:k._foot,toe:k._toe};});}
+ if(keys.every(k=>k._ankle)&&!keys.some(k=>k._kind==='pike'&&keys.length>1&&keys.some(q=>q._kind==='hands'))){const a0=keys[0]._ankle;keys.forEach(k=>{const a=/^(scap_|push|tiger|extended|hindu|typewriter_push|plank_tap|incline_push|diam|wide|decl|incl|arch|one_arm|plank|pseudo|clap|planche_lean|ab_|pike|fe_|partial|ring_pushup|ring_fly|ring_plank)/.test(id)||(g.MORE&&g.MORE[id])?a0:k._ankle;for(const s of'LR')k['leg'+s]={ankle:a.slice(),pole:[0,k._kind==='pike'?0:-1,k._kind==='pike'?1:0],foot:k._foot,toe:k._toe};});}
  if(M.free_legs){const a=keys[0]._anch,pl=()=>({ankle:a.slice(),pole:[0,-1,.2],foot:58,toe:-46});keys.forEach((k,i)=>{k.legL=pl();k.legR=pl();
    if(/^spider/.test(id)){if(i)k.legL={ankle:[.44,.19,-.58],pole:[1,-.1,.6],foot:62,toe:0};}
    else k[i?'legL':'legR']={ankle:[.10,.20,-.44],pole:[0,-.2,1],foot:62,toe:-30};});}
