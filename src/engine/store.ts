@@ -82,6 +82,7 @@ export const useS = () => data.use().S;
 
 /** Switches between guest data and an account's data. */
 export function openStore(who: string | null) {
+  waiting.set(null);
   data.set({ who, S: loadState(who), active: who ? readJSON<Active | null>(activeKey(who), null) : null });
 }
 
@@ -147,8 +148,12 @@ export function patchActive(fn: (a: Active) => void) {
 }
 const freshSets = (n: number) => Array.from({ length: n }, () => ({ done: false }));
 
+/** A session someone asked to start while another one still has done sets. It waits here until they choose which to keep. */
+export const waiting = createStore<{ title: string; start: () => void } | null>(null);
+
 function begin(kind: string, title: string, date: string, items: { exId: string; rest?: number; sets?: number; booster?: boolean }[]) {
-  const { S } = data.get();
+  const { S, active } = data.get();
+  if (active?.entries.some(e => doneSets(e).length)) { waiting.set({ title, start: () => { waiting.set(null); setActive(null); begin(kind, title, date, items); } }); return; }
   const entries: Entry[] = items.map(it => ({ exId: it.exId, booster: it.booster, sets: freshSets(it.sets || S.rx[it.exId]?.sets || 2) }));
   setActive({ id: uid(), kind, title, date, startedAt: Date.now(), pausedAt: null, pausedMs: 0, entries, rests: items.map(it => it.rest ?? 60), idx: 0, rest: null });
 }

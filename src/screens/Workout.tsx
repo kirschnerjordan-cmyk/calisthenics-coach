@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { data, discardWorkout, elapsedSec, finishWorkout, patchActive, update, useS, type Active, type Summary } from '../engine/store';
+import { data, discardWorkout, elapsedSec, finishWorkout, patchActive, update, useS, waiting, type Active, type Summary } from '../engine/store';
 import { exOf } from '../engine/library';
 import { doneSets, rxText } from '../engine/training';
 import { check, num } from '../engine/validate';
@@ -142,12 +142,16 @@ function Done({ sum }: { sum: Summary & { xp: number } }) {
   );
 }
 
+/** Keeps the workout in progress when another one was asked for. */
+const stay = () => waiting.set(null);
+
 /** The session screen: one exercise at a time, a rest timer between sets, and a summary at the end. */
 export default function Workout() {
   const S = useS();
   const { active: a } = data.use();
   const [sum, setSum] = useState<(Summary & { xp: number }) | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const other = waiting.use();
   const paused = !!a?.pausedAt;
   useAwake(!!a && !paused && !sum);
   const now = useNow(!!a && !paused, 1000);
@@ -186,6 +190,14 @@ export default function Workout() {
           <Btn kind="pri" block onClick={() => { setLeaving(false); finish(true); }}>Save progress and exit</Btn>
           <Btn kind="danger" block onClick={() => { discardWorkout(); go('/'); }}>Exit without saving</Btn>
           <Btn kind="ghost" block onClick={() => setLeaving(false)}>Keep going</Btn>
+        </div>
+      </Sheet>
+      <Sheet open={!!other} onClose={stay} title="You have a workout in progress">
+        <p className="muted">“{a.title}” has {done} of {total} sets done. What should happen to it before “{other?.title}” starts?</p>
+        <div className="actions col">
+          <Btn kind="pri" block onClick={stay}>Carry on with it</Btn>
+          <Btn block onClick={() => { finishWorkout(true); other?.start(); }}>Save it and start the new one</Btn>
+          <Btn kind="danger" block onClick={() => other?.start()}>Throw it away and start the new one</Btn>
         </div>
       </Sheet>
     </main>
