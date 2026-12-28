@@ -54,4 +54,24 @@ const tune=(mv,ph)=>{const K=mv.keys,n=K.length-1,sk=B.skin,two=TWO.test(JSON.st
   run(1,0);if(run(0,0)>3&&best[0]>3)for(const[x,y,z]of[[0,0,1],[1,0,0],[0,1,0],[0,0,-1],[.7,0,.7],[0,.7,.7],[.7,.7,0],[.7,0,-.7],[0,.7,-.7],[0,-.7,.7]])for(const m of[.05,.10,.16]){const v=[x*m,y*m,z*m],o={};for(const s of'LR')if(mvs[s])o[s]=v;run(0,o);if(best[0]<1.5)break;}
   way.push(best[1]&&(low('L')||low('R'))?[low('L')?0:1,low('R')?0:1]:best[1]);by.push(best[2]);}
  B.skin=sk;if(way.some(x=>x))mv.way=way;else delete mv.way;if(by.some(x=>x))mv.by=by;else delete mv.by;delete mv.wy;if(mv.tm&&!mv.paced){mv.tm=pace(mv,ph);mv.paced=1;}st.set(mv,ph);return mv;};
-return{tune,CAP,LIM,seg,ends,bars};};})(window);
+// Bars and handles held in the hands, measured against the skin itself. Where one would run through the legs, hips or trunk the hands step
+// aside by the shortest way out. Worked out here, eight times between every two positions, so the app only has to add it.
+const BODY=B.names.map(k=>/^(pelvis|spine|chest|neck|head|thigh|shin|foot)/.test(k)),SINK=.009,DIRS=24;
+const palm=s=>J('f31'+s).clone().lerp(J('hand'+s),.25).addScaledVector(B.side[s].n0.clone().applyQuaternion(Qt('hand'+s)),.03);
+const rods=()=>st.pg.children.filter(o=>{const G=o.geometry;return G&&G.type==='CylinderGeometry'&&o.visible&&G.parameters.radiusTop<=.085&&o.scale.y>=.04;});
+const line=o=>{const y=new V(0,1,0).applyQuaternion(o.quaternion);return{c:o.position.clone(),y,h:o.scale.y/2,r:o.geometry.parameters.radiusTop};};
+const grips=(o,s)=>{const l=line(o),v=palm(s).sub(l.c),a=v.dot(l.y);return v.addScaledVector(l.y,-a).length()<.032&&Math.abs(a)<l.h+.16;};
+const escape=(l,two)=>{const away=l.c.clone().sub(J('pelvis'));away.x=0;away.normalize();const w=B.cur,A=B.A.ci,e1=new V(1,0,0);if(Math.abs(l.y.x)>.7)e1.set(0,0,1);e1.addScaledVector(l.y,-e1.dot(l.y)).normalize();const e2=l.y.clone().cross(e1),Q=[];
+ for(let j=0;j<B.n;j++){if(!BODY[A[j*4]])continue;const x=w[j*3]-l.c.x,y=w[j*3+1]-l.c.y,z=w[j*3+2]-l.c.z,a=x*l.y.x+y*l.y.y+z*l.y.z;if(a>l.h||a<-l.h)continue;const p=x*e1.x+y*e1.y+z*e1.z,q=x*e2.x+y*e2.y+z*e2.z;if(p*p+q*q<.04)Q.push(p,q);}
+ let best=null;for(let k=0;k<DIRS;k++){const t=k/DIRS*2*Math.PI,c=Math.cos(t),s=Math.sin(t);let m=-1;for(let j=0;j<Q.length;j+=2){const f=Q[j]*c+Q[j+1]*s;if(f>m&&Math.abs(Q[j+1]*c-Q[j]*s)<l.r+.008)m=f;}const d=m+l.r-SINK;if(d<=0)return null;if(two&&(e1.y*c+e2.y*s)*away.y+(e1.z*c+e2.z*s)*away.z<-.05)continue;if(!best||d<best[0])best=[d,c,s];}
+ return best&&best[0]<.16?e1.multiplyScalar(best[1]*best[0]).addScaledVector(e2,best[2]*best[0]):null;};
+const guard=(mv,ph)=>{delete mv.sf;st.set(mv,ph);const n=mv.keys.length-1;if(n<1||mv.keys.some(k=>k.arm))return;const R0=rods();if(!R0.length)return;
+ const who=new Map(),at0=[];for(const u of[0,n/2,n]){st.at(u);R0.forEach((o,k)=>{const l=line(o),w=['L','R'].filter(s=>grips(o,s)).join('');if(!at0[k])at0[k]={c:l.c,h:l.h,y:l.y,w,mv:0};else{const a=at0[k];if(w.length>a.w.length&&w.includes(a.w)&&a.w)a.w=w;else if(a.w!==w&&!(w&&a.w.includes(w)))a.w='';if(Math.abs(a.h-l.h)>(a.w==='LR'?.15:.004))a.w='';if(a.c.distanceTo(l.c)>.01||a.y.angleTo(l.y)>.02)a.mv=1;}});}
+ R0.forEach((o,k)=>{if(at0[k].w&&at0[k].mv)who.set(o,at0[k].w);});if(!who.size)return;const N=n*8,F={L:new Array(N*3+3).fill(0),R:new Array(N*3+3).fill(0)};mv.sf=F;let any=0;
+ const run=(j,I)=>{for(let it=0;it<I;it++){st.at(j/8);const m={L:new V(),R:new V()};let g=0;for(const[o,w]of who){const e=escape(line(o),w==='LR'&&line(o).h>.3);if(!e)continue;for(const s of w)if(e.length()>m[s].length()){m[s].copy(e);g=1;}}if(!g)break;any=1;for(const s of'LR')['x','y','z'].forEach((c,k)=>F[s][j*3+k]+=m[s][c]);}};
+ for(let j=0;j<=N;j++)run(j,8);if(!any){delete mv.sf;st.set(mv,ph);return;}
+ // a gentle way in and out, and never less than what is needed
+ for(const s of'LR'){const a=F[s],len=j=>Math.hypot(a[j*3],a[j*3+1],a[j*3+2]),b=a.slice();for(let j=0;j<=N;j++){let X=[0,0,0],W=0;for(const[d,w]of[[-2,1],[-1,2],[0,3],[1,2],[2,1]]){const q=Math.min(N,Math.max(0,j+d));W+=w;for(let c=0;c<3;c++)X[c]+=w*a[q*3+c];}X=X.map(x=>x/W);const l=Math.hypot(...X),k=len(j);const f=l>.001&&l<k?Math.min(2,k/l):1;for(let c=0;c<3;c++)b[j*3+c]=X[c]*f;}F[s]=b;}
+ for(let j=0;j<=N;j++)run(j,2);
+ for(const s of'LR'){F[s]=F[s].map(x=>+x.toFixed(4));if(F[s].every(x=>!x))delete F[s];}st.set(mv,ph);};
+return{tune:(mv,ph)=>{tune(mv,ph);guard(mv,ph);return mv;},CAP,LIM,seg,ends,bars};};})(window);

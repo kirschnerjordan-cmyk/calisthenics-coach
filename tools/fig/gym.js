@@ -107,10 +107,10 @@ Object.assign(g.POSE_TABLE,{
   const PRESS={k:'raw',view:1.1,root:[0,.40,0],pitch:-48,sp:[0,0,0,14,18]},PP=[['slab',.16,.10,.80,-.62,.2,.08],['bench',.30,-.12,.16,.2],['sled',.71,.71],['rod',.33,.17,-.10,.33,1.35,1.08,.022]];
   const HT=['bench',.42,-.98,-.34,.3];
   return{
-  lxDown:{...M,L:{hip:76,knee:96,add:2,foot:10},hands:grip,props:[...SEAT,['roller',.13,.08,.58,.36]]},
-  lxUp:{...M,L:{hip:76,knee:6,add:2,foot:10},hands:grip,props:[...SEAT,['roller',.13,.08,.58,.36]]},
-  lcOut:{...M,L:{hip:76,knee:8,add:2,foot:0},hands:grip,props:[...SEAT,['roller',.05,-.085,.58,.36]]},
-  lcIn:{...M,L:{hip:76,knee:104,add:2,foot:0},hands:grip,props:[...SEAT,['roller',.05,-.085,.58,.36]]},
+  lxDown:{...M,L:{hip:76,knee:96,add:2,foot:10},hands:grip,props:[...SEAT,['roller',.17,.095,.58,.36]]},
+  lxUp:{...M,L:{hip:76,knee:6,add:2,foot:10},hands:grip,props:[...SEAT,['roller',.17,.095,.58,.36]]},
+  lcOut:{...M,L:{hip:76,knee:8,add:2,foot:0},hands:grip,props:[...SEAT,['roller',.05,-.105,.58,.36]]},
+  lcIn:{...M,L:{hip:76,knee:104,add:2,foot:0},hands:grip,props:[...SEAT,['roller',.05,-.105,.58,.36]]},
   lpOut:{...PRESS,L:{ankle:[.15,.93,.66],pole:[.2,1,.3],foot:-125},hands:H2(S=>G([.27,S[1]-.30,S[2]+.30],[0,-.6,.8],[-1,0,0],[.6,-.3,-1])),props:PP},
   lpIn:{...PRESS,L:{ankle:[.15,.74,.47],pole:[.3,1,.3],foot:-125},hands:H2(S=>G([.27,S[1]-.30,S[2]+.30],[0,-.6,.8],[-1,0,0],[.6,-.3,-1])),props:PP},
   htLow:{k:'raw',view:1.2,root:[0,.27,-.02],pitch:-56,sp:[0,0,0,12,14],L:{ankle:[.17,.082,.42],pole:[.1,1,.4],foot:0,out:8},hands:H2((S,J)=>{const p=J.at('pelvis','L');return G([.31,p[1]+.085,p[2]+.05],[0,-.3,1],[0,-1,-.3],[1,-.2,-.3]);}),props:[HT,['bb']]},

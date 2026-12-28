@@ -77,7 +77,8 @@ class Body{
       const e=Q().setFromAxisAngle(V(0,0,1),sg*(el+(sh.el||0))*D2R),y=Q().setFromAxisAngle(V(0,1,0),-sg*(pr+(sh.pro||0))*D2R);
       q[cl].copy(q[c]).multiply(y).multiply(e);
       S=o.S.clone().sub(this.rest[cl]).applyQuaternion(q[cl]).add(p[cl]);
-      if(J&&J.way){const fd=jd.clone().applyAxisAngle(jh,J.fl*D2R),F=S.clone().addScaledVector(jd,o.l1).addScaledVector(fd,o.l2);W.lerpVectors(W0,F,J.way);}
+      W.copy(W0);if(J&&J.way){const fd=jd.clone().applyAxisAngle(jh,J.fl*D2R),F=S.clone().addScaledVector(jd,o.l1).addScaledVector(fd,o.l2);W.lerpVectors(W0,F,J.way);}
+      if(H.sf)W.add(V(...H.sf)); // steps aside so what the hand holds rests on the body
       const w=W.clone().sub(S);let L=w.length();const mx=(o.l1+o.l2)*.9985;this.reach=L/(o.l1+o.l2);const LL=Math.min(L,mx);w.divideScalar(L);
       const a=(o.l1*o.l1-o.l2*o.l2+LL*LL)/(2*LL),h=Math.sqrt(Math.max(0,o.l1*o.l1-a*a));
       const po=(J?w.clone().cross(jh):pole.clone().sub(w.clone().multiplyScalar(pole.dot(w)))).normalize();

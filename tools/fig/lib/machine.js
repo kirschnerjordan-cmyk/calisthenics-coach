@@ -2,7 +2,7 @@
 (function(g){const{m,same,X,mirror}=g;const{sa,hang,hangBar,curl,rack,side,up,back,front,bpT,bpL,row,open,stand,hinge,squat,split,kneel,half,sit,lie,floor,inc,dec,prone,pinc,quad,sideB,flat}=X;
 const P=(o,...p)=>({...o,props:[...(o.props||[]),...p]}),two=(f,a,b,...p)=>[P(f({arms:a}),...p),P(f({arms:b}),...p)];
 const seat=o=>sit({back:1,view:.95,...o}),grip=o=>({x:.27,at:undefined,...o}),lev=(x,y,z,s='LR')=>['lev',x,y,z,s];
-const side0=s=>({at:[.26,.60,.06],d:[0,-.5,.86],n:[-1,0,0],po:[.7,.1,-1]}),rail=[['rodp',[.26,.60,-.06],[.26,.60,.18],.016],['rodp',[-.26,.60,-.06],[-.26,.60,.18],.016]];
+const side0=s=>({at:[.29,.60,-.10],d:[0,-.5,.86],n:[-1,0,0],po:[.7,.1,-1]}),rail=[['rodp',[.29,.60,-.24],[.29,.60,-.04],.016],['rodp',[-.29,.60,-.24],[-.29,.60,-.04],.016]];
 const FK=(hip,knee,foot,add=0)=>({hip,knee,foot,add});
 // ---------- chest
 const cL=o=>({x:.33,dy:-.12,dz:.14,d:[0,.1,1],n:[0,-1,.1],po:[1,-.45,-.7],...o}),cT=o=>({x:.27,dy:-.08,dz:.46,d:[0,.1,1],n:[0,-1,.1],po:[1,-.4,-.2],...o}),Ch='chest triceps.6 fdelt.6';
@@ -12,7 +12,7 @@ m('Leverage Incline Chest Press',two(o=>seat({pitch:-16,view:1.05,...o}),cL({dy:
 m('Leverage Decline Chest Press',two(seat,cL({dy:-.20,d:[0,-.35,.95],n:[0,-.95,-.35]}),cT({dy:-.27,dz:.38,d:[0,-.35,.95],n:[0,-.95,-.35]}),lev(.46,1.85,-.15)),'Handles at the lower chest|Press forward and down','chest triceps.7');
 m('Butterfly',two(o=>seat({view:.75,...o}),{dir:[1,-.02,.16],len:.86,d:[.6,.6,.5],n:[-.5,-.1,.85],po:[.3,-1,-.4]},{x:.07,dy:-.02,dz:.45,d:[-.1,.5,.86],n:[-1,0,0],po:[1,-.4,0]},lev(.16,1.66,-.06)),'Arms wide at shoulder height, elbows soft|Squeeze the handles together in front','chest fdelt.4');
 const rf=o=>({...sit({view:2.0,...o}),props:[X.SEAT,['bx',-.13,.13,.84,1.20,.16,.23],['rodp',[0,.95,.23],[0,.95,.45],.025],['rodp',[0,0,.45],[0,.95,.45],.03]]});
-m('Reverse Machine Flyes',two(rf,{x:.12,dy:-.02,dz:.50,d:[0,.1,1],n:[-1,0,0],po:[1,-.3,0]},{dir:[1,.0,-.06],len:.95,d:[1,0,0],n:[0,0,1],po:[.1,-1,-.3]},['lev',.16,1.66,.10,'LR',0,.62]),'Chest on the pad, arms straight in front|Open the arms wide and squeeze the shoulder blades','rdelt rhomb.7 traps.5');
+m('Reverse Machine Flyes',two(rf,{x:.12,dy:-.02,dz:.50,d:[0,.1,1],n:[-1,0,0],po:[1,-.3,0]},{dir:[1,.0,-.06],len:.95,d:[1,0,0],n:[0,0,1],po:[.1,-1,-.3]},['lev',.16,1.66,.10,'LR',0,.78]),'Chest on the pad, arms straight in front|Open the arms wide and squeeze the shoulder blades','rdelt rhomb.7 traps.5');
 // ---------- shoulders and traps
 const Sh='fdelt sdelt.8 triceps.7';
 m('Leverage Shoulder Press',two(seat,side({dx:.10,dy:.02}),up({dx:.07}),lev(.52,1.30,-.55)),'Handles beside the shoulders, palms forward|Press overhead',Sh);
@@ -39,7 +39,7 @@ const ac={x:.15,dy:.24,dz:.08,c:1,d:[0,.6,-.8],n:[-1,0,0],po:[.3,-.3,1]};
 const acP=[['roller',.02,.08],lev(.36,1.10,-.42)];
 m('Ab Crunch Machine',[P(seat({view:1.1,pitch:-6,sp:[-2,-2,-2,2,2],arms:ac}),...acP),P(seat({view:1.1,pitch:4,sp:[15,17,17,8,8],arms:ac}),...acP)],'Feet under the pads, hands on the top handles|Curl the trunk down while the knees push up','abs hipflex.4');
 // ---------- legs: curls, extensions, calves
-const M={k:'raw',lib:1,view:1.15,root:[0,.74,0],pitch:-14,sp:[0,0,0,6,8],arms:{at:[.27,.68,-.02],d:[0,-.6,.8],n:[-1,0,0],po:[.6,.1,-1]},props:[['bench',.635,-.22,.30,.2],['slab',.62,-.24,1.30,-.42,.18,.06],['rod',0,.60,.30,0,.60,.38,.03],['roller',.13,.08,.58,.36]]};
+const M={k:'raw',lib:1,view:1.15,root:[0,.74,0],pitch:-14,sp:[0,0,0,6,8],arms:{at:[.27,.68,-.02],d:[0,-.6,.8],n:[-1,0,0],po:[.6,.1,-1]},props:[['bench',.635,-.22,.30,.2],['slab',.62,-.24,1.30,-.42,.18,.06],['rod',0,.60,.30,0,.60,.38,.03],['roller',.17,.095,.58,.36]]};
 m('Single-Leg Leg Extension',[{...M,L:FK(76,96,10,2),R:FK(76,96,10,2)},{...M,L:FK(76,6,10,2),R:FK(76,96,10,2)}],'Pad on one shin, knee bent|Straighten that knee, then lower slowly','quads',{one:'leg'});
 const LC=o=>({k:'raw',lib:1,view:1.25,root:[0,.60,0],pitch:90,sp:[0,0,0,-6,-10],arms:{at:[.24,.42,.62],d:[0,-1,.1],n:[-1,0,0],po:[1,-.1,-.3]},...o,props:[['bench',.485,-.40,.62,.17],['roller',.13,-.085,.52,-.46]]});
 m('Lying Leg Curls',[LC({L:FK(4,6,20)}),LC({L:FK(4,108,10)})],'Face down, pad above the heels, legs straight|Curl the heels toward the glutes','hams calves.4');
@@ -57,7 +57,7 @@ m('Calf Press On The Leg Press Machine',[PR({L:FK(86,6,-18),props:PQ}),PR({L:{..
 m('Narrow Stance Leg Press',[PR({L:{ankle:[.07,.93,.66],pole:[.05,1,.3],foot:-125,out:4}}),PR({L:{ankle:[.07,.74,.47],pole:[.08,1,.3],foot:-125,out:4}})],'Feet close together on the plate, legs long|Bend the knees to 90 degrees, then press','quads glutes.6 hams.4');
 const sc=(y,f,t)=>P(sit({view:1.1,L:{ankle:[.12,y,.40],pole:[.05,.4,1],foot:f,toe:t,out:4},arms:{at:[.12,.74,.36],d:[0,-.1,1],n:[0,-1,0],po:[.8,-.4,-.6]}}),['bx',-.26,.26,0,.07,.44,.64,'st'],['cyl',['shinL',0,.105,-.03],.05,.09,'x','pad'],['cyl',['shinR',0,.105,-.03],.05,.09,'x','pad'],['rodp',['shinL',-.10,.12,-.02],['shinR',.10,.12,-.02],.02],['rodp',[0,.26,.80],['shinL',-.13,.12,-.02],.025],['rodp',[0,0,.80],[0,.26,.80],.03]);
 m('Seated Calf Raise',[sc(.115,-20,0),sc(.215,26,-26)],'Balls of the feet on the step, heels low, pad on the thighs|Lift the heels as high as they go','calves');
-const ab=(x,k,out)=>P(seat({view:.35,L:{ankle:[x,.13,.36],pole:[k,.35,1],foot:0,out},arms:side0('L')}),...rail),pads=s=>[1,-1].flatMap(q=>{const j='shin'+(q>0?'L':'R');return[['cyl',[j,q*s*.075,.0,.0],.045,.09,'z','pad'],['rodp',[j,q*s*.11,0,0],[q*.14,.40,.10],.02]];});
+const ab=(x,k,out)=>P(seat({view:.35,L:{ankle:[x,.13,.36],pole:[k,.35,1],foot:0,out},arms:side0('L')}),...rail),pads=s=>[1,-1].flatMap(q=>{const j='shin'+(q>0?'L':'R');return[['cyl',[j,q*s*.115,.0,.0],.045,.09,'z','pad'],['rodp',[j,q*s*.115,0,0],[j,q*s*.115,-.24,0],.02],['rodp',[j,q*s*.115,-.24,0],[q*.14,.20,.10],.02]];});
 m('Thigh Abductor',[P(ab(.09,.0,0),...pads(1)),P(ab(.40,.95,24),...pads(1))],'Sit tall, knees together, pads outside the knees|Push the knees apart, trunk still','glutes');
 m('Thigh Adductor',[P(ab(.40,.95,24),...pads(-1)),P(ab(.12,.05,0),...pads(-1))],'Sit tall, knees wide, pads inside the knees|Squeeze the knees together, trunk still','adductors');
 // ---------- hack squat and lying squat

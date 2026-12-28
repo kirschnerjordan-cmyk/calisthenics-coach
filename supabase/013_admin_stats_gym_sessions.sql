@@ -5,7 +5,12 @@
 -- This is admin_stats() from 006 with one more kind, 'gym'. Still totals only: no names, emails or ids, and null for
 -- anyone who is not the admin. The app shows the gym bars once this has run and works unchanged until then.
 
-create or replace function public.admin_stats()
+-- The function lives in the "private" schema since 016; public.admin_stats() only passes the call on. Either file can run first.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated, service_role;
+
+create or replace function private.admin_stats()
 returns jsonb
 language plpgsql
 stable
@@ -73,5 +78,5 @@ begin
 end;
 $$;
 
-revoke all on function public.admin_stats() from public, anon;
-grant execute on function public.admin_stats() to authenticated;
+revoke all on function private.admin_stats() from public, anon;
+grant execute on function private.admin_stats() to authenticated;
