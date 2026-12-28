@@ -359,13 +359,15 @@ g.solvePose=(B,D,name,m={})=>{
   if(typeof t.R==='function'){B.pose(P);P.legR=leg(t.R(J));}
   if(t.floor){dropTo((t.lie||0)+.004,t.floor==='torso'?n=>/chest|spine|pelvis/.test(n):t.floor==='chest'?n=>/chest|shl|clav/.test(n):t.floor==='side'?n=>/chest|spine|pelvis|thighL|shinL|shl|uarmL/.test(n):n=>/thigh|shin|pelvis/.test(n));if(typeof t.R==='function'){P.legR=leg(t.R(J));B.pose(P);}}
   if(t.sz)for(let i=0;i<3;i++){B.pose(P);P.root[2]+=t.sz-B.Ss.L.z;dropTo((t.lie||0)+.004,t.floor==='chest'?n=>/chest|shl|clav/.test(n):n=>/chest|spine|pelvis/.test(n));}
-  if(!t.floor&&!t.root){for(let i=0;i<3;i++){B.pose(P);const a=fkA('L');P.root[1]+=.082-a.y;}}
-  if(!t.floor&&!t.root){B.pose(P);const a=fkA('L'),x=Math.abs(a.x);P.legL={ankle:[x,.082,a.z],pole:[.12,0,1],foot:0,toe:0,out:5};P.legR=t.R?P.legR:{...P.legL};}
+  if(!t.floor&&!t.root&&!t.lib){for(let i=0;i<3;i++){B.pose(P);const a=fkA('L');P.root[1]+=.082-a.y;}}
+  if(!t.floor&&!t.root&&!t.lib){B.pose(P);const a=fkA('L'),x=Math.abs(a.x);P.legL={ankle:[x,.082,a.z],pole:[.12,0,1],foot:0,toe:0,out:5};P.legR=t.R?P.legR:{...P.legL};}
+  if(t.lib){g.libSolve(B,t,P,dropTo);if(t.wall)P._wall=t.wall;break;}
   B.pose(P);const h=t.hands(J);P.handL=h.L;P.handR=h.R;B.pose(P);if(t.floor==='side')for(let i=0;i<2;i++){dropTo(.004,n=>!/^(hand|farm|f\d)/.test(n));const h=t.hands(J);P.handL=h.L;P.handR=h.R;B.pose(P);}if(t.wall)P._wall=t.wall;break;}
  case 'flag':{const v=name==='vflag';P.pitch=0;P.roll=v?166:90;for(const s of'LR')P['leg'+s]={...L,hip:t.hip||0,knee:t.knee||2,add:t.add||-5,foot:36};P.root=[v?.62:1.0,v?1.75:1.4,0];
   const lo=v?.62:.88,hi=v?1.30:1.92;P.handL={...GRIP,p:[0,hi,0],d:[-.75,0,.65],n:[-.65,0,-.75],pole:[.3,-.3,-1]};P.handR={...GRIP,p:[0,lo,0],d:[.75,0,.65],n:[.65,0,-.75],pole:[.3,-.3,-1]};
   const tl=v?.70:.975,tr=v?.90:.97;const er=()=>{B.pose(P);return (B.rs.L-tl)**2+(B.rs.R-tr)**2;};let h=.08;for(let i=0;i<160;i++){let e=er(),ok=0;for(const[k,q]of[[0,h],[0,-h],[1,h],[1,-h]]){P.root[k]+=q;const e2=er();if(e2<e){e=e2;ok=1;}else P.root[k]-=q;}if(!ok)h*=.5;}B.pose(P);break;}
  }
+ if(!t.lib&&t.arms){B.pose(P);for(let i=0;i<3;i++){const h=g.libArms(B,t,P);const w=t.only||'LR';for(const s of w)P['hand'+s]=h[s];B.pose(P);}}
  P._reach=[B.rs.L,B.rs.R];for(const s of'LR')if(P['hand'+s].free)P['hand'+s].fr=Math.min(.985,B.rs[s]);
  return P;};
 })(window);

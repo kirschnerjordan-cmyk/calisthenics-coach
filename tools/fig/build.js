@@ -20,6 +20,7 @@ g.buildMove=(B,D,id,over)=>{
  else if(id==='tuck_up'){names=['vUpLow','@vup','tuckUp'];ph=[0,.5,1];}
  else if(id==='v_up'){names=['vUpLow','@vup','vUpTop'];ph=[0,.5,1];}
  else if(id==='russian_twist'){names=['twistL','@tw','twistR'];ph=[0,.5,1];}
+ else if(e.lib){if(names.length===1){hold=1;names=[names[0],names[0]];ph=[0,0];}else if(e.phx)ph=e.phx.slice();}
  else if(names.length===1){hold=1;const n0=ENTRY[id];names=n0?[n0,names[0]]:['~'+names[0],names[0]];ph=[-1,0];}
  else if(names.length===2){const [a,b]=names;if(HEADBACK[a]&&/pullTop|c2bTop|wTop|apmTop|lPullTop/i.test(b)){names=[a,'@back',b];ph=[0,.5,1];}else if(HEADBACK[b]&&/pullTop/.test(a)){names=[a,'@back',b];ph=[0,.5,1];}
   else if(/pistolBottom|boxPistol|pistolHold|shrimp|dragonSquat/.test(b)){names=[a,'@single',b];ph=[0,.5,1];}else if(a==='hangM'){names=[a,'@back',b];ph=[0,.45,1];}else if(a==='archerHang'){names=[a,'@aback',b];ph=[0,.5,1];}else if(a==='oneHang'){names=[a,'@oback',b];ph=[0,.5,1];}else if(b==='oneHang'){names=[a,'@oback',b];ph=[0,.5,1];}}
@@ -96,7 +97,11 @@ g.buildMove=(B,D,id,over)=>{
  if(e.rings){for(let i=props.length-1;i>=0;i--)if(/^(bar|para|plet|wheel)$/.test(props[i][0]))props.splice(i,1);if(!props.some(p=>p[0]==='rings'))props.push(['rings']);}
  let bb=[[9,9,9],[-9,-9,-9]],rep={id,min:9,bar:9,reach:0,slide:0};let prevA=null;
  const lift=[];
- const pull=/pullup|wide_pull|chinup|oap$|muscle_up|fl_row|scap_pull|active_hang|dead_hang/.test(id)&&!/^(tuck_fl|fl_)/.test(id);const flatR=/victorian/.test(id);return{keys,ph,hold,props,el:flatR?.35:undefined,az:flatR?.95:last._view!==undefined?last._view:pull?(kinds.has('bar1')?2.75:2.3):VIEW[last._kind]??1.1,kind:last._kind};
+ const pull=/pullup|wide_pull|chinup|oap$|muscle_up|fl_row|scap_pull|active_hang|dead_hang/.test(id)&&!/^(tuck_fl|fl_)/.test(id);const flatR=/victorian/.test(id);if(e.lib){const seen=new Set();for(const n of e.p)for(const q of(g.POSE_TABLE[n]||{}).props||[]){const j=JSON.stringify(q);if(!seen.has(j)&&!props.some(z=>JSON.stringify(z)===j)){seen.add(j);props.push(q.slice());}}
+  for(const n of['handL','handR'])if(!keys.every(k=>k[n].xr))keys.forEach(k=>{delete k[n].xr;});
+  for(const p of props)if(p[0]==='sph'&&p[5]!==undefined){const k=keys[p[5]];g.settle(B,k);const w=s=>B.p[B.ix['f31'+s]].clone().lerp(B.p[B.ix['hand'+s]],.25).addScaledVector(B.side[s].n0.clone().applyQuaternion(B.q[B.ix['hand'+s]]),.03);const m=p[1]==='M'?w('L').add(w('R')).multiplyScalar(.5):w(p[1]);p[7]=[m.x+p[4][0],m.y+p[4][1],m.z+p[4][2]];}
+  const o={keys,ph,hold,props,az:last._view??VIEW[last._kind]??1.05,kind:last._kind};if(e.tm)o.tm=e.tm;if(e.pic!==undefined)o.pic=e.pic;return o;}
+ return{keys,ph,hold,props,el:flatR?.35:undefined,az:flatR?.95:last._view!==undefined?last._view:pull?(kinds.has('bar1')?2.75:2.3):VIEW[last._kind]??1.1,kind:last._kind};
 };
 g.finish=R3;
 })(window);
