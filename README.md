@@ -61,7 +61,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`, `goalrep-d
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
 - `public` – icons, web app manifest, service worker.
 - `src/screens/Legal.tsx` – privacy policy, consumer health data policy, terms and licenses. Set `CONTACT` there, and change `LEGAL_VERSION` in `src/cloud/auth.ts` when the wording changes in a way that matters.
-- `supabase` – SQL for the database, numbered in the order it was applied (one private row per user, public sign-up with an account log, admin totals, move requests, guest device count, account deletion). A new file is reviewed before it is run; `012` to `015` have not been run yet.
+- `supabase` – SQL for the database, numbered in the order it was applied (one private row per user, public sign-up with an account log, admin totals, move requests, guest device count, account deletion). A new file is reviewed before it is run; `016` was run on 28 Dec 2026, ahead of `012` to `015`, which have not been run yet. They can run in number order after it.
 
 ## Not built yet
 
