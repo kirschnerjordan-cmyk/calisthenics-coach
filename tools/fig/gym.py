@@ -6,7 +6,7 @@ GYM={}
 exec(open(HERE+'/gym_lifts.py').read())
 if __name__=='__main__':
     src=json.load(open(HERE+'/source.json'));dem=json.load(open(HERE+'/../../src/data/demos.json'));ex={}
-    for k in [k for k in src['ex'] if k.startswith('g_') and not src['ex'][k].get('more')]:del src['ex'][k]
+    for k in [k for k in src['ex'] if k.startswith('g_')]:del src['ex'][k]
     for k in [k for k in dem['ex'] if k.startswith('g_')]:del dem['ex'][k]
     for i,e in GYM.items():
         main=sorted({m for q in e['ph'] for m in q['m']},key=lambda m:-max(q['m'].get(m,0) for q in e['ph']))
@@ -17,5 +17,6 @@ if __name__=='__main__':
         ex[i]=dict(id=i,n=e['n'],t='weight',i=e['i'],x=e['x'])
     json.dump(src,open(HERE+'/source.json','w'),ensure_ascii=False)
     json.dump(dem,open(HERE+'/../../src/data/demos.json','w'),ensure_ascii=False)
+    ex.update({k:v for k,v in json.load(open(HERE+'/../../src/data/ex7.json')).items() if k.startswith('w_')}) # library lifts whose steps are kept here
     json.dump(ex,open(HERE+'/../../src/data/ex7.json','w'),ensure_ascii=False)
     print(len(GYM),'gym lifts')

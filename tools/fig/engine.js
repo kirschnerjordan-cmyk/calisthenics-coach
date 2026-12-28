@@ -58,23 +58,29 @@ class Body{
     const sp=P.spine||[0,0,0,0,0];['spine1','spine2','chest','neck','head'].forEach((k,j)=>{const i=this.place(k);q[i].copy(q[this.par[i]]).multiply(rx(sp[j]));if(P.spine_tw&&j<3)q[i].multiply(Q().setFromAxisAngle(V(0,1,0),P.spine_tw/3*D2R));if(P.spine_side&&j<3)q[i].multiply(Q().setFromAxisAngle(V(0,0,1),P.spine_side/3*D2R));if(P.tilt&&j>2)q[i].multiply(Q().setFromAxisAngle(V(0,0,1),-P.tilt*.5*D2R));});
     for(const s of 'LR'){this.arm(s,P);this.leg(s,P);}
   }
+  // how far a hand (as seen from its forearm) is turned about the length of the forearm, in degrees
+  twist1(s,r){const o=this.side[s],a=o.W.clone().sub(o.E).normalize();let v=a.x*r[0]+a.y*r[1]+a.z*r[2],w=r[3];if(w<0){v=-v;w=-w;}return 2*Math.atan2(v,w)/D2R;}
   arm(s,P){
     const o=this.side[s],sg=s==='L'?1:-1,q=this.q,p=this.p,ix=this.ix,H=P['hand'+s]||P.hand,c=ix.chest;
     const mir=a=>V(a[0]*sg,a[1],a[2]);
     const d=mir(H.d).normalize();let n=mir(H.n);n.sub(d.clone().multiplyScalar(n.dot(d))).normalize();
     const hq=Q().setFromRotationMatrix(new (T().Matrix4)().makeBasis(d,n,d.clone().cross(n)).multiply(new (T().Matrix4)().makeBasis(o.d0,o.n0,o.d0.clone().cross(o.n0)).transpose()));
+    if(H.J)hq.set(...H.J.hq).normalize();
     const W=mir(H.p);if(H.off!==0){W.addScaledVector(d,-o.Lm*(H.along??.96)).addScaledVector(n,-(H.gap??.03));}
     const pole=mir(H.pole||[.3,-1,-.3]).normalize();if(H.loc)pole.applyQuaternion(q[c]);
     const cl=ix['clav'+s];this.place('clav'+s);
-    let el=0,pr=0;const sh=P.sh||{};let S,E,ud,bn;
+    let el=0,pr=0;const sh=P.sh||{},W0=W.clone();let S,E,ud,bn;
+    // J: this arm as joint angles (upper arm seen from the chest, elbow bend, hand seen from the forearm). way 1 swings the arm by its joints, way 0 keeps the hand on its path and only takes the elbow plane.
+    const J=H.J,jq=J&&q[c].clone().multiply(Q().set(...J.ua).normalize()),jh=J&&o.bend.clone().applyQuaternion(jq),jd=J&&o.E.clone().sub(o.S).normalize().applyQuaternion(jq);
     for(let k=0;k<4;k++){
       // elevation (about front axis) and protraction (about vertical axis) of the collarbone and shoulder blade
       const e=Q().setFromAxisAngle(V(0,0,1),sg*(el+(sh.el||0))*D2R),y=Q().setFromAxisAngle(V(0,1,0),-sg*(pr+(sh.pro||0))*D2R);
       q[cl].copy(q[c]).multiply(y).multiply(e);
       S=o.S.clone().sub(this.rest[cl]).applyQuaternion(q[cl]).add(p[cl]);
+      if(J&&J.way){const fd=jd.clone().applyAxisAngle(jh,J.fl*D2R),F=S.clone().addScaledVector(jd,o.l1).addScaledVector(fd,o.l2);W.lerpVectors(W0,F,J.way);}
       const w=W.clone().sub(S);let L=w.length();const mx=(o.l1+o.l2)*.9985;this.reach=L/(o.l1+o.l2);const LL=Math.min(L,mx);w.divideScalar(L);
       const a=(o.l1*o.l1-o.l2*o.l2+LL*LL)/(2*LL),h=Math.sqrt(Math.max(0,o.l1*o.l1-a*a));
-      const po=pole.clone().sub(w.clone().multiplyScalar(pole.dot(w))).normalize();
+      const po=(J?w.clone().cross(jh):pole.clone().sub(w.clone().multiplyScalar(pole.dot(w)))).normalize();
       E=S.clone().addScaledVector(w,a).addScaledVector(po,h);
       ud=E.clone().sub(S).normalize();bn=po.clone().cross(w).normalize(); // hinge axis
       const lo=ud.clone().applyQuaternion(q[c].clone().invert());
@@ -82,19 +88,22 @@ class Body{
       const nel=30*ss(35,175,ele),npr=clamp(lo.z*16,-14,16)*ss(10,60,ele);el+=(nel-el)*.7;pr+=(npr-pr)*.7;
     }
     this.S=S;(this.Ss||(this.Ss={}))[s]=S.clone();(this.Ws||(this.Ws={}))[s]=W.clone();(this.rs||(this.rs={}))[s]=this.reach;
-    const wr=W.clone().sub(E);const fd=wr.clone().normalize();if(H.free){const d2=fd,n2=mir(H.n);n2.sub(d2.clone().multiplyScalar(n2.dot(d2))).normalize();hq.setFromRotationMatrix(new (T().Matrix4)().makeBasis(d2,n2,d2.clone().cross(n2)).multiply(new (T().Matrix4)().makeBasis(o.d0,o.n0,o.d0.clone().cross(o.n0)).transpose()));}
-    // hinge sign: at rest upper-arm × forearm = o.bend; here ud × fd is parallel to -(po × w)
-    const hin=ud.clone().cross(fd);const hinge=hin.length()>.02?hin.normalize():bn.clone().negate();
+    const wr=W.clone().sub(E);const fd=wr.clone().normalize();if(H.free&&!J){const d2=fd,n2=mir(H.n);n2.sub(d2.clone().multiplyScalar(n2.dot(d2))).normalize();hq.setFromRotationMatrix(new (T().Matrix4)().makeBasis(d2,n2,d2.clone().cross(n2)).multiply(new (T().Matrix4)().makeBasis(o.d0,o.n0,o.d0.clone().cross(o.n0)).transpose()));}
+    // the elbow hinges about the line through both sides of it; upper arm × forearm points along it
+    const hinge=bn.clone();
     const u=ix['uarm'+s],f=ix['farm'+s],ft=ix['farmT'+s],h=ix['hand'+s],sl=ix['shl'+s],ua=ix['uarmA'+s];
     q[u].copy(this.rot(o.E.clone().sub(o.S).normalize(),o.bend,ud,hinge));p[u].copy(S);
     const sw=Q().setFromUnitVectors(o.E.clone().sub(o.S).normalize().applyQuaternion(q[cl]),ud).multiply(q[cl]);
     q[ua].copy(sw).slerp(q[u],.5);p[ua].copy(S);
     this.place('shl'+s);q[sl].copy(q[cl]).slerp(sw,.3);
     q[f].copy(this.rot(o.W.clone().sub(o.E).normalize(),o.bend,fd,hinge));p[f].copy(E);
+    if(J&&J.way){const F=q[f].clone().multiply(Q().set(...J.hr).normalize());hq.slerp(F,J.way);}
+    (this.Js||(this.Js={}))[s]={ua:q[c].clone().invert().multiply(q[u]).toArray(),fl:ud.angleTo(fd)/D2R,hr:q[f].clone().invert().multiply(hq).toArray(),hq:hq.toArray()};
     q[h].copy(hq);p[h].copy(E).addScaledVector(fd,o.l2);
     // forearm twist follows the hand
     const rel=q[f].clone().invert().multiply(hq),a0=o.W.clone().sub(o.E).normalize(),pj=a0.dot(V(rel.x,rel.y,rel.z));
     const tw=Q().set(a0.x*pj,a0.y*pj,a0.z*pj,rel.w).normalize();if(tw.w<0)tw.set(-tw.x,-tw.y,-tw.z,-tw.w);
+    const ta=2*Math.atan2(a0.x*tw.x+a0.y*tw.y+a0.z*tw.z,tw.w)/D2R;this.Js[s].tw=ta;{const k=ta*(1-ss(140,180,Math.abs(ta)))*D2R/2;tw.set(a0.x*Math.sin(k),a0.y*Math.sin(k),a0.z*Math.sin(k),Math.cos(k));} // never flips over at half a turn
     q[ft].copy(q[f]).multiply(Q().slerp(tw,.62));p[ft].copy(E);
     const base=Q().slerp(tw,.3);q[f].multiply(base);
     this.twist=2*Math.acos(clamp(tw.w,-1,1))/D2R;

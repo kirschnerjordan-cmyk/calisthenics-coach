@@ -1,0 +1,114 @@
+/* Bodyweight lifts. */
+(function(g){const{m,same,X,mirror}=g;const{sa,hang,hangBar,curl,rack,side,up,back,front,bpT,bpL,row,open,stand,hinge,squat,split,kneel,half,sit,lie,floor,inc,dec,prone,pinc,quad,sideB,flat}=X;
+const P=(o,...p)=>({...o,props:[...(o.props||[]),...p]}),FK=(hip,knee,foot=20,add=-2)=>({hip,knee,foot,add});
+// ---------- push-ups. t: 0 arms straight, 1 chest near the floor; w: half the space between the hands
+const fh=X.fh=(x,z=.46,y=.052,o)=>({at:[x,y,z],flat:1,d:[-.05,0,1],n:[0,-1,0],po:[x>.3?1:.75,.25,-.9],...o});
+const PU=X.PU=(t,w=.26,o={})=>({k:'raw',lib:1,view:1.2,root:[0,.435-.19*t,-.02],pitch:72+14*t,sp:[0,0,0,-4,-8],L:{ankle:[.09,.15,-.84],pole:[0,-1,.3],foot:58,toe:-50},arms:fh(w),...o});
+const CP='chest triceps.7 fdelt.6 abs.3',TP='triceps chest.7 fdelt.5';
+same('Push-Up Wide','wide_pushup');
+m('Push-Ups - Close Triceps Position',[PU(0,.11),PU(1,.11,{arms:fh(.11,.42,.052,{po:[.35,.4,-1]})})].map((p,i)=>({...p,arms:fh(.11,.44,.052,{po:[.35,.35,-1]})})),'Hands closer than the shoulders, body straight|Lower with the elbows by the ribs',TP);
+m('Pushups (Close and Wide Hand Positions)',[PU(0,.40),PU(1,.40),PU(0,.40),PU(0,.12),PU(1,.12),PU(0,.12)],'Wide hands: arms straight|Wide hands: lower, chest does the most|Press back up|Close hands: arms straight|Close hands: lower, triceps do the most|Press back up',CP,{e:[.5,1,.6,.5,1,.6]});
+m('Close-Grip Push-Up off of a Dumbbell',[PU(0,.05,{root:[0,.50,-.02],pitch:66}),PU(1,.05,{root:[0,.36,-.02],pitch:77})].map(p=>P({...p,arms:s=>{const k=s==='L'?1:-1;return{at:[.055*k,.285,.45],rx:1,d:[-.45*k,-.1,.9],n:[0,-1,-.1],po:[.4*k,.2,-1],curl:[30,30,20],open:1};}},['b1',[0,.14,.45],'y',.075,.15,.06])),'Both hands on an upright dumbbell, body rigid|Lower, elbows close to the sides',TP);
+// turn a whole push-up about the middle of the floor
+const turn=X.turn=(p,deg)=>{const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),r=([x,y,z])=>[x*c+z*s,y,-x*s+z*c],leg=(L,k)=>{const q=r([L.ankle[0]*k,L.ankle[1],L.ankle[2]]),o=r([L.pole[0]*k,L.pole[1],L.pole[2]]);return{...L,ankle:[q[0]*k,q[1],q[2]],pole:[o[0]*k,o[1],o[2]]};},h=(A,k)=>{const b=typeof A==='function'?A(k>0?'L':'R'):A,f=v=>b.rx?v:[v[0]*k,v[1],v[2]];return{...b,rx:1,at:r(f(b.at)),d:r(f(b.d)),n:r(f(b.n)),po:r(f(b.po))};};
+ return{...p,root:r(p.root),yaw:deg,L:leg(p.L,1),R:leg(p.R||p.L,-1),arms:Array.isArray(p.arms)?[h(p.arms[0],1),h(p.arms[1],-1)]:[h(p.arms,1),h(p.arms,-1)]};};
+const airP=(o={})=>PU(0,.24,{root:[0,.60,-.02],pitch:68,L:{ankle:[.11,.22,-.82],pole:[0,-1,.3],foot:62,toe:-20},arms:open({at:[.22,.20,.46],d:[0,-.7,.7],n:[0,-.7,-.7],po:[.75,.25,-.9]}),...o});
+const T=turn,cp=[];[0,30,60,30].forEach((a,i,A)=>{const b=[30,60,30,0][i];cp.push(T(PU(0),a),T(PU(1),a),T(airP(),(a+b)/2));});cp.push(T(PU(0),0));
+m('Clock Push-Up',cp.map(p=>({...p,view:.85})),'Push-up position, body straight|Lower the chest to the floor|Explode up, hands and feet leave the floor, turn about 30 degrees|Land and lower again, working around the clock','chest triceps.8 fdelt.6 abs.5',{ph:[0,1,2,3,1,2,3,1,2,3,1,2,0],e:[.5,.9,1,.7],tm:[0,.6,.9,1.2,1.8,2.1,2.4,3.0,3.3,3.6,4.2,4.5,4.8]});
+m('Plyo Push-up',[PU(0),PU(1),airP({L:{ankle:[.09,.15,-.84],pole:[0,-1,.3],foot:58,toe:-50},root:[0,.56,-.02],pitch:63}),PU(0)],'Arms straight, body in one line|Lower the chest toward the floor|Push up so hard the hands leave the floor|Land with soft elbows',CP,{ph:[0,1,2,3],e:[.4,.8,1,.6],tm:[0,.8,1.15,1.5]});
+const wp=(x,t)=>PU(t,.42,{view:.6,root:[x,.435-.17*t,-.02]});
+m('Isometric Wipers',[wp(.17,1),wp(0,.35),wp(-.17,1),wp(0,.35)],'Low over one arm, that elbow bent|Push up through the middle|Drop to the other side|And back',CP,{e:[1,.7,1,.7]});
+const el=o=>({at:[.19,.052,.63],flat:1,d:[-.1,0,1],n:[0,-1,0],po:[.1,-1,-.4],...o}),FP=o=>PU(0,.2,{root:[0,.285,-.06],pitch:80,arms:el(),...o});
+m('Body-Up',[FP(),PU(0,.2,{root:[0,.42,-.05],pitch:73,arms:el({po:[.2,-.2,-1]})})],'Forearm plank, forearms shoulder width apart|Press the palms down and straighten the elbows','triceps abs.6 fdelt.5');
+m('Butt-Ups',[FP({sp:[4,4,4,-4,-6]}),{...FP(),root:[0,.60,-.18],pitch:112,sp:[8,8,8,2,2]}],'Forearm plank, back slightly rounded|Lift the glutes to the ceiling, squeeze the abs, then lower','abs serratus.5');
+const sp1=k=>({k:'raw',lib:1,view:.95,root:[0,.40,-.06],pitch:71,twist:0});
+const sP=mirror(PU(0,.24,{root:[.10,.53,-.09],pitch:61,twist:-88,sp:[0,0,0,0,0],L:{ankle:[.05,.075,-.84],pole:[-1,-.1,0],foot:20},R:{ankle:[.02,.17,-.80],pole:[1,-.1,0],foot:20},arms:[fh(.13,.40),{dir:[-.15,1,.05],len:.97,d:[0,1,0],n:[0,0,1],po:[.5,0,-1],open:1,curl:[6,6,6]}]}));
+const sM=mirror(PU(0,.24,{root:[.05,.48,-.05],pitch:66,twist:-34,sp:[0,0,0,0,0],L:{ankle:[.07,.13,-.84],pole:[-.45,-.8,0],foot:40},R:{ankle:[.05,.19,-.82],pole:[.45,-.8,0],foot:40},arms:[fh(.18,.40),{dir:[.75,-.45,.15],len:.8,d:[.5,-.2,.8],n:[0,-1,0],po:[.6,0,-1],open:1,curl:[6,6,6]}]}));
+m('Push Up to Side Plank',[PU(0,.24),PU(1,.24),PU(0,.24),sM,sP,sM,PU(0,.24)].map(p=>({...p,view:.7})),'Push-up position|Lower the chest|Press up|Turn to one side and reach the free arm to the ceiling|Come back, then turn the other way next time','chest triceps.7 obliques.8 abs.6',{e:[.4,1,.6,1,.4],ph:[0,1,2,2.5,3,3.5,4]});
+const cr0=(s,o)=>({...PU(.75,.27),...o});
+const kn=k=>({...PU(.7,.27),view:.7,L:{ankle:[.34,.20,-.12],pole:[1,.1,.8],foot:40,toe:0},R:{...PU(0).L}});
+m('Spider Crawl',[{...PU(.55,.27),view:.7},kn(),{...PU(.55,.27),view:.7},mirror(kn())],'Low push-up position, elbows bent|Bring one knee out toward the elbow|Return the foot|Then the other knee','abs obliques.8 chest.6 hipflex.6',{e:[.6,1,.6,1]});
+// incline: a bar in a Smith machine
+const IP=(a,ar)=>{const t=a*Math.PI/180,r=.862;return{k:'raw',lib:1,view:1.15,root:[0,.12+r*Math.cos(t),-.95+r*Math.sin(t)],pitch:a,sp:[0,0,0,-4,-8],L:{ankle:[.09,.13,-.95],pole:[0,-1,.3],foot:a*.65,toe:-a*.6},arms:ar,props:[['smith',.45],['cyl',[0,.58,.45],.016,.66,'x','ch']]};},hb=(x,o)=>({at:[x,.58,.45],d:[0,-.35,.94],n:[0,-.94,-.35],po:[x>.3?1:x<.1?.4:.8,.3,-.9],...o});
+for(const[n,x,c,mu,o]of[['Close-Grip',.05,'Hands next to each other on the bar','triceps chest.7 fdelt.4',{}],['Medium',.21,'Hands shoulder width on the bar','chest triceps.6 fdelt.5',{}],['Wide',.38,'Hands wider than the shoulders','chest fdelt.6 triceps.4',{}],['Reverse Grip',.20,'Palms up on the bar, shoulder width','chest triceps.7 biceps.4',{d:[0,-.2,.98],n:[0,.9,.4],po:[.3,-.4,-1]}]])m('Incline Push-Up '+n,[IP(50,hb(x,o)),IP(x<.1?62:66,hb(x,o))],c+', body straight|Lower the chest to the bar, then press',mu);
+const BT=(a,ar)=>{const t=a*Math.PI/180;return{k:'raw',lib:1,view:1.15,root:[0,.12+.862*Math.cos(t),-.95+.862*Math.sin(t)],pitch:a,sp:[0,0,0,-2,-4],L:{ankle:[.05,.13,-.95],pole:[0,-1,.3],foot:a*.6,toe:-a*.55},arms:ar,props:[['rack',.38,1.12],['cyl',[0,1.15,.38],.014,.9,'x','ch']]};},bt=o=>({at:[.18,1.15,.38],d:[0,.3,.95],n:[0,-.95,.3],po:[.2,-1,.1],...o});
+m('Body Tricep Press',[BT(36,bt()),BT(52,bt({d:[0,.75,.6],n:[0,-.6,.75],po:[.2,-1,.6]}))],'Lean on a chest-high bar, arms straight, body in one line|Bend only the elbows, head toward the bar, then press','triceps abs.4');
+// ---------- lying on the back
+const hd='ears',hp=X.flat(.24,-.12),F=(o)=>floor({view:1.2,...o}),CR=[6,11,13,9,8],back0={arms:hp,view:1.3};
+const pin=['cyl',[0,.17,.54],.045,.24,'x','pad'],SU=(pi,sp,ar,o)=>({k:'raw',lib:1,view:1.2,root:[0,.115,0],pitch:pi,sp,L:{ankle:[.13,.085,.50],pole:[0,1,.2],foot:0},arms:ar,...o});
+m('3/4 Sit-Up',[P(F({arms:hd}),pin),P(SU(-2,[4,5,5,2,2],hd),pin),P(SU(-62,[8,8,8,2,2],hd),pin),P(SU(-2,[4,5,5,2,2],hd),pin)],'Feet held, hands beside the head|Sit all the way up|Lower only three quarters of the way|And come straight back up','abs hipflex.6',{e:[.4,1,.8,1]});
+const ax=X.chest;
+m('Janda Sit-Up',[P(F({arms:ax}),['ln',['footL',0,.02,-.05],[.13,.05,.95],1],['ln',['footR',0,.02,-.05],[-.13,.05,.95],1],['cyl',[0,.05,.95],.03,.25,'x','st']),SU(-4,[6,7,7,3,3],ax)],'Knees at 90 degrees, heels pull back against the band, glutes tight|Breathe out and curl up slowly, heels still pulling','abs obliques.4');
+const HT=k=>F({view:.7,sp:[9,13,13,6,4],bend:k*24,L:{ankle:[.20,.085,.33],pole:[.1,1,.1],foot:0},arms:[1,-1].map(s=>s===-k?{at:[.27,.10,.12],d:[0,-.1,1],n:[-1,0,0],po:[1,.2,-.4],open:1,curl:[6,6,6]}:{at:[.30,.12,.03],d:[0,-.1,1],n:[-1,0,0],po:[1,.2,-.4],open:1,curl:[6,6,6]})});
+m('Alternate Heel Touchers',[HT(-1),F({view:.7,sp:[8,12,12,6,4],L:{ankle:[.20,.085,.33],pole:[.1,1,.1],foot:0},arms:{at:[.29,.11,.03],d:[0,-.1,1],n:[-1,0,0],po:[1,.2,-.4],open:1,curl:[6,6,6]}}),HT(1)],'Shoulders off the floor, reach one hand to that heel|Back through the middle|Reach for the other heel','obliques abs.8',{e:[1,.7,1]});
+m('Bent-Knee Hip Raise',[F({...back0,L:FK(52,75)}),{...F({...back0,L:FK(118,75),pitch:-118,sp:[12,12,10,4,4]}),floor:'chest',sz:-.47},].map(p=>({...p,sz:-.47})),'Knees bent about 75 degrees, feet just off the floor|Pull the knees in and lift the hips','abs hipflex.6');
+m('Bottoms Up',[F({...back0,L:FK(3,4)}),F({...back0,L:FK(112,120)}),{...F({...back0,L:FK(92,4),pitch:-108,sp:[8,8,6,4,4]}),floor:'chest'}].map(p=>({...p,sz:-.47})),'On your back, legs straight|Tuck the knees to the chest|Drive the legs straight up and lift the hips','abs hipflex.6',{e:[.4,.8,1]});
+const oh={c:1,x:.12,dir:[0,1,-.02],len:.96,d:[0,1,0],n:[0,0,1],po:[.8,0,1],open:1,curl:[5,5,5]};
+m('Cocoons',[F({view:1.3,L:FK(6,6),arms:oh}),{...F({view:1.3,L:FK(112,112),pitch:-84,sp:[14,18,18,8,6],arms:{c:1,x:.22,dir:[0,-.1,1],len:.95,d:[0,0,1],n:[-1,0,0],po:[1,-.4,0],open:1,curl:[5,5,5]}}),floor:'torso'}].map(p=>({...p,sz:undefined})),'On your back, legs straight, arms behind the head|Tuck: knees to the chest, arms over the knees','abs hipflex.7');
+same('Jackknife Sit-Up','v_up');
+const cb=(tw,o)=>F({view:.8,sp:CR,tw,arms:hd,L:{ankle:[.13,.085,.46],pole:[.05,1,.2],foot:0},...o});
+m('Cross-Body Crunch',[F({view:.8,arms:hd,L:{ankle:[.13,.085,.46],pole:[.05,1,.2],foot:0}}),{...cb(30,{L:{ankle:[.10,.44,.16],pole:[.05,1,.1],foot:20},R:{ankle:[.13,.085,.46],pole:[.05,1,.2],foot:0}})},F({view:.8,arms:hd,L:{ankle:[.13,.085,.46],pole:[.05,1,.2],foot:0}}),mirror(cb(30,{L:{ankle:[.10,.44,.16],pole:[.05,1,.1],foot:20},R:{ankle:[.13,.085,.46],pole:[.05,1,.2],foot:0}}))],'Knees bent, hands beside the head|Curl one elbow toward the opposite knee as it comes in|Lower with control|Then the other side','abs obliques.9',{e:[.4,1,.4,1]});
+m('Crunch - Hands Overhead',[F({arms:{...oh,x:.05}}),F({sp:CR,arms:{...oh,x:.05}})],'Arms straight overhead, one hand over the other|Curl the shoulders up, arms stay in line with the head','abs');
+const ek=(tw,sp)=>F({view:.6,sp,tw,arms:hd,L:{ankle:[.13,.085,.46],pole:[.05,1,.2],foot:0},R:{ankle:[-.16,.47,.30],pole:[1,.25,.5],foot:-10}});
+m('Elbow to Knee',[ek(0,[0,0,0,5,5]),ek(-34,CR)],'One ankle crossed over the other knee, hands behind the head|Curl and turn the opposite elbow to the crossed knee','obliques abs.9');
+m('Frog Sit-Ups',[0,1].map(i=>F({view:.7,sp:i?CR:[0,0,0,5,5],arms:ax,L:{ankle:[.045,.075,.38],pole:[1,.12,.1],foot:0,froll:-60}})),'Soles together, knees out to the floor, arms crossed|Flatten the lower back and curl the shoulders up','abs');
+m('Tuck Crunch',[0,1].map(i=>F({view:1.1,sp:i?CR:[0,0,0,5,5],arms:ax,L:{...FK(90,84,10),add:-9},sz:-.47})),'Thighs straight up, ankles crossed, arms across the chest|Lower back flat, lift the shoulders','abs');
+m('Leg Pull-In',[F({...back0,L:FK(4,4),sz:-.47}),F({...back0,L:FK(108,116),sz:-.47})],'On your back, legs straight, hands by the hips|Pull the knees in to the belly, then extend','abs hipflex.8');
+const LB=o=>lie({view:1.25,arms:{at:[.185,.45,-.06],d:[0,-.6,.8],n:[-1,0,0],po:[1,.3,-.4]},...o});
+m('Flat Bench Leg Pull-In',[LB({L:FK(4,4)}),LB({L:FK(108,116)})],'On a bench, legs straight off the end, hold the sides|Bend the knees and pull the thighs to the belly','abs hipflex.8');
+m('Flat Bench Lying Leg Raise',[LB({L:FK(2,6)}),LB({L:FK(88,6)})],'On a bench, legs straight off the end, hold the sides|Raise the straight legs until they point up','abs hipflex.9');
+const sl=(p,L,sp)=>({k:'raw',lib:1,view:1.2,root:[0,.565,-.02],pitch:p,sp,L,arms:{at:[.185,.46,-.12],d:[0,-.75,.6],n:[-1,0,0],po:[.8,.2,-1]},props:[['bench',.46,-.36,.16,.17]]});
+m('Seated Flat Bench Leg Pull-In',[sl(-42,FK(40,6,30),[2,2,2,4,4]),sl(-20,FK(96,112,20),[8,8,8,4,4])],'Sit on the bench edge, lean back, legs long|Bring the knees and the chest together','abs hipflex.9');
+same('Seated Leg Tucks','w_seated_flat_bench_leg_pull_in');
+const OC=(tw,sp,b=0)=>F({view:.7,tw,sp,bend:b,L:{ankle:[.13,.50,.42],pole:[.05,1,-.2],foot:-10},sz:-.50,arms:[s=>'ears',{at:[.62,.055,-.40],flat:1,d:[1,0,.1],n:[0,-1,0],po:[.1,.3,-1]}],props:[['bench',.42,.24,.62,.2]]});
+const earL={h:1,dx:0,dy:0};
+m('Oblique Crunches',[OC(0,[0,0,0,5,5]),OC(-30,[11,15,15,8,6])].map(p=>({...p,arms:[{x:.20,dy:.17,dz:.05,c:1,d:[-.35,.75,-.5],n:[-.9,-.2,-.3],po:[1,.3,.2],open:1,curl:[10,12,8]},p.arms[1]]})),'Feet up on a bench, one hand by the head, one arm out|Lift that shoulder and turn it toward the other knee','obliques abs.8');
+const SBn=(b,o)=>sideB({view:.35,bend:b,arms:[{x:-.02,dy:-.05,dz:.30,d:[-.9,0,.4],n:[0,-1,0],po:[0,-.2,1],open:1,curl:[10,10,8]},{x:.17,dy:.17,dz:.02,c:1,d:[-.45,.75,-.5],n:[-.9,-.2,-.3],po:[1,.4,.1],open:1,curl:[10,12,8]}],...o});
+m('Oblique Crunches - On The Floor',[SBn(0,{L:FK(40,60,10),R:{...FK(40,60,10),add:-9}}),SBn(26,{L:FK(40,60,10),R:{...FK(40,60,10),add:-9}})],'On your side, knees bent, top hand behind the head|Crunch the top elbow toward the hip','obliques abs.5',{one:'arm'});
+m('Side Jackknife',[SBn(0,{L:FK(8,6,20),R:{...FK(4,4,20),add:-9}}),SBn(24,{L:FK(8,6,20),R:{...FK(6,4,20),add:38}})],'On your side, legs straight and stacked, top hand behind the head|Lift the top leg and the ribs toward each other','obliques abs.5 glutes.5',{one:'leg'});
+// decline bench
+const DB=o=>dec({view:1.2,...o});
+m('Decline Crunch',[DB({arms:hd}),DB({sp:[10,17,17,8,6],arms:hd})],'Feet hooked, head low, hands beside the head|Roll the shoulders off the bench, lower back stays down','abs');
+const hT=open({J:'thigh',off:[.02,.05,.24],d:[0,.2,1],n:[0,-1,0],po:[1,-.1,-.3],curl:[12,14,10]});
+const eR={x:.17,dy:.17,dz:.05,c:1,d:[-.35,.75,-.5],n:[-.9,-.2,-.3],po:[1,.3,.2],open:1,curl:[10,12,8]};
+m('Decline Oblique Crunch',[DB({view:.95,pitch:-56,sp:[6,6,6,2,2],arms:[eR,hT]}),DB({view:.95,pitch:-24,sp:[8,9,9,4,4],tw:-34,arms:[eR,hT]})],'Feet hooked, trunk part way up, one hand by the head, one on the thigh|Come up and turn that elbow to the opposite knee','obliques abs.9 hipflex.4');
+const DR=(p,L,r,sp)=>({k:'raw',lib:1,view:1.2,root:r,pitch:p,sp,L,arms:{at:[.13,1.06,-.88],d:[0,.2,-1],n:[0,.9,.3],po:[.5,.3,1]},props:[['slab',.36,.30,1.02,-.94,.15,.07],['rodp',[0,0,.16],[0,.40,.16],.03],['rodp',[0,0,-.78],[0,.88,-.78],.03],['rodp',[0,.02,.35],[0,.02,-.98],.025]]});
+m('Decline Reverse Crunch',[DR(-61,FK(29,10),[0,.575,.02],[0,0,0,4,4]),DR(-90,FK(118,70),[0,.66,-.05],[12,12,8,4,4])],'Head at the high end, hold the top, legs parallel to the floor|Pull the knees in and roll the hips off the bench','abs hipflex.6');
+// ---------- hanging
+const HY=1.265,HG=(o)=>({k:'raw',lib:1,view:.95,root:[0,HY,0],pitch:0,L:FK(2,4,30),sh:{el:14},arms:hb2(),...o,props:[['bar',2.32,.75],...(o.props||[])]});
+function hb2(x=.26,n=[0,0,1],o){return{at:[x,2.315,0],d:[0,1,0],n,po:[1,-.3,-.2],...o};}
+X.HG=HG;X.hb2=hb2;
+const hk=FK(100,100,10);
+m('Alternating Hanging Knee Raises',[HG({R:FK(2,4,30)}),HG({L:hk,R:FK(2,4,30)}),HG({R:FK(2,4,30)}),HG({L:FK(2,4,30),R:hk})],'Hang still, legs straight|Raise one knee as high as you can|Lower it without swinging|Raise the other knee','abs hipflex.9 forearm.4',{e:[.4,1,.4,1]});
+const pikeR=[0,1.44,.40];
+m('Hanging Pike',[HG({L:FK(88,88,20)}),HG({root:[0,1.395,.33],pitch:-42,L:FK(136,4,30)})],'Hang, thighs level, knees bent|Straighten the legs and raise the feet to the bar','abs hipflex.9 forearm.4 lats.3');
+const ug=[0,0,-1];
+m('Gorilla Chin/Crunch',[HG({view:1.05,L:FK(4,90,20),arms:hb2(.24,ug)}),HG({view:1.05,root:[0,1.63,-.06],pitch:-8,sp:[8,9,9,0,-4],sh:{el:0},L:FK(104,100,20),arms:hb2(.24,ug,{po:[.5,-1,.1]})})],'Underhand grip, hang with the knees bent|Pull up and crunch the knees to the chest at the same time','abs lats.9 biceps.8 hipflex.7');
+const vb=s=>({at:[.045,2.22,s==='L'?.05:-.05],d:[0,1,0],n:[-1,0,0],po:[1,-.3,.2]});
+const VB=[['rodp',[-.045,2.22,-.12],[-.045,2.22,.12],.014,'dk'],['rodp',[.045,2.22,-.12],[.045,2.22,.12],.014,'dk'],...[1,-1].flatMap(k=>[.12,-.12].map(z=>['rodp',[k*.045,2.22,z],[0,2.32,z*.3],.01,'ch']))];
+m('V-Bar Pullup',[HG({view:1.1,root:[0,HY-.10,-.06],L:FK(6,30,20),arms:vb,props:VB}),HG({view:1.1,root:[0,1.55,-.16],pitch:-14,sh:{el:-6},L:FK(12,40,20),arms:s=>({...vb(s),po:[.5,-1,.1]}),props:[]})],'Palms face each other on the V-bar, lean back slightly|Pull the chest to the hands','lats biceps.8 rhomb.6 lowtraps.5');
+// ---------- hamstrings, back, glutes
+const hz=o=>({k:'raw',lib:1,view:1.25,root:[0,.56,.04],sp:[0,0,0,-4,-8],arms:ax,...o,props:[['bench',.46,-1.0,-.04,.19],['cyl',[0,.63,-.72],.045,.24,'x','pad'],['rodp',[-.24,.63,-.72],[-.24,.1,-.72],.02],['rodp',[.24,.63,-.72],[.24,.1,-.72],.02]]});
+m('Hyperextensions With No Hyperextension Bench',[hz({pitch:126,L:FK(36,3,50),sp:[0,0,0,-2,-4]}),hz({pitch:91,L:FK(2,2,50)})],'Hips at the bench edge, legs held down, trunk hangs|Raise the trunk until the body is straight','lowback glutes.8 hams.8',{note:'The strap stands in for a partner holding your legs'});
+const NG=(a,y0,ar,pr,o)=>{const t=a*Math.PI/180,r=.425;return{k:'raw',lib:1,view:1.25,root:[0,y0+.06+r*Math.cos(t),r*Math.sin(t)],pitch:a,sp:[0,0,0,-2,-6],L:{ankle:[.11,y0+.07,-.42],pole:[0,-1,.5],foot:168},arms:ar,props:pr,...o};},ps=y=>[['cyl',[0,y+.17,-.44],.05,.24,'x','pad'],['rodp',[-.26,y+.17,-.44],[-.26,.02,-.44],.02],['rodp',[.26,y+.17,-.44],[.26,.02,-.44],.02]];
+const ctc=(z,y=.052)=>({at:[.22,y,z],flat:1,d:[-.05,0,1],n:[0,-1,0],po:[.9,.3,-.8]}),frt=open({x:.17,dy:-.10,dz:.30,d:[0,.4,.9],n:[0,-.9,.4],po:[.8,-1,0],curl:[4,4,4]});
+m('Prone Manual Hamstring',[prone({nob:1,lie:0,arms:{at:[.20,.05,.62],flat:1,d:[-.6,0,.8],n:[0,-1,0],po:[1,.1,-.2]},L:FK(0,4,50),R:FK(0,4,50)}),prone({nob:1,lie:0,arms:{at:[.20,.05,.62],flat:1,d:[-.6,0,.8],n:[0,-1,0],po:[1,.1,-.2]},L:FK(0,100,20),R:FK(0,4,50)})],'Face down, legs straight, partner holds one heel|Curl the heel up against their hand, then resist on the way down','hams calves.4',{one:'leg',note:'The partner who gives the resistance is not drawn'});
+const qk=R=>quad({view:1.25,R});
+m('Glute Kickback',[qk({ankle:[.10,.07,-.43],pole:[0,-1,.6],foot:168}),qk({ankle:[.10,.93,-.36],pole:[0,-.6,-1],foot:-10})],'On hands and knees, back flat|Lift one leg with the knee bent until the thigh is level','glutes hams.6',{one:'leg'});
+const LL=(a,f,p)=>stand({view:1.25,pitch:p,root:[.05,1,0],w:.09,knee:4,R:{ankle:a,pole:[0,-.1,1],foot:f},arms:{at:[.17,1.02,.42],d:[0,-.2,1],n:[0,-1,-.2],po:[.5,-1,-.4]},props:[['rodp',[-.25,1.0,.42],[.25,1.0,.42],.02],['rodp',[-.25,0,.42],[-.25,1.0,.42],.022],['rodp',[.25,0,.42],[.25,1.0,.42],.022]]});
+m('Leg Lift',[LL([.09,.10,-.03],0,2),LL([.09,.36,-.56],36,12)],'Hold something sturdy, stand tall|Lift one straight leg behind you, squeeze the glute','glutes hams.6',{one:'leg'});
+const W=X.WALK=arms=>[{...split({f:.42,b:-.42,root:[0,.50,0],pitch:4,arms})},{...stand({fz:.42,w:.10,view:1.1,arms,L:{ankle:[.10,.082,.42]}}),R:{ankle:[.10,.40,.36],pole:[.05,0,1],foot:20}},mirror({...split({f:1.26,b:.42,fz:.84,root:[0,.50,.84],pitch:4,arms})})];
+m('Bodyweight Walking Lunge',W(X.hips),'Hands on the hips, back knee just off the floor|Drive up and bring the back leg through|Step into the next lunge','quads glutes.9 hams.5',{tm:[0,.9,1.8],e:[1,.5,1]});
+const bx=[['bx',-.38,.38,0,.40,.14,.60]],SR=(r,p,R,ar)=>({k:'raw',lib:1,view:1.15,root:r,pitch:p,L:{ankle:[.10,.482,.32],pole:[.05,0,1],foot:0},R,arms:ar,props:bx}),ra=(a,b)=>[{x:.24,dy:-.22,dz:a,d:[0,a>0?.6:-.4,.8],n:[-1,0,0],po:[.3,-.5,-1]},{x:.24,dy:-.22,dz:b,d:[0,b>0?.6:-.4,.8],n:[-1,0,0],po:[.3,-.5,-1]}];
+m('Step-up with Knee Raise',[SR([0,.89,0],14,{ankle:[.10,.082,-.10],pole:[.05,0,1],foot:0},ra(.22,-.05)),SR([0,1.10,.17],12,{ankle:[.11,.56,-.12],pole:[.06,.1,1],foot:34},ra(.08,.10)),SR([0,1.33,.30],0,{ankle:[.10,.98,.52],pole:[.05,.4,1],foot:6},ra(-.05,.24))],'One foot on the box, lean in slightly|Stand up on that leg and lift the other knee high','glutes quads.9 hipflex.6',{one:'leg',ph:[0,.5,1]});
+// ---------- holds
+const pr=(z,o)=>s=>{const k=s==='L'?1:-1;return{at:[.012*k,1.20,z],rx:1,d:[0,.1,1],n:[-k,0,0],po:[k,-.35,-.2],open:1,curl:[4,4,4]};};
+m('Isometric Chest Squeezes',[stand({view:.7,arms:pr(.30)}),stand({view:.7,sh:{pro:8},arms:pr(.33)})],'Palms together in front of the chest, elbows bent 90 degrees|Push the hands into each other and hold, keep breathing','chest fdelt.4');
+const hh=(x,y,z,d,n,po)=>s=>{const k=s==='L'?1:-1;return{at:[x*k,y,z],rx:1,d:[d[0]*k,d[1],d[2]],n:[n[0]*k,n[1],n[2]],po:[po[0]*k,po[1],po[2]],open:1,curl:[8,10,8]};};
+m('Isometric Neck Exercise - Front And Back',[stand({view:.9,arms:hh(.075,1.665,.145,[-.9,.4,0],[0,0,-1],[1,-.8,.3])}),stand({view:.9,arms:hh(.075,1.665,.145,[-.9,.4,0],[0,0,-1],[1,-.8,.3]),sp:[0,0,0,3,3]}),stand({view:.9,arms:hh(.27,1.68,.06,[-.25,.95,.1],[-1,0,0],[1,-.4,-.1])}),stand({view:.9,arms:hh(.05,1.56,-.125,[-.75,.6,0],[0,0,1],[1,.1,.2])}),stand({view:.9,arms:hh(.05,1.56,-.125,[-.75,.6,0],[0,0,1],[1,.1,.2]),sp:[0,0,0,-3,-3]})],'Hands on the forehead, neck straight|Push the head forward, let nothing move, and hold|Hands behind the head|Push the head back and hold','traps.8',{ph:[0,1,1.5,2,3],e:[.4,1,.4,1],note:'Works the muscles of the neck'});
+const nk=k=>stand({view:.35,arms:[{at:[.115,1.555,.02],d:[0,1,0],n:[-1,0,0],po:[1,-.4,.2],open:1,curl:[6,8,6]},X.loose]});
+m('Isometric Neck Exercise - Sides',[nk(),stand({view:.35,arms:X.loose}),mirror(nk()),stand({view:.35,arms:X.loose})],'Left hand on the left side of the head: push into it and hold|Relax the neck|Right hand on the right side: push and hold|Relax the neck','traps.8',{e:[1,.3,1,.3],note:'Works the muscles of the neck'});
+const tw=[['ln','L','R',3],['ln',['M',0,-.02,0],[0,1.05,-.62],3]];
+const tb=s=>{const k=s==='L'?1:-1;return k;};
+m('Standing Towel Triceps Extension',[P(stand({arms:{x:.06,dy:.14,dz:-.20,d:[0,-.35,-.94],n:[-1,0,0],po:[.25,1,.4]}}),...tw),P(stand({arms:{x:.06,dy:.45,dz:.0,d:[0,1,.0],n:[-1,0,0],po:[.4,-.1,1]}}),...tw)],'Hands behind the head, a partner pulls on the towel|Straighten the arms overhead, upper arms still','triceps',{note:'The partner holding the other end of the towel is not drawn'});
+})(typeof window!=='undefined'?window:globalThis);

@@ -64,10 +64,10 @@ describe('weights library', () => {
     }
   });
   it('shows each lift its own figure: only names for the same movement share one', () => {
-    expect(findLift('Machine Bench Press')?.fig).toBe('g_machine_bench_press');
-    expect(findLift('Smith Machine Bench Press')?.fig).toBe('g_smith_machine_bench_press');
+    expect(findLift('Machine Bench Press')?.fig).toBe('w_machine_bench_press');
+    expect(findLift('Smith Machine Bench Press')?.fig).toBe('w_smith_machine_bench_press');
     expect(findLift('Ring Dips')?.fig).toBe('ring_dip');
-    expect(hasDemo('g_atlas_stones')).toBe(true); expect(hasDemo('skin_the_cat')).toBe(true); expect(hasDemo('g_nothing')).toBe(false);
+    expect(hasDemo('w_atlas_stones')).toBe(true); expect(hasDemo('skin_the_cat')).toBe(true); expect(hasDemo('g_nothing')).toBe(false);
   });
   it('keeps a person’s own lifts apart from the library', () => {
     const s = { myLifts: [] } as unknown as State;

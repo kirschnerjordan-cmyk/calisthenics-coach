@@ -154,7 +154,7 @@ def _(t):
     p.get_by_role('link', name='Weights').click(); t.see('Exercise library'); B('Browse the library').click()
     p.get_by_label('Find an exercise').fill('squat'); row('Barbell back squat').click()
     expect(p.locator('figure.demo[data-state=on]')).to_be_visible(timeout=20000); t.see('How to do it'); assert not t.overflow(), 'lift page scrolls sideways'
-    B('Close').last.click(); p.get_by_label('Find an exercise').fill('machine bench'); row('Machine Bench Press').click(); expect(p.locator('.sheet figure.demo')).to_have_attribute('data-demo', 'g_machine_bench_press'); t.gone('No video yet.')
+    B('Close').last.click(); p.get_by_label('Find an exercise').fill('machine bench'); row('Machine Bench Press').click(); expect(p.locator('.sheet figure.demo')).to_have_attribute('data-demo', 'w_machine_bench_press'); t.gone('No video yet.')
     B('Close').last.click(); p.get_by_label('Find an exercise').fill(''); B('Equipment and type').click(); B('Medicine ball', exact=True).click(); t.see('17 exercises')
     p.go_back(); B('Build a workout').click(); p.get_by_label('Find an exercise').fill('bench press'); row('Barbell bench press').click()
     B('Add a lift').click(); p.get_by_label('Find an exercise').fill('viking press'); t.see('We don’t have “viking press” yet.'); B('Add “viking press”').click()
@@ -908,7 +908,7 @@ def _(t):
 @test('weights: the added lifts play their own figure')
 def _(t):
     t.guest()
-    for q, fig in [('arnold dumbbell press', 'g_arnold_press'), ('overhead squat', 'g_oh_squat'), ('push press', 'g_push_press'), ('knee tuck jump', 'tuck_jump')]:
+    for q, fig in [('arnold dumbbell press', 'w_arnold_dumbbell_press'), ('overhead squat', 'w_overhead_squat'), ('push press', 'w_push_press'), ('knee tuck jump', 'tuck_jump')]:
         t.p.goto(BASE + '#/weights/library'); t.p.get_by_label('Find an exercise').fill(q); t.p.locator('.liftpick').first.click()
         expect(t.p.locator(f'.demo[data-demo={fig}][data-state=on]')).to_be_visible(timeout=30000); t.close_sheet()
 
@@ -1008,7 +1008,7 @@ def _(t):
 def _(t):
     t.guest(); p = t.p; p.evaluate("location.hash='/weights/library'"); fetched = []; p.on('request', lambda r: fetched.append(r.url))
     p.wait_for_timeout(500); assert not [u for u in fetched if 'moves2' in u or 'libfigs' in u], fetched
-    for name, id_ in [('Atlas Stones', 'g_atlas_stones'), ('Kettlebell Halo', 'g_kettlebell_halo'), ('Seated Leg Tucks', 'g_seated_leg_tucks'), ('Hurdle Hops', 'g_hurdle_hops'), ('Tire Flip', 'g_tire_flip'), ('Band Pull Apart', 'g_band_pull_apart')]:
+    for name, id_ in [('Atlas Stones', 'w_atlas_stones'), ('Kettlebell Halo', 'w_kettlebell_halo'), ('Seated Leg Tucks', 'w_seated_flat_bench_leg_pull_in'), ('Hurdle Hops', 'w_hurdle_hops'), ('Tire Flip', 'w_tire_flip'), ('Band Pull Apart', 'w_band_pull_apart')]:
         p.get_by_label('Find an exercise').fill(name); p.locator('.liftpick').filter(has=p.get_by_text(name, exact=True)).first.click()
         expect(p.locator('.sheet .demo[data-state=on]')).to_have_attribute('data-demo', id_, timeout=60000)
         t.see('Common mistakes'); assert p.locator('.sheet .demo-map img').evaluate('i => i.complete && i.naturalWidth > 0') or p.wait_for_timeout(1500) or p.locator('.sheet .demo-map img').evaluate('i => i.complete && i.naturalWidth > 0'), name
