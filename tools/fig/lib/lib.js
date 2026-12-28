@@ -59,7 +59,7 @@ X.quad=(o={})=>({k:'raw',lib:1,view:1.35,pitch:86,sp:[0,0,0,-6,-8],root:[0,.51,0
 X.sideB=(o={})=>({k:'raw',lib:1,view:.75,roll:-90,floor:'side',L:{hip:30,knee:50,add:-3,foot:10},R:{hip:20,knee:40,add:-12,foot:10},...o});
 X.pull=(o={})=>({k:'bar',...o});
 X.at=(p,o)=>merge(p,o);
-const mirror=g.mirror=p=>{const q={...p};if(Array.isArray(p.arms))q.arms=[p.arms[1],p.arms[0]];if(p.R){q.L=p.R;q.R=p.L;}for(const k of['tw','side','bend','roll','yaw'])if(p[k])q[k]=-p[k];if(p.root)q.root=[-p.root[0],p.root[1],p.root[2]];return q;};
+const mirror=g.mirror=p=>{const q={...p};if(Array.isArray(p.arms))q.arms=[p.arms[1],p.arms[0]];if(p.R){q.L=p.R;q.R=p.L;}for(const k of['tw','side','bend','roll','yaw','twist'])if(p[k])q[k]=-p[k];if(p.root)q.root=[-p.root[0],p.root[1],p.root[2]];return q;};
 // ---- cable stations and machines
 X.high=(z=.44,y=2.05)=>['cable',y,z,.16];X.low=(z=.66)=>['cable',.14,z,.16];
 X.tower=(x,z,y)=>['tw',x,z,y];
@@ -86,7 +86,7 @@ g.libArms=(B,t,P)=>{const A=t.arms,q=B.q[B.ix.chest],sL=B.Ss.L,sR=B.Ss.R,mid=sL.
 g.libCom=B=>{const c=new THREE.Vector3(),j=n=>B.p[B.ix[n]],ad=(a,b,t,w)=>c.addScaledVector(j(a).clone().lerp(j(b),t),w);ad('pelvis','spine2',.4,.30);ad('chest','neck',.4,.20);ad('head','head',0,.08);for(const q of'LR'){ad('thigh'+q,'shin'+q,.45,.10);ad('shin'+q,'foot'+q,.45,.045);ad('foot'+q,'toe'+q,.5,.015);ad('uarm'+q,'farm'+q,.45,.028);ad('farm'+q,'hand'+q,.6,.022);}return c;};
 /** Finish a library position: planted feet keep the weight over them, then the hands go to their targets. */
 g.libSolve=(B,t,P,dropTo)=>{
- P.yaw=t.yaw||0;P.roll=t.roll||0;P.spine_side=t.side||t.bend||0;P.spine_tw=t.tw||0;P.tilt=t.tilt||0;
+ P.yaw=t.yaw||0;P.twist=t.twist||0;P.roll=t.roll||0;P.spine_side=t.side||t.bend||0;P.spine_tw=t.tw||0;P.tilt=t.tilt||0;
  const o=B.side.L,arms=()=>{const h=g.libArms(B,t,P);P.handL=h.L;P.handR=h.R;B.pose(P);},foot=P.legL.ankle;
  const stand=()=>{if(t.knee!==undefined&&foot){const k=t.knee*Math.PI/180,D=Math.sqrt(o.t1*o.t1+o.t2*o.t2+2*o.t1*o.t2*Math.cos(k));
    for(let i=0;i<14;i++){B.pose(P);const c=g.libCom(B),h=B.p[B.ix.thighL],a=foot;if(t.bal!==undefined)P.root[2]+=((t.fz||0)+t.bal-c.z)*.9;B.pose(P);const h2=B.p[B.ix.thighL],dx=h2.x-a[0],dz=h2.z-a[2];P.root[1]+=a[1]+Math.sqrt(Math.max(.01,D*D-dx*dx-dz*dz))-h2.y;}}

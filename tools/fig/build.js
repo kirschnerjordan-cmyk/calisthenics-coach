@@ -99,7 +99,7 @@ g.buildMove=(B,D,id,over)=>{
  const lift=[];
  const pull=/pullup|wide_pull|chinup|oap$|muscle_up|fl_row|scap_pull|active_hang|dead_hang/.test(id)&&!/^(tuck_fl|fl_)/.test(id);const flatR=/victorian/.test(id);if(e.lib){const seen=new Set();for(const n of e.p)for(const q of(g.POSE_TABLE[n]||{}).props||[]){const j=JSON.stringify(q);if(!seen.has(j)&&!props.some(z=>JSON.stringify(z)===j)){seen.add(j);props.push(q.slice());}}
   for(const n of['handL','handR'])if(!keys.every(k=>k[n].xr))keys.forEach(k=>{delete k[n].xr;});
-  for(const p of props)if(p[0]==='sph'&&p[5]!==undefined){const k=keys[p[5]];g.settle(B,k);const w=s=>B.p[B.ix['f31'+s]].clone().lerp(B.p[B.ix['hand'+s]],.25).addScaledVector(B.side[s].n0.clone().applyQuaternion(B.q[B.ix['hand'+s]]),.03);const m=p[1]==='M'?w('L').add(w('R')).multiplyScalar(.5):w(p[1]);p[7]=[m.x+p[4][0],m.y+p[4][1],m.z+p[4][2]];}
+  for(const p of props)if(p[0]==='sph'&&p[5]!==undefined){const k=keys[p[5]];g.settle(B,k);const w=s=>B.p[B.ix['f31'+s]].clone().lerp(B.p[B.ix['hand'+s]],.25).addScaledVector(B.side[s].n0.clone().applyQuaternion(B.q[B.ix['hand'+s]]),.03);const q=p[1].h?p[1].h[p[5]]:p[1],m=q==='M'?w('L').add(w('R')).multiplyScalar(.5):w(q);p[7]=[m.x+p[4][0],m.y+p[4][1],m.z+p[4][2]];}
   const o={keys,ph,hold,props,az:last._view??VIEW[last._kind]??1.05,kind:last._kind};if(e.tm)o.tm=e.tm;if(e.pic!==undefined)o.pic=e.pic;return o;}
  return{keys,ph,hold,props,el:flatR?.35:undefined,az:flatR?.95:last._view!==undefined?last._view:pull?(kinds.has('bar1')?2.75:2.3):VIEW[last._kind]??1.1,kind:last._kind};
 };
