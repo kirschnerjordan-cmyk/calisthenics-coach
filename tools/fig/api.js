@@ -13,8 +13,8 @@ function frame(n){raf=0;const h=top();if(!h)return;const dt=Math.min(.05,Math.ma
  if(!h.paused&&!document.hidden){h.t=(h.t+dt*h.speed)%stage.total;h.dirty=true;}
  if(h.dirty){h.dirty=false;draw(h);}
  if(!h.paused)kick();}
-function draw(h){const[u,b]=stage.where(h.t);stage.at(u,b);stage.render();h.onFrame&&h.onFrame(stage.f,stage.m);}
-function use(h){h.host.appendChild(stage.r.domElement);stage.set(g.MOVES[h.id],h.ph);if(h.cam){stage.az=h.cam[0];stage.elv=h.cam[1];stage.zoom=h.cam[2];}size(h);h.dirty=true;draw(h);h.dirty=false;kick();}
+function draw(h){const[u,b]=stage.where(h.t);stage.at(u,b);stage.render();const o=h.paused?1:stage.fade(h.t);if(o!==h.o)stage.r.domElement.style.opacity=h.o=o;h.onFrame&&h.onFrame(stage.f,stage.m);}
+function use(h){h.o=-1;h.host.appendChild(stage.r.domElement);stage.set(g.MOVES[h.id],h.ph);if(h.cam){stage.az=h.cam[0];stage.elv=h.cam[1];stage.zoom=h.cam[2];}size(h);h.dirty=true;draw(h);h.dirty=false;kick();}
 function size(h){const w=h.host.clientWidth,q=h.host.clientHeight;if(w&&q){stage.resize(w,q);h.dirty=true;}}
 g.Figure={load,has:id=>!!(g.MOVES&&g.MOVES[id]),
  attach(host,o){const h={host,t:0,speed:1,paused:false,dirty:true,...o};const prev=top();if(prev)prev.cam=[stage.az,stage.elv,stage.zoom];stack.push(h);

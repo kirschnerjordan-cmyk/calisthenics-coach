@@ -74,7 +74,7 @@ const La='lats biceps.7 rhomb.6 lowtraps.5',seat=(o)=>sit({view:1.15,L:{ankle:[.
 const pT=(x,n=1,o)=>({x,dy:.42,dz:.12,d:[0,1,.15],n:n===0?[-1,0,0]:[0,-.1*n,n],po:[.8,-.3,-.3],...o}),pL=(x,n=1,o)=>({x,dy:-.03,dz:.18,d:[0,1,.15],n:n===0?[-1,0,0]:[0,-.1*n,n],po:[.7,-1,-.4],...o});
 const pd=(a,b,hw,pi=-14)=>[P(seat({pitch:-3,sh:{el:10},arms:a}),LP(hw)),P(seat({pitch:pi,sh:{el:-6},arms:b}),LP(hw))];
 m('Close-Grip Front Lat Pulldown',pd(pT(.12),pL(.13,1,{dy:-.08}),.5),'Hands closer than the shoulders, arms long|Pull to the upper chest, elbows down',La);
-m('Underhand Cable Pulldowns',pd(pT(.17,-1),pL(.18,-1,{dy:-.09,po:[.3,-1,-.4]}),.5),'Palms face you, shoulder width|Pull to the upper chest, elbows close to the sides','lats biceps.9 rhomb.6');
+m('Underhand Cable Pulldowns',pd(pT(.17,-1,{po:[.35,-.3,1]}),pL(.18,-1,{dy:-.09,po:[.3,-1,-.4]}),.5),'Palms face you, shoulder width|Pull to the upper chest, elbows close to the sides','lats biceps.9 rhomb.6');
 m('V-Bar Pulldown',pd(pT(.05,0),pL(.05,0,{dy:-.11,dz:.19}),.09),'Palms face each other on the V-bar|Lean back slightly and pull it to the chest',La);
 m('Wide-Grip Pulldown Behind The Neck',[P(seat({pitch:12,sp:[0,0,0,8,10],arms:pT(.42,1,{dy:.38,dz:.04})}),['cable',2.12,.10,.5,.82]),P(seat({pitch:14,sp:[0,0,0,10,12],sh:{el:-6},arms:{x:.42,dy:.07,dz:-.08,d:[0,1,0],n:[0,0,1],po:[.8,-1,-.2]}}),['cable',2.12,.10,.5,.82])],'Wide grip, lean slightly forward|Pull the bar down behind the head to the neck','lats biceps.6 rhomb.7 traps.4');
 const oneL=T1(.12,.50,2.05);

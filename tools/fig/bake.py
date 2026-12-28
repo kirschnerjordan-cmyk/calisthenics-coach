@@ -11,7 +11,7 @@ window.cap=(w,h)=>{S.resize(w,h);S.render();return S.r.domElement.toDataURL('ima
 const free=(x,y,z)=>({free:1,off:0,d:[0,-1,0],n:[-.35,0,1],curl:[14,18,12],pole:[.6,-.4,-.7],p:[x,y,z],fr:.975});
 const L={hip:0,knee:3,add:0,foot:-3,toe:0};
 const P={pitch:0,roll:0,tilt:0,root:[0,.93,0],spine:[0,0,0,0,0],sh:{el:0,pro:0},legL:L,legR:{...L},handL:free(.35,.93,.02),handR:free(.35,.93,.02)};
-window.stand=(m,az)=>{S.mv={keys:[P],ph:[0],props:[],az};S.ph=[{m}];S.props([]);S.dyn=[];B.oneSide('');S.at(0);S.floor.visible=false;S.bb=[[-.47,.0,-.2],[.47,1.80,.2]];S.az=az;S.elv=.02;S.zoom=1.10;const r=cap(300,620);S.floor.visible=true;return r;};}"""
+window.stand=(m,az)=>{S.mv={keys:[P],ph:[0],props:[],az};S.plan(S.mv);S.ph=[{m}];S.props([]);S.dyn=[];B.oneSide('');S.at(0);S.floor.visible=false;S.bb=[[-.47,.0,-.2],[.47,1.80,.2]];S.az=az;S.elv=.02;S.zoom=1.10;const r=cap(300,620);S.floor.visible=true;return r;};}"""
 im=lambda b:Image.open(io.BytesIO(base64.b64decode(b))).convert('RGBA')
 # with a list of ids only those are built; the rest keep the moves they have
 old={}

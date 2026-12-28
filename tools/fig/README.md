@@ -9,9 +9,17 @@ One 3D body plays every exercise. A move is a short list of key positions; the f
 - `tricks.js`: flips, rolls and swings. These play one way on a clock, with a real jump arc while in the air. The notes at the top explain a position.
 - `engine.js`, `solve.js`, `stage.js`, `api.js`: what runs on the phone. `sh pack.sh` joins them into `public/fig/figure.js`.
 - `python3 bake.py ../../public/fig [id,id]` (after `sh pack.sh`): writes `moves.js`, the stills, thumbnails and muscle pictures. Needs `pip install playwright pillow`.
+- `tune.js`: runs while baking. It moves hands, bars and held weights out of the body, keeps wrists and elbows within reach, and picks for every stretch whether the arms swing from the joints or keep the hands on a line.
+- `python3 review.py out_prefix all|id,id|from:file.json [frames]`: builds moves from source, measures them (`audit.js`: speed jumps, sliding feet, limbs through the body, the floor or equipment, joints past their range) and draws a filmstrip of each. `frames` 0 measures only. All of them take about two minutes. `python3 audit.py` measures the baked `moves.js`.
 - `python3 check.py`: looks at 14 frames between every pair of positions and prints anything that goes through the floor, a bar or a bench, or a hand that leaves its grip.
 - `python3 hands.py [id,id]`: prints every move where a hand sinks more than 1.2 cm into a leg or the other arm, and where the two hands sit on top of each other. A hand resting on a thigh reads 2 to 3 cm.
 - `a_body.py`, `mh.py`, `b_fit.py`, `c_export.py`: rebuild `body.js` from the source models (clone Charleeh/ecorche into `ecorche/`, MakeHuman's `base.obj`, `default.mhskel`, `default_weights.mhw` and the two body targets into `makehuman/`). Needs `pip install bpy trimesh scipy`.
+
+How the motion works (`stage.js`, `plan` and `at`):
+- Each arm is kept as joint angles. A palm turns over through thumb-up, never the long way round.
+- A foot or hand that changes place on the floor is lifted, carried and put down. Hands leaving the floor lift before they travel. In moves with a clock (`tm`) a landing foot stands still from the moment it touches.
+- `glide: 1` on an exercise in `source.json` means the feet are meant to slide (sliders, splits).
+- A one-way move that ends somewhere else fades out and back in, so the loop never jumps.
 
 New moves also need an entry with a written how-to in `src/data/ex6.json`. Skills built from them go in `src/data/skills2.json`.
 
