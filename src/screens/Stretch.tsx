@@ -129,6 +129,29 @@ export default function StretchHome() {
       <Header title="Stretch" sub={done ? `Done for today${streak > 1 ? `. ${streak} days in a row.` : '.'}` : streak ? `${streak}-day streak. Keep it going.` : 'Loosen up, or follow the plan you were given.'} />
       <Btn block onClick={() => setCalendar(true)}><Icon n="chart" size={16} />Stretch calendar</Btn>
       {calendar && <HistorySheet open only="stretch" onClose={() => setCalendar(false)} />}
+      <h2>Stretch a muscle</h2>
+      <section className="card">
+        <p className="muted small">Pick your whole body, half of it, or just what feels tight.</p>
+        <div className="grid3" role="group" aria-label="Body to stretch">
+          {(Object.keys(ROUTINES) as RoutineId[]).map(id => { const on = body === id; return <button key={id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setBody(on ? null : id); setAreas([]); }}>{ROUTINES[id].n.replace(' stretch', '')}</button>; })}
+        </div>
+        <Field label="Find a stretch">{i => <input id={i} className="inp" maxLength={60} autoComplete="off" placeholder="e.g. hip flexor" value={query} onChange={e => setQuery(e.target.value)} />}</Field>
+        {q && hits.length > 0 && <StretchList ids={hits} />}
+        {q.length >= 3 && hits.length === 0 && <>
+          <p className="note info">We don’t have “{query.trim()}” yet.</p>
+          {signedIn ? <>
+            <ReferenceBox value={ref} onChange={setRef} />
+            <Btn kind="pri" block onClick={sendMissing}>Send request</Btn>
+          </> : <p className="small muted">Sign in to request a video of it.</p>}
+        </>}
+        <div className="chips" role="group" aria-label="Areas to stretch">
+          {AREAS.map(a => { const on = areas.includes(a.id); return <button key={a.id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setAreas(on ? areas.filter(x => x !== a.id) : [...areas, a.id]); setBody(null); }}>{a.n}</button>; })}
+        </div>
+        {picked && pickedId && <>
+          <Btn kind="pri" block onClick={() => start(pickedId)}><Icon n="play" size={16} />Start · about {minutesOf(pickedId)} min</Btn>
+          <StretchList ids={picked.ids} />
+        </>}
+      </section>
       <div className="row between"><h2>My routines</h2>{S.myRoutines.length > 0 && <Btn small onClick={() => setEdit('new')}><Icon n="plus" size={16} />New routine</Btn>}</div>
       {!S.myRoutines.length && <section className="card">
         <p className="muted">Got stretches from a trainer or physical therapist? Add them here with your own times or reps.</p>
@@ -149,29 +172,6 @@ export default function StretchHome() {
           </section>
         );
       })}
-      <h2>Stretch a muscle</h2>
-      <section className="card">
-        <p className="muted small">Pick your whole body, half of it, or just what feels tight.</p>
-        <Field label="Find a stretch">{i => <input id={i} className="inp" maxLength={60} autoComplete="off" placeholder="e.g. hip flexor" value={query} onChange={e => setQuery(e.target.value)} />}</Field>
-        {q && hits.length > 0 && <StretchList ids={hits} />}
-        {q.length >= 3 && hits.length === 0 && <>
-          <p className="note info">We don’t have “{query.trim()}” yet.</p>
-          {signedIn ? <>
-            <ReferenceBox value={ref} onChange={setRef} />
-            <Btn kind="pri" block onClick={sendMissing}>Send request</Btn>
-          </> : <p className="small muted">Sign in to request a video of it.</p>}
-        </>}
-        <div className="grid3" role="group" aria-label="Body to stretch">
-          {(Object.keys(ROUTINES) as RoutineId[]).map(id => { const on = body === id; return <button key={id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setBody(on ? null : id); setAreas([]); }}>{ROUTINES[id].n.replace(' stretch', '')}</button>; })}
-        </div>
-        <div className="chips" role="group" aria-label="Areas to stretch">
-          {AREAS.map(a => { const on = areas.includes(a.id); return <button key={a.id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => { setAreas(on ? areas.filter(x => x !== a.id) : [...areas, a.id]); setBody(null); }}>{a.n}</button>; })}
-        </div>
-        {picked && pickedId && <>
-          <Btn kind="pri" block onClick={() => start(pickedId)}><Icon n="play" size={16} />Start · about {minutesOf(pickedId)} min</Btn>
-          <StretchList ids={picked.ids} />
-        </>}
-      </section>
       {edit && <RoutineSheet id={edit === 'new' ? null : edit} newId={`r_${uid()}`} onClose={close} />}
     </main>
   );
