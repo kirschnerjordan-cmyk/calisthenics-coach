@@ -4,7 +4,7 @@ import { addDays, dowOf, fmt, todayStr, toStr, parseD } from '../engine/dates';
 import { cardioName, cardioType, distText } from '../engine/stats';
 import { doneSets, logSets } from '../engine/training';
 import { exOf } from '../engine/library';
-import { fmtW, hms } from '../engine/units';
+import { fmtW, hms, repsText } from '../engine/units';
 import { findStretch } from '../engine/stretch';
 import type { State } from '../engine/types';
 import { IconBtn, Sheet } from './kit';
@@ -73,19 +73,19 @@ export function HistorySheet({ open, onClose, only }: { open: boolean; onClose: 
           <div key={l.id} className="line">
             <b>{l.title || 'Workout'}</b>
             {l.entries.filter(e => doneSets(e).length).map((e, i) => (
-              <span key={i} className="small muted">{exOf(S, e.exId).n}: {doneSets(e).map(s => (s.reps != null && s.reps !== '' ? `${s.reps} reps` : s.sec ? `${s.sec} s` : 'done')).join(', ')}</span>
+              <span key={i} className="small muted">{exOf(S, e.exId).n}: {doneSets(e).map(s => (s.reps != null && s.reps !== '' ? repsText(s.reps) : s.sec ? `${s.sec} s` : 'done')).join(', ')}</span>
             ))}
           </div>
         ))}
         {!stretch && gym.map(l => (
           <div key={l.id} className="line">
             <b>{l.title}</b>
-            {l.entries.map(e => <span key={e.id} className="small muted">{e.name}: {e.sets.map(s => [s.reps != null ? `${s.reps} reps` : '', s.kg != null ? fmtW(s.kg, S.settings.units) : ''].filter(Boolean).join(' × ')).join(', ')}</span>)}
+            {l.entries.map(e => <span key={e.id} className="small muted">{e.name}: {e.sets.map(s => [s.reps != null ? repsText(s.reps) : '', s.kg != null ? fmtW(s.kg, S.settings.units) : ''].filter(Boolean).join(' × ')).join(', ')}</span>)}
           </div>
         ))}
         {!stretch && runs.map(r => <div key={r.id} className="line"><b>{cardioName(r)}</b><span className="small muted">{[r.km ? distText(cardioType(r), r.km, S.settings.units) : '', r.sec ? hms(r.sec) : ''].filter(Boolean).join(' · ')}</span></div>)}
         {stretch && stretched && <div className="line"><b>Stretched</b>
-          {moves.map(e => <span key={e.id} className="small muted">{findStretch(e.id, S.myStretches)?.n || 'Stretch'}: {e.reps ? `${e.sets} × ${e.reps} reps` : `${e.sets} × ${e.sec} s`}{e.kg ? `, ${fmtW(e.kg, S.settings.units)}` : ''}</span>)}
+          {moves.map(e => <span key={e.id} className="small muted">{findStretch(e.id, S.myStretches)?.n || 'Stretch'}: {e.reps ? `${e.sets} × ${repsText(e.reps)}` : `${e.sets} × ${e.sec} s`}{e.kg ? `, ${fmtW(e.kg, S.settings.units)}` : ''}</span>)}
         </div>}
         {(stretch ? !stretched : !logs.length && !gym.length && !runs.length) && <p className="muted small">Nothing logged.</p>}
       </section>

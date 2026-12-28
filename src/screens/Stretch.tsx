@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { data, restore, update, useS } from '../engine/store';
 import { AREAS, MORE_STRETCHES, ROUTINES, STRETCHES, WAKERS, areaRoutine, areaRouteId, doseOf, findStretch, minutesOf, needsWeight, routineOf, sideName, steps, stretchStreak, type RoutineId, type Step, type Stretch, type StretchDone } from '../engine/stretch';
 import { todayStr, uid } from '../engine/dates';
-import { fmtW, hms, wIn, wOut } from '../engine/units';
+import { fmtW, hms, repsText, wIn, wOut } from '../engine/units';
 import { check, num } from '../engine/validate';
 import { xpOf } from '../engine/xp';
 import { Bar, Btn, Field, Header, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
@@ -79,7 +79,7 @@ function StretchSheet({ s, onClose }: { s: Stretch; onClose: () => void }) {
     toast(inKg ? 'Weight saved.' : 'Weight removed.');
   };
   const rows = S.stretchLog.filter(e => e.id === s.id).slice(-10).reverse()
-    .map(e => ({ date: e.date, text: [e.each?.some(n => n !== e.each![0]) ? `${e.each.join(', ')} reps` : `${e.sets} × ${e.reps ? `${e.each?.[0] ?? e.reps} reps` : `${e.sec} s`}`, e.kg ? fmtW(e.kg, u) : ''].filter(Boolean).join(' · ') }));
+    .map(e => ({ date: e.date, text: [e.each?.some(n => n !== e.each![0]) ? repsText(e.each.join(', ')) : `${e.sets} × ${e.reps ? repsText(e.each?.[0] ?? e.reps) : `${e.sec} s`}`, e.kg ? fmtW(e.kg, u) : ''].filter(Boolean).join(' · ') }));
   return (
     <Sheet open onClose={onClose} title={s.n}>
       {demo ? <DemoPlayer id={demo.id} label={s.n} /> : <NoVideo />}

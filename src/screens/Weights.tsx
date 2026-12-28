@@ -505,7 +505,7 @@ export default function WeightsScreen() {
               <button type="button" onClick={() => start({ editId: l.id, day: l.date, title: l.title, rows: rowsOf(l, u), rest: null })} aria-label={`Edit ${l.title} on ${fmtShort(l.date)}`}>
                 <span className="grow">
                   <b>{l.title} · {fmtShort(l.date)}</b>
-                  <span className="small muted num">{l.entries.length} {l.entries.length === 1 ? 'lift' : 'lifts'} · {setCount(l)} sets{volumeOf(l) ? ` · ${Math.round(wOut(volumeOf(l), u)).toLocaleString('en-US')} ${u.w} lifted` : ''}</span>
+                  <span className="small muted num">{l.entries.length} {l.entries.length === 1 ? 'lift' : 'lifts'} · {setCount(l)} {setCount(l) === 1 ? 'set' : 'sets'}{volumeOf(l) ? ` · ${Math.round(wOut(volumeOf(l), u)).toLocaleString('en-US')} ${u.w} lifted` : ''}</span>
                 </span>
                 <Icon n="edit" />
               </button>

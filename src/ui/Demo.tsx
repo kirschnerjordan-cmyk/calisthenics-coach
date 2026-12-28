@@ -5,7 +5,7 @@ import { exOf } from '../engine/library';
 import { useS } from '../engine/store';
 import { doneSets } from '../engine/training';
 import { fmtShort } from '../engine/dates';
-import { fmtW } from '../engine/units';
+import { fmtW, repsText } from '../engine/units';
 import type { SetLog } from '../engine/types';
 import { Icon, IconBtn, Sheet } from './kit';
 
@@ -187,7 +187,7 @@ export function HowToSheet({ id, onClose }: { id: string | null; onClose: () => 
   if (!id) return null;
   const past = S.logs.flatMap(l => l.entries.filter(e => e.exId === id && doneSets(e).length).map(e => ({ date: l.date, sets: doneSets(e) })))
     .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10);
-  const one = (s: SetLog) => [s.sec ? `${s.sec} s` : s.reps != null && s.reps !== '' ? `${s.reps} reps` : 'done', s.kg ? fmtW(+s.kg, S.settings.units) : '', s.assistKg ? `${fmtW(+s.assistKg, S.settings.units)} help` : ''].filter(Boolean).join(' · ');
+  const one = (s: SetLog) => [s.sec ? `${s.sec} s` : s.reps != null && s.reps !== '' ? repsText(s.reps) : 'done', s.kg ? fmtW(+s.kg, S.settings.units) : '', s.assistKg ? `${fmtW(+s.assistKg, S.settings.units)} help` : ''].filter(Boolean).join(' · ');
   return (
     <Sheet open onClose={onClose} title={exOf(S, id).n}>
       {hasDemo(id) ? <DemoPlayer id={id} /> : <NoVideo />}<HowToText id={id} open />

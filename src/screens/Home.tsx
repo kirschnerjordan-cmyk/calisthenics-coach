@@ -49,7 +49,7 @@ function DaySheet({ date, onClose }: { date: string | null; onClose: () => void 
     <Sheet open onClose={onClose} title={fmt(date, { weekday: 'long', month: 'short', day: 'numeric' })}>
       {d.logs.map(l => (
         <div key={l.id} className="row line">
-          <div className="grow"><b>{l.title || S.sessions[l.kind || '']?.n || 'Workout'}</b><div className="small muted">{logSets(l)} sets{l.durSec ? ` · ${hms(l.durSec)}` : ''}{l.partial ? ' · ended early' : ''}</div></div>
+          <div className="grow"><b>{l.title || S.sessions[l.kind || '']?.n || 'Workout'}</b><div className="small muted">{plural(logSets(l), 'set')}{l.durSec ? ` · ${hms(l.durSec)}` : ''}{l.partial ? ' · ended early' : ''}</div></div>
           <IconBtn n="trash" label="Delete this workout" onClick={() => undoable('Workout deleted.', s => deleteLog(s, l.id))} />
         </div>
       ))}

@@ -1,3 +1,4 @@
+import { repsText } from './units';
 import { addDays, todayStr } from './dates';
 import type { State } from './types';
 
@@ -130,7 +131,7 @@ export const sideName = (x: Step) => x.side?.replace('side', partOf(x.s.n));
 export const needsWeight = (name: string) => /goblet|dumb ?bell|kettle ?bell|barbell|weighted/i.test(name);
 
 /** "30 s", "10 reps × 3, each leg". */
-export const doseOf = (s: Stretch) => `${s.reps ? `${s.reps} reps` : `${s.sec} s`}${s.rounds && s.rounds > 1 ? ` × ${s.rounds}` : ''}${s.sides ? `, each ${partOf(s.n)}` : ''}`;
+export const doseOf = (s: Stretch) => `${s.reps ? repsText(s.reps) : `${s.sec} s`}${s.rounds && s.rounds > 1 ? ` × ${s.rounds}` : ''}${s.sides ? `, each ${partOf(s.n)}` : ''}`;
 
 /** Days in a row with a stretch, counting back from today (or yesterday, if today is not done yet). */
 export function stretchStreak(S: State, today = todayStr()): number {

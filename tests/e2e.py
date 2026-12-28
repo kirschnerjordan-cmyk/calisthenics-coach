@@ -161,7 +161,7 @@ def _(t):
     p.get_by_label('Workout name').fill('Push day'); B('Save workout').click(); B('Start Push day').click()
     p.get_by_label('Barbell bench press set 1 reps').fill('8'); p.get_by_label('Barbell bench press set 1 weight in kg').fill('60')
     B(re.compile('Barbell bench press set 1 done')).click(); expect(p.locator('.restbar [role=timer]')).to_be_visible(); B('Skip rest').click(); expect(p.locator('.restbar')).to_have_count(0)
-    B('Close').last.click(); t.see('Session in progress'); B('Continue').click(); B('Finish and save').click(); t.see('1 lift · 1 sets · 480 kg lifted')
+    B('Close').last.click(); t.see('Session in progress'); B('Continue').click(); B('Finish and save').click(); t.see('1 lift · 1 set · 480 kg lifted')
     B('Start Push day').click(); t.see('Last time:'); expect(p.get_by_label('Barbell bench press set 1 reps')).to_have_attribute('placeholder', '8')
     B(re.compile('Barbell bench press set 1 done')).click(); expect(p.get_by_label('Barbell bench press set 1 weight in kg')).to_have_value('60'); B('Skip rest').click(); B('Finish and save').click(); t.see('2 sessions')
 @test('weights signed in: workout, request to admin, sync, reload, draft kept, second device', nets=('fast', 'slow'))

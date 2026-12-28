@@ -7,6 +7,8 @@ export const LB = 2.2046226218, MI = 1.609344, YD = 0.0009144;
 
 export const r1 = (n: number) => Math.round(n * 10) / 10;
 export const r2 = (n: number) => Math.round(n * 100) / 100;
+/** "1 rep", "8 reps". */
+export const repsText = (n: number | string) => `${n} ${+n === 1 ? 'rep' : 'reps'}`;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 export function cleanUnits(x: any): Units {

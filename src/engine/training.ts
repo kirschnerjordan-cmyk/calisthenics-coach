@@ -1,6 +1,6 @@
 import { addDays, dowOf, weekStart, todayStr } from './dates';
 import { exOf, isTimeEx, skillDef, allSkillKeys } from './library';
-import { METRIC, fmtW, r1 } from './units';
+import { METRIC, fmtW, r1, repsText } from './units';
 import type { Cardio, Entry, Log, Rx, SetLog, SkillLevel, State, Units, WeightLog } from './types';
 
 // ---------- basics ----------
@@ -58,7 +58,7 @@ function prMetric(S: State, id: string, e: Entry): Metric | null {
   const v = Math.max(...ds.map(s => setVal(S, id, s)));
   if (!(v > 0)) return null;
   const t = isTimeEx(S, id);
-  return { key: id + (d.opts ? '|' + (e.opt || 0) : ''), v, label: t ? 'Longest hold' : 'Most reps in a set', text: v => (t ? `${v} s` : `${v} reps`) };
+  return { key: id + (d.opts ? '|' + (e.opt || 0) : ''), v, label: t ? 'Longest hold' : 'Most reps in a set', text: v => (t ? `${v} s` : repsText(v)) };
 }
 
 export interface Best { v: number; date: string; exId: string; m: Metric }
