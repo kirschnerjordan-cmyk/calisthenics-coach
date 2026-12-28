@@ -154,7 +154,7 @@ def _(t):
     p.get_by_label('Find an exercise').fill('squat'); row('Barbell back squat').click()
     expect(p.locator('figure.demo[data-state=on]')).to_be_visible(timeout=20000); t.see('How to do it'); assert not t.overflow(), 'lift page scrolls sideways'
     B('Close').last.click(); p.get_by_label('Find an exercise').fill('machine bench'); row('Machine Bench Press').click(); expect(p.locator('figure.demo[data-demo=w_machine_bench_press][data-state=on]')).to_be_visible(timeout=20000)
-    B('Close').last.click(); p.get_by_label('Find an exercise').fill(''); B('Equipment and type').click(); B('Medicine ball').click(); t.see('17 exercises')
+    B('Close').last.click(); p.get_by_label('Find an exercise').fill(''); B('Equipment and type').click(); B('Medicine ball', exact=True).click(); t.see('17 exercises')
     p.go_back(); B('Build a workout').click(); p.get_by_label('Find an exercise').fill('bench press'); row('Barbell bench press').click()
     B('Add a lift').click(); p.get_by_label('Find an exercise').fill('viking press'); t.see('We don’t have “viking press” yet.'); B('Add “viking press”').click()
     p.get_by_label('Workout name').fill('Push day'); B('Save workout').click(); B('Start Push day').click()
