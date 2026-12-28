@@ -14,7 +14,7 @@ const thumbs = Object.keys(import.meta.glob('/public/fig/thumbs/*.webp'));
 describe('weights library', () => {
   it('is large, and a lift either has its own figure with every picture, or none at all', () => {
     expect(LIFTS.length).toBeGreaterThan(700);
-    expect(LIFTS.filter(l => l.fig).length).toBeGreaterThan(80);
+    expect(LIFTS.filter(l => !l.fig).map(l => l.n)).toEqual([]); // every library lift has its own video
     for (const l of LIFTS) {
       expect(GROUPS.some(g => g[0] === l.group) && GEAR.some(g => g[0] === l.gear) && KINDS.some(k => k[0] === l.kind), l.n).toBe(true);
       if (!l.fig) continue;
@@ -49,10 +49,11 @@ describe('weights library', () => {
     expect(searchLifts('glutes kettlebell').length).toBeGreaterThan(0);
     expect(searchLifts('zzzz')).toEqual([]);
   });
-  it('never shows a near match: a lift without its own figure has no picture', () => {
-    expect(findLift('Machine Bench Press')).toMatchObject({ fig: '' });
+  it('shows each lift its own figure, never a near match', () => {
+    expect(findLift('Machine Bench Press')?.fig).toBe('w_machine_bench_press'); expect(findLift('Cable Chest Press')?.fig).toBe('w_cable_chest_press'); expect(findLift('Clock Push-Up')?.fig).toBe('w_clock_push_up');
+    expect(findLift('Viking press')).toBeFalsy();
     expect(findLift('Ring Dips')?.fig).toBe('ring_dip');
-    expect(hasDemo('skin_the_cat')).toBe(false);
+    expect(hasDemo('skin_the_cat')).toBe(true);
   });
   it('keeps a person’s own lifts apart from the library', () => {
     const s = { myLifts: [] } as unknown as State;

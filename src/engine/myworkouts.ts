@@ -68,7 +68,7 @@ export function exercisesByCat(): Record<Cat, string[]> {
   const seen: Record<string, Partial<Record<Cat, { n: number; at: number }>>> = {};
   for (const s of Object.values(SKILLS)) s.levels.forEach((l, i) => {
     const e = l.ex?.[0];
-    if (!e || !s.cat || !Object.hasOwn(EX, e)) return;
+    if (!e || !s.cat || !out[s.cat] || !Object.hasOwn(EX, e)) return; // some skills (splits) sit in no section
     const c = ((seen[e] ||= {})[s.cat] ||= { n: 0, at: 1e9 });
     c.n++; c.at = Math.min(c.at, (s.diff ?? 5) * 100 + i);
   });

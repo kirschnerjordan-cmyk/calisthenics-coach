@@ -23,7 +23,8 @@ m('Body-Up',[FP(),PU(0,.2,{root:[0,.42,-.05],pitch:73,arms:el({po:[.2,-.2,-1]})}
 m('Butt-Ups',[FP({sp:[4,4,4,-4,-6]}),{...FP(),root:[0,.60,-.18],pitch:112,sp:[8,8,8,2,2]}],'Forearm plank, back slightly rounded|Lift the glutes to the ceiling, squeeze the abs, then lower','abs serratus.5');
 const sp1=k=>({k:'raw',lib:1,view:.95,root:[0,.40,-.06],pitch:71,twist:0});
 const sP=mirror(PU(0,.24,{root:[.10,.53,-.09],pitch:61,twist:-88,sp:[0,0,0,0,0],L:{ankle:[.05,.075,-.84],pole:[1,0,0],foot:20},R:{ankle:[.02,.17,-.80],pole:[1,.2,0],foot:20},arms:[fh(.13,.40),{dir:[-.15,1,.05],len:.97,d:[0,1,0],n:[0,0,1],po:[.5,0,-1],open:1,curl:[6,6,6]}]}));
-m('Push Up to Side Plank',[PU(0,.24),PU(1,.24),PU(0,.24),sP,PU(0,.24)].map(p=>({...p,view:.7})),'Push-up position|Lower the chest|Press up|Turn to one side and reach the free arm to the ceiling|Come back, then turn the other way next time','chest triceps.7 obliques.8 abs.6',{e:[.4,1,.6,1,.4]});
+const sM=mirror(PU(0,.24,{root:[.05,.48,-.05],pitch:66,twist:-34,sp:[0,0,0,0,0],L:{ankle:[.07,.13,-.84],pole:[.5,-.5,0],foot:40},R:{ankle:[.05,.19,-.82],pole:[.5,-.5,0],foot:40},arms:[fh(.18,.40),{dir:[.75,-.45,.15],len:.8,d:[.5,-.2,.8],n:[0,-1,0],po:[.6,0,-1],open:1,curl:[6,6,6]}]}));
+m('Push Up to Side Plank',[PU(0,.24),PU(1,.24),PU(0,.24),sM,sP,PU(0,.24)].map(p=>({...p,view:.7})),'Push-up position|Lower the chest|Press up|Turn to one side and reach the free arm to the ceiling|Come back, then turn the other way next time','chest triceps.7 obliques.8 abs.6',{e:[.4,1,.6,1,.4],ph:[0,1,2,2.5,3,4]});
 const cr0=(s,o)=>({...PU(.75,.27),...o});
 const kn=k=>({...PU(.7,.27),view:.7,L:{ankle:[.34,.20,-.12],pole:[1,.1,.8],foot:40,toe:0},R:{...PU(0).L}});
 m('Spider Crawl',[{...PU(.55,.27),view:.7},kn(),{...PU(.55,.27),view:.7},mirror(kn())],'Low push-up position, elbows bent|Bring one knee out toward the elbow|Return the foot|Then the other knee','abs obliques.8 chest.6 hipflex.6',{e:[.6,1,.6,1]});

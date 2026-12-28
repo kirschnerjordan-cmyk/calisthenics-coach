@@ -2,7 +2,7 @@
 # Needs Free Exercise DB's dist/exercises.json (The Unlicense) as the first argument. Its photos are not used.
 import json,re,sys,os,collections
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=HERE+'/../..'
-src=json.load(open(sys.argv[1]));demos=json.load(open(ROOT+'/src/data/demos.json'))['ex'];own=json.load(open(ROOT+'/src/data/ex7.json'))
+src=json.load(open(sys.argv[1]));demos=json.load(open(ROOT+'/src/data/demos.json'))['ex'];own=json.load(open(ROOT+'/src/data/ex7.json'));lib=json.load(open(HERE+'/own.json'))
 GROUP={'chest':'chest','lats':'back','middle back':'back','lower back':'back','traps':'back','shoulders':'shoulders','neck':'shoulders','biceps':'arms','triceps':'arms','forearms':'arms',
  'quadriceps':'legs','hamstrings':'legs','glutes':'legs','calves':'legs','adductors':'legs','abductors':'legs','abdominals':'core'}
 EQUIP={'barbell':'barbell','e-z curl bar':'barbell','dumbbell':'dumbbell','cable':'cable','machine':'machine','kettlebells':'kettlebell','body only':'body',None:'body','bands':'other','medicine ball':'other','exercise ball':'other','other':'other','foam roll':'other'}
@@ -46,10 +46,12 @@ for x in src:
     fig=EXACT.get(low) or ''
     if fig and fig in OWN:alias[fig].append(n);seen.add(norm(n));continue
     assert not fig or fig in demos,fig
+    fig=fig or lib.get(n,'')  # figures drawn for this list: tools/fig/lib, written by lib.mjs
+    assert not fig or fig in demos,fig
     # a lift with no figure of its own is listed with no picture: a near match is never shown in its place
     seen.add(norm(n));out.append([n,GROUP[mus],mus,eq,fig,TYPE[x['category']]])
 for r in out:
-    if r[4] and alias.get(r[4]):r.append(sorted(set(alias[r[4]])))
+    if r[4] and alias.get(r[4]):r.append(sorted(set(alias.pop(r[4]))))
 out.sort(key=lambda r:r[0].lower())
 json.dump(out,open(ROOT+'/src/data/lifts.json','w'),ensure_ascii=False,separators=(',',':'))
 print(len(out),'lifts;',sum(1 for r in out if r[4]),'with a figure');print(collections.Counter(r[1] for r in out),collections.Counter(r[3] for r in out),collections.Counter(r[5] for r in out))

@@ -367,7 +367,7 @@ g.solvePose=(B,D,name,m={})=>{
   const lo=v?.62:.88,hi=v?1.30:1.92;P.handL={...GRIP,p:[0,hi,0],d:[-.75,0,.65],n:[-.65,0,-.75],pole:[.3,-.3,-1]};P.handR={...GRIP,p:[0,lo,0],d:[.75,0,.65],n:[.65,0,-.75],pole:[.3,-.3,-1]};
   const tl=v?.70:.975,tr=v?.90:.97;const er=()=>{B.pose(P);return (B.rs.L-tl)**2+(B.rs.R-tr)**2;};let h=.08;for(let i=0;i<160;i++){let e=er(),ok=0;for(const[k,q]of[[0,h],[0,-h],[1,h],[1,-h]]){P.root[k]+=q;const e2=er();if(e2<e){e=e2;ok=1;}else P.root[k]-=q;}if(!ok)h*=.5;}B.pose(P);break;}
  }
- if(!t.lib&&t.arms){B.pose(P);for(let i=0;i<3;i++){const h=g.libArms(B,t,P);const w=t.only||'LR';for(const s of w)P['hand'+s]=h[s];B.pose(P);}}
+ if(!t.lib&&t.arms&&typeof t.arms==='object'){B.pose(P);for(let i=0;i<3;i++){const h=g.libArms(B,t,P);const w=t.only||'LR';for(const s of w)P['hand'+s]=h[s];B.pose(P);}}
  P._reach=[B.rs.L,B.rs.R];for(const s of'LR')if(P['hand'+s].free)P['hand'+s].fr=Math.min(.985,B.rs[s]);
  return P;};
 })(window);

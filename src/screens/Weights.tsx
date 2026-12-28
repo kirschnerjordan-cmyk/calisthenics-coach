@@ -142,7 +142,7 @@ export function LiftBrowser({ onPick, pickIcon }: { onPick: (name: string) => vo
       </div>
       {group !== 'mine' && <>
         <div className="chips" role="group" aria-label="Sort by">
-          {chip(video, 'Has a video', () => setVideo(!video))}
+          {WITH_VIDEO < LIFTS.length && chip(video, 'Has a video', () => setVideo(!video))}
           {chip(more || !!gear || !!kind, gear || kind ? 'Equipment and type ·' : 'Equipment and type', () => setMore(!more))}
         </div>
         {more && <>
@@ -394,7 +394,7 @@ export function WeightsLibrary() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <main className="screen acc-weights">
-      <Header title="Exercise library" sub={`${LIFTS.length} exercises with a how-to. ${WITH_VIDEO} have a moving video so far.`} back={() => go('/weights')} />
+      <Header title="Exercise library" sub={WITH_VIDEO === LIFTS.length ? `${LIFTS.length} exercises, each with a moving video and a how-to.` : `${LIFTS.length} exercises with a how-to. ${WITH_VIDEO} have a moving video so far.`} back={() => go('/weights')} />
       <LiftBrowser onPick={setOpen} pickIcon="chev" />
       <LiftSheet name={open} onClose={() => setOpen(null)} onAdd={n => { pending = n; setOpen(null); go('/weights'); }} />
     </main>

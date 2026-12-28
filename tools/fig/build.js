@@ -70,6 +70,7 @@ g.buildMove=(B,D,id,over)=>{
  // grips described the same way in every key
  for(const s of'LR'){const n='hand'+s;const off=keys.map(k=>k[n].off===0);if(off.some(x=>x)&&off.some(x=>!x))keys.forEach(k=>{B.pose(k);if(k[n].off!==0){const w=B.Ws[s];k[n].p=[w.x*(s==='L'?1:-1),w.y,w.z];k[n].off=0;}});
   if(new Set(keys.map(k=>!!k[n].free)).size>1)keys.forEach(k=>{if(k[n].free)delete k[n].free;});const th=keys.find(k=>k[n].thumb);if(th)keys.forEach(k=>{if(!k[n].thumb)k[n].thumb=[[.75,.2,.6],[.85,.25,.4],[.9,.25,.3]];});}
+ if(id==='oael_assisted')keys.forEach(k=>{for(const s of'LR'){const h=k['hand'+s];if(h.free){delete h.free;Object.assign(h,{p:[.52,.165,.50],off:0,d:[.35,-.86,.36],n:[-.1,-.4,-.9],curl:[14,10,6],pole:[.5,.6,-.6]});}}});
  keys.forEach(k=>{k.roll=k.roll||0;k.tilt=k.tilt||0;});
  // measure: extents, contacts, props
  const N=B.names,mm=(f)=>{let a=[9,9,9],b=[-9,-9,-9];for(let i=0;i<B.n;i++)if(!f||f(N[B.A.ci[i*4]]))for(let k=0;k<3;k++){const v=B.cur[i*3+k];a[k]=Math.min(a[k],v);b[k]=Math.max(b[k],v);}return[a,b];};

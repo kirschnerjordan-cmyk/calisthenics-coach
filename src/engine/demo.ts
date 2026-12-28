@@ -7,8 +7,8 @@ import type { State } from './types';
 // It looks for the step's own exercise, then a move with the same name, then the closest name, then one of the same type.
 
 const DEMOS = demos.ex as unknown as Record<string, { n?: string }>;
-/** Moves whose figure showed something else (the two-arm version, or only the end position). They say "No video yet" until their own figure is built. */
-const NO_VIDEO = new Set(['oael_assisted', 'skin_the_cat']);
+/** Moves whose figure shows something else (another version, or only the end position). They say "No video yet" until their own figure is built. None right now. */
+const NO_VIDEO = new Set<string>();
 export const hasDemo = (id: string | null | undefined): id is string => !!id && Object.hasOwn(DEMOS, id) && !NO_VIDEO.has(id);
 export const demoName = (id: string) => DEMOS[id]?.n || EX[id]?.n || id;
 
