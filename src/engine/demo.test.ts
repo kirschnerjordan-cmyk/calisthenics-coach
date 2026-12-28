@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import demos from '../data/demos.json';
 import { EX, SKILLS, blankState } from './library';
 import { demoFor, demoName, hasDemo, stepDemo, stretchDemo } from './demo';
+import { CARDIO } from './stats';
+import { CARDIO_HOW } from './cardioHow';
 import { buildSteps } from './skillbuild';
 
 const glob = (o: Record<string, unknown>) => new Set(Object.keys(o).map(f => f.split('/').pop()!.replace('.webp', '')));
@@ -45,6 +47,13 @@ describe('exercise figures', () => {
   });
   it('has a moving figure for every built-in exercise, with none left waiting', () => {
     expect(Object.keys(EX).filter(id => !hasDemo(id))).toEqual([]);
+  });
+  it('shows a moving figure, steps and mistakes for every cardio activity that is one movement', () => {
+    for (const a of CARDIO) {
+      const how = CARDIO_HOW[a.id];
+      if (a.id === 'hiit' || a.id === 'other') { expect(how).toBeUndefined(); continue; }
+      expect(hasDemo(how!.fig), a.n).toBe(true); expect(how!.i.length, a.n).toBeGreaterThan(2); expect(how!.x.length, a.n).toBeGreaterThan(1);
+    }
   });
   it('keeps the exercise of every built-in step', () => {
     const S = blankState();

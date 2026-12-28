@@ -50,7 +50,7 @@ class Stage{
  }
  /** u runs along the key positions, 0 to n-1 */
  at(u,breath=0){const K=this.mv.keys,n=K.length-1;u=clamp(u,0,n);this.u=u;const i=Math.min(Math.max(0,n-1),Math.floor(u)),t=u-i;
-  const T=this.mv.tm,TT=this.T,h=(j,k)=>Math.max(.05,TT[Math.min(n,k)]-TT[Math.max(0,j)]),e=K[Math.min(n,i+1)],hs=[h(i-1,i),h(i,i+1),h(i+1,i+2)],nb=X=>[X[Math.max(0,i-1)],X[i],X[Math.min(n,i+1)],X[Math.min(n,i+2)]];
+  const T=this.mv.tm,TT=this.T,h=(j,k)=>Math.max(.05,TT[Math.min(n,k)]-TT[Math.max(0,j)]),e=K[Math.min(n,i+1)],hs=[h(i-1,i),h(i,i+1),h(i+1,i+2)],cy=this.mv.cyc,nb=X=>[X[i?i-1:cy?n-1:0],X[i],X[Math.min(n,i+1)],X[i+2<=n?i+2:cy?i+2-n:n]];if(cy){if(!i)hs[0]=T[n]-T[n-1];if(i===n-1)hs[2]=T[1]-T[0];}
   const P=n?cam(...nb(K),t,hs):JSON.parse(JSON.stringify(K[0]));
   const way=this.mv.way;for(const s of'LR'){const j=n?cam(...nb(this.J.map(x=>x[s])),t,hs):{...this.J[0][s]};const w=way&&way[i];j.way=(Array.isArray(w)?w[s==='L'?0:1]:w)?1:0;P['hand'+s].J=j;}
   // a detour that carries the hands around the body between two positions
@@ -74,11 +74,11 @@ class Stage{
  /** seconds up and back down: a move with several positions takes as long as its distances need */
  get span(){const n=this.mv.keys.length-1,s=Math.max(1,Math.min(n,3)*.72);return n>1?Math.max(s,this.T[n]/1.15):s;}
  /** seconds for a full cycle, and where the move is at second t */
- get total(){if(this.mv.tm)return .5+this.mv.tm[this.mv.keys.length-1]+.9;const s=this.span;return this.mv.hold?(this.mv.still?4:1.2*s+3.4+1.1*s+.5):.4+1.15*s+.45+1.7*s;}
+ get total(){if(this.mv.cyc)return this.mv.tm[this.mv.keys.length-1];if(this.mv.tm)return .5+this.mv.tm[this.mv.keys.length-1]+.9;const s=this.span;return this.mv.hold?(this.mv.still?4:1.2*s+3.4+1.1*s+.5):.4+1.15*s+.45+1.7*s;}
  /** x from 0 to 1 along the move, by time instead of by position */
  along(x){const T=this.T,n=T.length-1,v=(n>1?glide(x):ease(x))*T[n];if(v>=T[n])return n;let i=0;while(i<n-1&&T[i+1]<=v)i++;return i+(v-T[i])/(T[i+1]-T[i]);}
  where(t){const n=this.mv.keys.length-1,s=this.span;t=((t%this.total)+this.total)%this.total;
-  if(this.mv.tm){const T=this.mv.tm;t-=.5;if(t<=0)return[0,0];if(t>=T[n])return[n,0];let i=0;while(T[i+1]<=t)i++;return[i+(t-T[i])/(T[i+1]-T[i]),0];}
+  if(this.mv.tm){const T=this.mv.tm;if(!this.mv.cyc)t-=.5;if(t<=0)return[0,0];if(t>=T[n])return[n,0];let i=0;while(T[i+1]<=t)i++;return[i+(t-T[i])/(T[i+1]-T[i]),0];}
   if(this.mv.still)return[n*(.5-.5*Math.cos(t/4*Math.PI*2)),0];
   if(this.mv.hold){if(t<.5)return[0,0];t-=.5;if(t<1.2*s)return[this.along(t/(1.2*s)),0];t-=1.2*s;if(t<3.4)return[n,Math.sin(t/3.4*Math.PI*2)];t-=3.4;return[this.along(1-clamp(t/(1.1*s),0,1)),0];}
   const up=this.mv.slow?1.9*s:1.15*s,dn=this.mv.slow?1.0*s:1.7*s;if(t<.4)return[0,0];t-=.4;if(t<up)return[this.along(t/up),0];t-=up;if(t<.45)return[n,0];t-=.45;return[this.along(1-clamp(t/dn,0,1)),0];}
@@ -162,6 +162,8 @@ class Stage{
    if(k==='frame'){const o=[...Array(4)].map(()=>add(cyl(.02,st))),pl=[...Array(4)].map(()=>add(cyl(.2,dk))),f=a[0]||.55,bk=a[1]||.55;live(()=>{const L=palm('L'),R=palm('R'),e=(c,t)=>V(c.x,c.y,c.z+t);span(o[0],e(L,-bk),e(L,f));span(o[1],e(R,-bk),e(R,f));span(o[2],e(L,-bk),e(R,-bk));if(a[2])span(o[3],e(L,f),e(R,f));else span(o[3],e(L,-bk),e(R,-bk));pl.forEach((p,i)=>{const c=i%2?L:R,t=i<2?-bk+.12:f-.14;span(p,V(c.x+(i%2?.06:-.06),c.y,c.z+t),V(c.x+(i%2?.12:-.12),c.y,c.z+t));});});}
    if(k==='yoke'){const o=[...Array(7)].map(()=>add(cyl(.028,st))),pl=[0,1,2,3].map(()=>add(cyl(.2,dk)));live(()=>{const c=B.p[B.ix.chest],y=pt('M').y,z=c.z-.10,x=.62,b=.05+Math.max(0,B.p[B.ix.footL].y*0+.04);span(o[0],V(-x,y+.02,z),V(x,y+.02,z));[-x,x].forEach((s,i)=>{span(o[1+i],V(s,b,z),V(s,y+.35,z));span(o[3+i],V(s,b,z-.42),V(s,b,z+.42));});span(o[5],V(-x,y+.35,z),V(x,y+.35,z));span(o[6],V(-x,y+.02,z),V(x,y+.02,z));pl.forEach((p,i)=>{const s=i%2?1:-1;span(p,V(s*(x+.05),b+.18,z+(i<2?-.24:.24)),V(s*(x+.10),b+.18,z+(i<2?-.24:.24)));});});}
    if(k==='sl2'){const[dz,posts]=a,g0=new TH.Group();const bb=(x,y,z,X,Y,Z,m)=>{const o=new TH.Mesh(new TH.BoxGeometry(X,Y,Z),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g0.add(o);},cc=(A,Z,r,m)=>{const o=cyl(r,m);span(o,V(...A),V(...Z));o.castShadow=true;g0.add(o);};for(const s of[-1,1]){bb(s*.28,.03,0,.07,.06,.95,st);if(posts)cc([s*.28,.05,-.38],[s*.28,1.05,-.38],.022,ch);}bb(0,.08,0,.56,.04,.5,st);cc([0,.10,.05],[0,.42,.05],.024,ch);cc([0,.10,.05],[0,.145,.05],.22,dk);cc([0,.15,.05],[0,.195,.05],.22,dk);cc([0,.20,.05],[0,.245,.05],.22,dk);G.add(g0);live(()=>{g0.position.set(0,0,(typeof a[2]==='string'?pt(a[2]).z:a[2]||0)+dz);});}
+   if(k==='water'){const o=new TH.Mesh(new TH.BoxGeometry(1.5,.02,2.9),new TH.MeshStandardMaterial({color:0x2f8fd0,roughness:.25,transparent:true,opacity:.38,depthWrite:false}));o.position.set(0,a[0],.15);add(o);o.castShadow=false;}
+   if(k==='jr'){const n=40,o=[...Array(n)].map(()=>add(cyl(.007,blue)));live(()=>{const L=palm('L'),R=palm('R'),w=(this.u||0)/(this.mv.keys.length-1)*Math.PI*2*a[0],P=i=>{const f=i/n,b=Math.pow(Math.sin(Math.PI*f),.42),c=Math.cos(w);return V(L.x+(R.x-L.x)*f,L.y+(R.y-L.y)*f+b*c*(c<0?L.y-.018:1.12),L.z+(R.z-L.z)*f+b*Math.sin(w)*.95);};o.forEach((z,i)=>span(z,P(i),P(i+1)));});}
    if(k==='bro'){const n=16,o=['L','R'].map(()=>[...Array(n)].map(()=>add(cyl(.02,tan()))));const an=cy([-.1,.05,a[0]],[.1,.05,a[0]],.05,st);live(()=>{['L','R'].forEach((s,j)=>{const c=palm(s),sg=j?-1:1,P=i=>{const f=i/n,w=Math.sin(f*17-(this.u||0)*Math.PI*1.0+(a[1]?j*Math.PI:0))*.16*Math.sin(Math.PI*Math.min(1,f*1.15))*(1-f);return V(c.x*(1-f)+sg*.05*f,Math.max(.03,c.y*Math.pow(1-f,2.2)+.03+w),c.z+(a[0]-c.z)*f);};o[j].forEach((z,i)=>span(z,P(i),P(i+1)));});});}
    if(k==='tire'){const[R,th,hz]=a,o=add(new TH.Mesh(new TH.TorusGeometry(R-.13,.13,18,48),std(0x1b1d21,.95,0)));o.scale.z=th/.26;live(()=>{const h=pt('M'),t=Math.max(0,Math.min(Math.PI/2,Math.atan2(h.y-.10,hz-h.z)));o.position.set(0,R*Math.sin(t)+th/2*Math.cos(t),hz-R*Math.cos(t)+th/2*Math.sin(t));o.rotation.x=Math.PI/2+t;});}
    if(k==='gb'){const[y,z,r,x=0]=a,o=add(new TH.Mesh(new TH.SphereGeometry(r,36,26),std(0x5f7fae,.45,.05)));if(typeof z==='string')live(()=>{const m=pt(z);o.position.set(x,r,m.z+(a[4]||0));});else o.position.set(x,y??r,z);}

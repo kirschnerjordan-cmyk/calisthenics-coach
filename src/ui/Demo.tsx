@@ -22,7 +22,7 @@ const MUS = demos.mus as Record<string, string>;
 
 const BASE = import.meta.env.BASE_URL + 'fig/';
 /** Change this when anything in public/fig changes, so phones fetch the new files. */
-const VER = '15';
+const VER = '16';
 const pic = (kind: 'stills' | 'thumbs' | 'maps', id: string) => `${BASE}${kind}/${id}.webp?v=${VER}`;
 
 interface Handle { detach(): void; view(v: string): void; pause(p: boolean): void; slow(s: number): void; zoom(f: number): void }
@@ -162,12 +162,15 @@ export function Thumb({ id, onOpen }: { id: string | null | undefined; onOpen?: 
 /** Written steps and common mistakes. */
 export function HowToText({ id, open }: { id: string; open?: boolean }) {
   const ex = exOf(useS(), id);
-  if (!ex.i?.length && !ex.x?.length) return null;
+  return <Steps i={ex.i} x={ex.x} open={open} />;
+}
+export function Steps({ i, x, open }: { i?: string[]; x?: string[]; open?: boolean }) {
+  if (!i?.length && !x?.length) return null;
   return (
     <details open={open}>
       <summary>How to do it</summary>
-      {ex.i?.length ? <ol>{ex.i.map((t, i) => <li key={i}>{t}</li>)}</ol> : null}
-      {ex.x?.length ? <><p className="small muted">Common mistakes</p><ul>{ex.x.map((t, i) => <li key={i}>{t}</li>)}</ul></> : null}
+      {i?.length ? <ol>{i.map((t, n) => <li key={n}>{t}</li>)}</ol> : null}
+      {x?.length ? <><p className="small muted">Common mistakes</p><ul>{x.map((t, n) => <li key={n}>{t}</li>)}</ul></> : null}
     </details>
   );
 }

@@ -147,6 +147,15 @@ def _(t):
     t.p.set_viewport_size({'width': 1280, 'height': 800}); t.p.screenshot(path='/tmp/coach-desk.png')
     t.done()
 
+@test('cardio: every activity that is one movement shows its own moving figure')
+def _(t):
+    t.guest(); t.p.get_by_role('link', name='Cardio').click(); t.b('Set up a live run', True).click(); sheet = t.sheet()
+    for name, fig in [('Run', 'c_run'), ('Walk', 'c_walk'), ('Cycle', 'c_bike'), ('Swim', 'c_swim'), ('Hike', 'c_hike'), ('Row', 'c_row'), ('Elliptical', 'c_elliptical'), ('Stairs', 'c_stairs'), ('Jump rope', 'c_rope')]:
+        sheet.get_by_role('radio', name=name, exact=True).click()
+        expect(sheet.locator(f'figure.demo[data-demo={fig}][data-state=on]')).to_be_visible(timeout=30000)
+    assert not t.overflow(); t.p.screenshot(path='/tmp/cardio-figure.png')
+    sheet.get_by_role('radio', name='HIIT', exact=True).click(); expect(sheet.locator('figure.demo')).to_have_count(0)
+
 # ---------- Sign-in screen ----------
 @test('weights: library, own workout, rest timer, last time, missing lift, no near-match video')
 def _(t):

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { CARDIO_HOW } from '../engine/cardioHow';
+import { DemoPlayer, Steps } from '../ui/Demo';
 import { createStore, readJSON, writeJSON } from '../engine/tiny';
 import { activity, isSpeed, paceText } from '../engine/stats';
 import { data, useS } from '../engine/store';
@@ -74,6 +76,8 @@ export function LiveSheet({ open, initial, onClose, onStop }: { open: boolean; i
   const [sure, setSure] = useState(false);
   const discard = () => { put(null); setSure(false); onClose(); };
 
+  const how = CARDIO_HOW[act];
+
   return (
     <Sheet open={open} onClose={onClose} title={l ? 'Session in progress' : 'Start a live session'}>
       {!l ? <>
@@ -81,6 +85,10 @@ export function LiveSheet({ open, initial, onClose, onStop }: { open: boolean; i
         {activity(act).dist !== 'none' && <Toggle label="Track distance with GPS" on={gps} onChange={setGps} />}
         <p className="small muted">{activity(act).dist === 'none' ? 'You get the time and an estimate of the calories when you finish.' : <>GPS works best outdoors with the screen on, and your location never leaves this device. Without it, you type the distance in when you finish. Keep this page open while you move.</>}</p>
         <Btn kind="pri" block onClick={start}>Start</Btn>
+        {how && <section className="livehow" aria-label={`How to do it: ${activity(act).n}`}>
+          <DemoPlayer key={how.fig} id={how.fig} label={activity(act).n} />
+          <Steps i={how.i} x={how.x} />
+        </section>}
       </> : <>
         <p className="display num" role="timer" aria-live="off" style={{ textAlign: 'center', fontSize: 48, margin: '8px 0' }}>{hms(elapsedSec(l, now))}</p>
         <p className="row between line"><span className="muted">{activity(l.act).n}{l.pausedAt ? ' · paused' : ''}</span><b className="num">{l.gps ? fmtD(l.km, u) : activity(l.act).dist === 'none' ? '' : 'Distance on finish'}</b></p>

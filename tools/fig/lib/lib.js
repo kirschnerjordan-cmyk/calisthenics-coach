@@ -5,12 +5,12 @@
 const H=g.HANDS||{},GRIP=H.GRIP||{},FLATT=H.FLATT;
 const M=g.LIB={},SAME=g.LIB_SAME={},T=g.POSE_TABLE=g.POSE_TABLE||{};
 const slug=n=>'w_'+n.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-/** m(name, positions, 'caption|caption', 'main muscles, e.g. chest triceps.7', options). e: effort per caption, ph: caption shown at each position, tm: seconds (plays one way). */
-g.m=(n,ps,caps,mus,o={})=>{const id=slug(n);if(M[id])throw Error('twice '+n);const c=caps.split('|'),mm=mus.trim().split(/\s+/).map(q=>{const r=/^([a-z]+)([\d.]*)$/.exec(q);return[r[1],r[2]?+r[2]:1];});
+/** m(name, positions, 'caption|caption', 'main muscles, e.g. chest triceps.7', options). e: effort per caption, ph: caption shown at each position, tm: seconds (plays one way), cyc: runs round and round without a pause (first and last position are the same). */
+g.m=(n,ps,caps,mus,o={})=>{const id=o.id||slug(n);if(M[id])throw Error('twice '+n);const c=caps.split('|'),mm=mus.trim().split(/\s+/).map(q=>{const r=/^([a-z]+)([\d.]*)$/.exec(q);return[r[1],r[2]?+r[2]:1];});
  const eff=o.e||c.map((_,i)=>c.length===1?1:i===0?.4:i===c.length-1||c.length>2?1:.7);
  const ph=c.map((t,i)=>({c:t,m:Object.fromEntries(mm.map(([k,v])=>[k,Math.max(.1,Math.round(v*eff[i]*100)/100)]))}));
  const p=ps?ps.map((q,i)=>{if(typeof q==='string')return q;T[id+'#'+i]=q;return id+'#'+i;}):[];
- M[id]={n,p,ph,gk:'',lib:1,...(o.ph?{phx:o.ph}:ps&&ps.length!==c.length&&c.length>1?{phx:ps.map((_,i)=>i*(c.length-1)/(ps.length-1))}:{}),...(o.tm?{tm:o.tm}:{}),...(o.note?{note:o.note}:{}),...(o.one?{one:o.one}:{}),...(o.pic!==undefined?{pic:o.pic}:{}),...(o.gk?{gk:o.gk}:{}),...(o.rings?{rings:1}:{})};return id;};
+ M[id]={n,p,ph,gk:'',lib:1,...(o.ph?{phx:o.ph}:o.cyc?{phx:ps.map(()=>0)}:ps&&ps.length!==c.length&&c.length>1?{phx:ps.map((_,i)=>i*(c.length-1)/(ps.length-1))}:{}),...(o.tm?{tm:o.tm}:{}),...(o.note?{note:o.note}:{}),...(o.one?{one:o.one}:{}),...(o.pic!==undefined?{pic:o.pic}:{}),...(o.gk?{gk:o.gk}:{}),...(o.rings?{rings:1}:{}),...(o.cyc?{cyc:1}:{}),...(o.cardio?{cardio:1}:{})};return id;};
 /** the same movement as a figure the app already has */
 g.same=(n,id)=>{SAME[n]=id;};
 const merge=(a,b)=>({...a,...b,...(a.L&&b&&b.L?{L:{...a.L,...b.L}}:{}),...(b&&b.props?{props:b.props}:{})});

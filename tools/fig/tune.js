@@ -53,7 +53,7 @@ const tune=(mv,ph)=>{const K=mv.keys,n=K.length-1,sk=B.skin,two=TWO.test(JSON.st
    c+=o?.8+Math.hypot(...(o.L||o.R))*14:0;if(w)c-=1.5;if(!best||c<best[0])best=[c,w,o];return c;};
   run(1,0);if(run(0,0)>3&&best[0]>3)for(const[x,y,z]of[[0,0,1],[1,0,0],[0,1,0],[0,0,-1],[.7,0,.7],[0,.7,.7],[.7,.7,0],[.7,0,-.7],[0,.7,-.7],[0,-.7,.7]])for(const m of[.05,.10,.16]){const v=[x*m,y*m,z*m],o={};for(const s of'LR')if(mvs[s])o[s]=v;run(0,o);if(best[0]<1.5)break;}
   way.push(best[1]&&(low('L')||low('R'))?[low('L')?0:1,low('R')?0:1]:best[1]);by.push(best[2]);}
- B.skin=sk;if(way.some(x=>x))mv.way=way;else delete mv.way;if(by.some(x=>x))mv.by=by;else delete mv.by;delete mv.wy;if(mv.tm&&!mv.paced){mv.tm=pace(mv,ph);mv.paced=1;}st.set(mv,ph);return mv;};
+ B.skin=sk;if(way.some(x=>x))mv.way=way;else delete mv.way;if(by.some(x=>x))mv.by=by;else delete mv.by;delete mv.wy;if(mv.tm&&!mv.cyc&&!mv.paced){mv.tm=pace(mv,ph);mv.paced=1;}st.set(mv,ph);return mv;};
 // Bars and handles held in the hands, measured against the skin itself. Where one would run through the legs, hips or trunk the hands step
 // aside by the shortest way out. Worked out here, eight times between every two positions, so the app only has to add it.
 const BODY=B.names.map(k=>/^(pelvis|spine|chest|neck|head|thigh|shin|foot)/.test(k)),SINK=.009,DIRS=24;

@@ -1,0 +1,15 @@
+import type { CardioType } from './types';
+
+/** The figure, steps and common mistakes of each cardio activity. HIIT and Other are not one movement, so they have none. */
+export interface CardioHow { fig: string; i: string[]; x: string[] }
+export const CARDIO_HOW: Partial<Record<CardioType, CardioHow>> = {
+  run: { fig: 'c_run', i: ['Stand tall with a slight lean from the ankles.', 'Take short, quick steps and land with your foot under your hips.', 'Push the ground away behind you.', 'Bend your elbows about 90 degrees and swing your arms forward and back.'], x: ['Reaching far out in front with the foot', 'Starting faster than you can talk'] },
+  walk: { fig: 'c_walk', i: ['Stand tall and look ahead.', 'Land on your heel and roll over the whole foot.', 'Push off with your toes.', 'Let the opposite arm swing with each step.'], x: ['Looking down at your feet', 'Taking steps that are too long'] },
+  bike: { fig: 'c_bike', i: ['Set the saddle so your knee stays slightly bent at the bottom.', 'Put the ball of your foot on the pedal.', 'Push down and sweep back through the bottom.', 'Keep your hips still and your grip light.'], x: ['A saddle so low that the knees stay very bent', 'Rocking side to side on the saddle'] },
+  swim: { fig: 'c_swim', i: ['Lie long in the water and look at the bottom.', 'Reach forward, fingers in first.', 'Press the water back past your hip.', 'Bring the arm over with a high elbow while the other arm pulls.', 'Turn your head to the side to breathe, and kick small and steady.'], x: ['Lifting the head to breathe, which sinks the legs', 'Kicking from the knees'] },
+  hike: { fig: 'c_hike', i: ['Lean slightly into the hill from your ankles.', 'Take short steps and put your whole foot down.', 'Push through the back leg to step up.', 'On the way down, keep your knees soft and your steps small.'], x: ['Bending over at the waist', 'Long steps on steep ground'] },
+  row: { fig: 'c_row', i: ['Sit with knees bent, arms straight and body leaning slightly forward.', 'Push with your legs first.', 'When your legs are almost straight, lean back a little and pull the handle to your ribs.', 'Straighten your arms, lean forward, then bend your knees to slide back in.'], x: ['Pulling with the arms before the legs push', 'Rounding the back'] },
+  elliptical: { fig: 'c_elliptical', i: ['Stand tall with your whole foot on each pedal.', 'Push down and back with one leg.', 'Push one handle as you pull the other.', 'Keep a smooth, even circle.'], x: ['Leaning on the handles', 'Rising onto the toes'] },
+  stairs: { fig: 'c_stairs', i: ['Put your whole foot on the step.', 'Rest your hands lightly on the rails.', 'Push through your heel and stand tall.', 'Change legs without rocking from side to side.'], x: ['Hanging your weight on the rails', 'Tiny steps on the toes only'] },
+  rope: { fig: 'c_rope', i: ['Hold the handles at hip height, elbows close to your body.', 'Turn the rope with your wrists.', 'Hop just high enough for the rope to pass.', 'Land softly on the balls of your feet with loose knees.'], x: ['Jumping too high', 'Turning the rope with the whole arm'] },
+};
