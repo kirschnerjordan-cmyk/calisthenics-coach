@@ -1,2 +1,107 @@
+/* Machine lifts. */
 (function(g){const{m,same,X,mirror}=g;const{sa,hang,hangBar,curl,rack,side,up,back,front,bpT,bpL,row,open,stand,hinge,squat,split,kneel,half,sit,lie,floor,inc,dec,prone,pinc,quad,sideB,flat}=X;
+const P=(o,...p)=>({...o,props:[...(o.props||[]),...p]}),two=(f,a,b,...p)=>[P(f({arms:a}),...p),P(f({arms:b}),...p)];
+const seat=o=>sit({back:1,view:.95,...o}),grip=o=>({x:.27,at:undefined,...o}),lev=(x,y,z,s='LR')=>['lev',x,y,z,s];
+const side0=s=>({at:[.26,.60,.06],d:[0,-.5,.86],n:[-1,0,0],po:[.7,.1,-1]}),rail=[['rodp',[.26,.60,-.06],[.26,.60,.18],.016],['rodp',[-.26,.60,-.06],[-.26,.60,.18],.016]];
+const FK=(hip,knee,foot,add=0)=>({hip,knee,foot,add});
+// ---------- chest
+const cL=o=>({x:.33,dy:-.12,dz:.14,d:[0,.1,1],n:[0,-1,.1],po:[1,-.45,-.7],...o}),cT=o=>({x:.27,dy:-.08,dz:.46,d:[0,.1,1],n:[0,-1,.1],po:[1,-.4,-.2],...o}),Ch='chest triceps.6 fdelt.6';
+m('Leverage Chest Press',two(seat,cL(),cT(),lev(.46,1.80,-.10)),'Chest up, handles at mid chest|Press forward until the arms are straight',Ch);
+m('Machine Bench Press',two(o=>seat({view:1.2,...o}),cL({x:.30,dy:-.10}),cT({x:.24}),lev(.42,.20,.35)),'Back flat on the pad, elbows bent|Push the handles forward, then bring them back slowly',Ch);
+m('Leverage Incline Chest Press',two(o=>seat({pitch:-16,view:1.05,...o}),cL({dy:.02,d:[0,.6,.8],n:[0,-.8,.6]}),cT({dy:.26,dz:.38,d:[0,.6,.8],n:[0,-.8,.6]}),lev(.46,.75,-.60)),'Lean back, handles at the top of the chest|Press up and forward','chest fdelt.8 triceps.6');
+m('Leverage Decline Chest Press',two(seat,cL({dy:-.20,d:[0,-.35,.95],n:[0,-.95,-.35]}),cT({dy:-.27,dz:.38,d:[0,-.35,.95],n:[0,-.95,-.35]}),lev(.46,1.85,-.15)),'Handles at the lower chest|Press forward and down','chest triceps.7');
+m('Butterfly',two(o=>seat({view:.75,...o}),{dir:[1,-.02,.16],len:.86,d:[.6,.6,.5],n:[-.5,-.1,.85],po:[.3,-1,-.4]},{x:.07,dy:-.02,dz:.45,d:[-.1,.5,.86],n:[-1,0,0],po:[1,-.4,0]},lev(.16,1.66,-.06)),'Arms wide at shoulder height, elbows soft|Squeeze the handles together in front','chest fdelt.4');
+const rf=o=>({...sit({view:2.0,...o}),props:[X.SEAT,['bx',-.13,.13,.84,1.20,.16,.23],['rodp',[0,.95,.23],[0,.95,.45],.025],['rodp',[0,0,.45],[0,.95,.45],.03]]});
+m('Reverse Machine Flyes',two(rf,{x:.12,dy:-.02,dz:.50,d:[0,.1,1],n:[-1,0,0],po:[1,-.3,0]},{dir:[1,.0,-.06],len:.95,d:[1,0,0],n:[0,0,1],po:[.1,-1,-.3]},['lev',.16,1.66,.10,'LR',0,.62]),'Chest on the pad, arms straight in front|Open the arms wide and squeeze the shoulder blades','rdelt rhomb.7 traps.5');
+// ---------- shoulders and traps
+const Sh='fdelt sdelt.8 triceps.7';
+m('Leverage Shoulder Press',two(seat,side({dx:.10,dy:.02}),up({dx:.07}),lev(.52,1.30,-.55)),'Handles beside the shoulders, palms forward|Press overhead',Sh);
+m('Machine Shoulder (Military) Press',two(o=>seat({view:1.15,...o}),side({dx:.08,dy:.02,n:[-1,0,0],po:[.4,-1,.3]}),up({dx:.03,n:[-1,0,0]}),lev(.50,.75,-.50)),'Handles beside the shoulders, elbows in line with the body|Lift until the arms are straight',Sh);
+const tr=k=>['cyl',['uarm'+k,0,.10,.0],.05,.09,'z','pad'],cal=[tr('L'),tr('R'),...[1,-1].map(s=>['rodp',['uarm'+(s>0?'L':'R'),0,.11,-.06],[s*.26,1.42,-.75],.025]),['rodp',[-.26,1.42,-.75],[.26,1.42,-.75],.03],['rodp',[0,0,-.75],[0,1.42,-.75],.04],['rodp',[-.3,.02,-.75],[.3,.02,-.75],.03]];
+m('Calf-Machine Shoulder Shrug',[P(stand({view:1.05,arms:X.loose}),...cal),P(stand({view:1.05,sh:{el:20},arms:X.loose}),...cal)],'Stand under the shoulder pads, arms loose|Lift the shoulders straight up toward the ears','traps');
+const hN=hang('i',{x:.30,dir:[0,-1,.03]});
+m('Leverage Shrug',[P(stand({arms:hN}),lev(.42,.40,-.80)),P(stand({sh:{el:19},arms:hN}),lev(.42,.40,-.80))],'Stand tall between the handles, arms straight|Shrug the shoulders straight up','traps forearm.4');
+m('Leverage Deadlift',[P(squat({pitch:42,knee:104,arms:hN}),lev(.42,.30,-.85)),P(stand({w:.19,out:16,view:1,arms:hN}),lev(.42,.30,-.85))],'Hips low, chest up, hold the handles|Drive through the heels and stand tall','quads glutes hams.7 lowback.5');
+// ---------- back
+m('Leverage High Row',two(o=>sit({view:1.05,...o}),{x:.24,dy:.34,dz:.33,d:[0,.75,.65],n:[0,-.65,.75],po:[.8,-.7,0]},{x:.29,dy:.0,dz:.15,d:[0,.75,.65],n:[0,-.65,.75],po:[.7,-1,-.4]},lev(.40,2.0,.0),['cyl',[0,.685,.27],.05,.24,'x','pad'],['rodp',[0,.685,.27],[0,.60,.62],.022],['rodp',[0,0,.62],[0,.60,.62],.03]),'Thighs under the pad, reach up to the handles|Pull them down to the shoulders','lats rhomb.8 biceps.7');
+const ir=o=>sit({view:1.15,...o});const ip=[['bx',-.13,.13,.84,1.16,.17,.24],['rodp',[0,.95,.24],[0,.95,.40],.025],['rodp',[0,0,.40],[0,.95,.40],.03]];
+m('Leverage Iso Row',two(ir,{x:.20,dy:-.06,dz:.48,d:[0,.1,1],n:[-1,0,0],po:[.6,-1,0]},{x:.24,dy:-.16,dz:.14,d:[0,.1,1],n:[-1,0,0],po:[.4,-.6,-1]},lev(.40,.25,.85),...ip),'Chest on the pad, arms long|Row to the ribs, elbows close','lats rhomb.9 biceps.6 rdelt.5');
+const tb=o=>({k:'raw',lib:1,view:1.15,root:[0,.86,-.14],pitch:44,sp:[0,0,0,-6,-8],L:{ankle:[.13,.19,-.52],pole:[.1,0,1],foot:22,toe:0},...o,props:[['slab',.66,-.10,1.12,.36,.16,.07],['bx',-.25,.25,.05,.09,-.66,-.36,'st'],['rodp',[0,.02,-.60],[0,.02,.95],.03],['rodp',[0,.02,.12],[0,.86,.12],.03]]});
+m('Lying T-Bar Row',two(tb,hang('b',{x:.24,dir:[0,-1,.02]}),{x:.27,dy:-.18,dz:.0,d:[0,-1,.1],n:[0,-.1,-1],po:[1,.6,-.3]},lev(.10,.10,-.42)),'Chest on the angled pad, arms hang to the handles|Row the weight up, squeeze the shoulder blades','rhomb lats.8 biceps.6 rdelt.6');
+// ---------- arms
+m('Machine Preacher Curls',two(X.PRE,X.pD(),X.pU(),lev(.34,.84,.28)),'Upper arms on the pad, arms almost straight|Curl the handles up','biceps forearm.6');
+const ap=[1,-1].flatMap(s=>[['cyl',['uarm'+(s>0?'L':'R'),0,-.02,.16],.055,.08,'x','pad']]),mb0={x:.24,dir:[0,.62,.70],len:.95,d:[0,.62,.7],n:[0,.7,-.62],po:[.3,-1,.3]},mb1={x:.20,dy:.27,dz:.05,d:[-.15,.35,-.9],n:[0,-.9,-.35],po:[.3,-.6,1]};
+m('Machine Bicep Curl',two(o=>seat({view:1.0,...o}),mb0,mb1,lev(.36,1.18,.30)),'Arms up in front on the pads, elbows almost straight|Curl the handles back toward the head','biceps forearm.6');
+m('Machine Triceps Extension',two(o=>seat({view:1.0,...o}),{...mb1,x:.22,dy:.23,dz:.10,d:[0,.7,-.7],n:[-1,0,0]},{...mb0,dir:[0,.40,.90],d:[0,.4,.9],n:[-1,0,0]},lev(.36,1.12,.30)),'Upper arms on the pads, hands by the head|Straighten the arms','triceps');
+m('Dip Machine',two(o=>sit({pitch:10,view:1.05,back:1,...o}),{x:.29,dy:-.22,dz:.06,d:[0,-1,.15],n:[-1,0,0],po:[.3,.1,-1]},{x:.29,dir:[0,-1,.10],len:.97,d:[0,-1,.1],n:[-1,0,0],po:[.3,.1,-1]},lev(.42,.95,-.60)),'Sit, handles by the ribs, elbows bent back|Push the handles down until the arms are straight','triceps chest.5 fdelt.4');
+// ---------- abs
+const ac={x:.15,dy:.24,dz:.08,c:1,d:[0,.6,-.8],n:[-1,0,0],po:[.3,-.3,1]};
+const acP=[['roller',.02,.08],lev(.36,1.10,-.42)];
+m('Ab Crunch Machine',[P(seat({view:1.1,pitch:-6,sp:[-2,-2,-2,2,2],arms:ac}),...acP),P(seat({view:1.1,pitch:4,sp:[15,17,17,8,8],arms:ac}),...acP)],'Feet under the pads, hands on the top handles|Curl the trunk down while the knees push up','abs hipflex.4');
+// ---------- legs: curls, extensions, calves
+const M={k:'raw',lib:1,view:1.15,root:[0,.74,0],pitch:-14,sp:[0,0,0,6,8],arms:{at:[.27,.68,-.02],d:[0,-.6,.8],n:[-1,0,0],po:[.6,.1,-1]},props:[['bench',.635,-.22,.30,.2],['slab',.62,-.24,1.30,-.42,.18,.06],['rod',0,.60,.30,0,.60,.38,.03],['roller',.13,.08,.58,.36]]};
+m('Single-Leg Leg Extension',[{...M,L:FK(76,96,10,2),R:FK(76,96,10,2)},{...M,L:FK(76,6,10,2),R:FK(76,96,10,2)}],'Pad on one shin, knee bent|Straighten that knee, then lower slowly','quads',{one:'leg'});
+const LC=o=>({k:'raw',lib:1,view:1.25,root:[0,.60,0],pitch:90,sp:[0,0,0,-6,-10],arms:{at:[.24,.42,.62],d:[0,-1,.1],n:[-1,0,0],po:[1,-.1,-.3]},...o,props:[['bench',.485,-.40,.62,.17],['roller',.13,-.085,.52,-.46]]});
+m('Lying Leg Curls',[LC({L:FK(4,6,20)}),LC({L:FK(4,108,10)})],'Face down, pad above the heels, legs straight|Curl the heels toward the glutes','hams calves.4');
+const sl=(a,f,pi)=>stand({view:1.25,pitch:pi,root:[.05,1,0],w:.09,knee:12,sp:[0,0,0,-6,-8],R:{ankle:a,pole:[0,-.3,1],foot:f},arms:{at:[.17,1.04,.44],d:[0,.1,1],n:[-1,0,0],po:[.5,-1,-.2]},props:[['bx',-.24,.24,.94,.99,.20,.52],['rodp',[0,0,.36],[0,.94,.36],.035],['rodp',[-.2,.02,.36],[.3,.02,.36],.03],['cyl',['footR',0,.09,-.075],.05,.08,'x','pad'],['rodp',[-.23,.53,.02],['footR',-.09,.09,-.075],.02],['rodp',[-.23,.53,.02],[-.23,.53,.36],.025],['rodp',[-.23,.53,.36],[0,.53,.36],.025]]});
+m('Standing Leg Curl',[sl([.09,.115,-.02],4,34),sl([.09,.66,-.36],62,34)],'Lean on the frame, pad behind one ankle|Curl that heel up toward the glutes','hams calves.4',{one:'leg'});
+const RH=o=>({k:'raw',lib:1,view:1.3,root:[0,1.03,-.06],pitch:88,sp:[0,0,0,-8,-10],arms:{at:[.20,.86,.66],d:[0,-.2,1],n:[-1,0,0],po:[1,-.4,-.3]},...o,props:[['bench',.905,-.08,.62,.2],['roller',.02,-.075,.86,-.02],['rodp',[-.24,.86,.66],[.24,.86,.66],.018]]});
+m('Reverse Hyperextension',[RH({L:FK(82,10,10)}),RH({L:FK(2,4,30)})],'Hips off the end of the pad, legs hang down|Swing the legs up in line with the body','glutes hams.9 lowback.7');
+const GH=(root,pi,sp,o)=>({k:'raw',lib:1,view:1.2,root,pitch:pi,sp,L:{ankle:[.11,1.0,-.60],pole:[0,-1,.35],foot:88},arms:X.chest,...o,props:[['cyl',[0,.86,-.12],.13,.26,'x','pad'],['cyl',[0,1.085,-.55],.045,.24,'x','pad'],['cyl',[0,.90,-.55],.045,.24,'x','pad'],['bx',-.24,.24,.84,1.16,-.76,-.72,'st'],['rodp',[0,0,-.12],[0,.8,-.12],.04],['rodp',[0,0,-.74],[0,.86,-.74],.035],['rodp',[0,.02,-.9],[0,.02,.25],.03]]});
+m('Glute Ham Raise',[GH([0,1.04,.18],158,[6,6,6,4,2]),GH([0,1.05,.18],92,[0,0,0,-6,-8]),GH([0,1.36,.04],18,[0,0,0,-2,-2])],'Knees just behind the pad, trunk hangs down|Raise the trunk level with the legs|Bend the knees and pull yourself upright','hams glutes.8 lowback.6 calves.4',{e:[.4,.8,1]});
+const CP=o=>({k:'raw',lib:1,view:1.2,root:[0,.62,0],pitch:-8,sp:[0,0,0,3,4],arms:{at:[.27,.58,.02],d:[0,-.5,.86],n:[-1,0,0],po:[.7,.1,-1]},...o,props:[['bench',.515,-.20,.22,.19],['slab',.50,-.22,1.18,-.32,.17,.06],['sled',-.25,.97,.05],['rodp',[0,.04,-.3],[0,.04,1.05],.03],['rodp',[0,.04,.95],['A',0,-.02,.10],.03],...rail]});
+m('Calf Press',[CP({L:FK(72,10,-16)}),CP({L:{...FK(72,10,34),toe:-34}})],'Balls of the feet on the plate, knees almost straight|Push the plate away with the toes','calves');
+const PP=[['slab',.16,.10,.80,-.62,.2,.08],['bench',.30,-.12,.16,.2],['sled',.71,.71],['rod',.33,.17,-.10,.33,1.35,1.08,.022]],LG={at:[.27,.34,.02],d:[0,-.6,.8],n:[-1,0,0],po:[.6,.2,-1]},PR=o=>({k:'raw',lib:1,view:1.1,root:[0,.40,0],pitch:-48,sp:[0,0,0,14,18],arms:LG,props:PP,...o});
+const PQ=PP.map(p=>p[0]==='sled'?['sled',.71,.71,.05]:p);
+m('Calf Press On The Leg Press Machine',[PR({L:FK(86,6,-18),props:PQ}),PR({L:{...FK(86,6,34),toe:-34},props:PQ})],'Legs straight, toes and balls of the feet on the plate|Push with the toes as far as they go','calves');
+m('Narrow Stance Leg Press',[PR({L:{ankle:[.07,.93,.66],pole:[.05,1,.3],foot:-125,out:4}}),PR({L:{ankle:[.07,.74,.47],pole:[.08,1,.3],foot:-125,out:4}})],'Feet close together on the plate, legs long|Bend the knees to 90 degrees, then press','quads glutes.6 hams.4');
+const sc=(y,f,t)=>P(sit({view:1.1,L:{ankle:[.12,y,.40],pole:[.05,.4,1],foot:f,toe:t,out:4},arms:{at:[.12,.74,.36],d:[0,-.1,1],n:[0,-1,0],po:[.8,-.4,-.6]}}),['bx',-.26,.26,0,.07,.44,.64,'st'],['cyl',['shinL',0,.105,-.03],.05,.09,'x','pad'],['cyl',['shinR',0,.105,-.03],.05,.09,'x','pad'],['rodp',['shinL',-.10,.12,-.02],['shinR',.10,.12,-.02],.02],['rodp',[0,.26,.80],['shinL',-.13,.12,-.02],.025],['rodp',[0,0,.80],[0,.26,.80],.03]);
+m('Seated Calf Raise',[sc(.115,-20,0),sc(.215,26,-26)],'Balls of the feet on the step, heels low, pad on the thighs|Lift the heels as high as they go','calves');
+const ab=(x,k,out)=>P(seat({view:.35,L:{ankle:[x,.13,.36],pole:[k,.35,1],foot:0,out},arms:side0('L')}),...rail),pads=s=>[1,-1].flatMap(q=>{const j='shin'+(q>0?'L':'R');return[['cyl',[j,q*s*.075,.0,.0],.045,.09,'z','pad'],['rodp',[j,q*s*.11,0,0],[q*.14,.40,.10],.02]];});
+m('Thigh Abductor',[P(ab(.09,.0,0),...pads(1)),P(ab(.40,.95,24),...pads(1))],'Sit tall, knees together, pads outside the knees|Push the knees apart, trunk still','glutes');
+m('Thigh Adductor',[P(ab(.40,.95,24),...pads(-1)),P(ab(.12,.05,0),...pads(-1))],'Sit tall, knees wide, pads inside the knees|Squeeze the knees together, trunk still','adductors');
+// ---------- hack squat and lying squat
+const hs=(y,z,w,out)=>({k:'raw',lib:1,view:1.15,root:[0,y,z],pitch:-40,sp:[0,0,0,6,8],L:{ankle:[w,.34,.52],pole:[w>.1?.25:.08,.6,1],foot:-30,out},arms:{dx:.02,dy:.06,dz:.13,d:[0,.9,-.3],n:[-1,0,0],po:[.5,-1,.4]},props:[['slab',.47,.30,1.52,-.62,.19,.07],['slab',.14,.36,.37,.76,.30,.04],['rodp',[0,.02,.6],[0,.02,-.75],.03],['rodp',[0,0,-.66],[0,1.45,-.66],.035],['cyl',['uarmL',-.03,.085,-.0],.045,.08,[0,.6,1],'pad'],['cyl',['uarmR',.03,.085,-.0],.045,.08,[0,.6,1],'pad']]});
+m('Hack Squat',[hs(.965,.0,.17,10),hs(.685,.235,.17,10)],'Back on the pad, shoulders under the pads, feet shoulder width|Lower until the thighs pass parallel, then drive up','quads glutes.7 hams.4');
+m('Narrow Stance Hack Squats',[hs(.965,.0,.07,4),hs(.685,.235,.07,4)],'Back on the pad, feet close together|Lower until the thighs pass parallel, then drive up','quads glutes.6 hams.4');
+const lm=(z)=>({k:'raw',lib:1,view:1.2,root:[0,.56,0],pitch:-86,sp:[0,0,0,6,8],L:{ankle:[.17,.74,z],pole:[.25,1,.1],foot:-88,out:6},arms:{dx:.05,dy:.10,dz:.10,d:[0,.7,-.6],n:[-1,0,0],po:[.6,-.6,.6]},props:[['bench',.455,-.90,.16,.19],['sled',.05,1],['rodp',[0,.05,-.8],[0,.05,1.0],.035],['rodp',[0,.05,.96],['A',0,-.04,.10],.03],['cyl',['uarmL',-.02,.06,-.10],.045,.08,'y','pad'],['cyl',['uarmR',.02,.06,-.10],.045,.08,'y','pad']]});
+m('Lying Machine Squat',[lm(.36),lm(.76)],'On your back, knees bent, thighs near the chest|Press the plate away until the legs are almost straight','quads glutes.7 hams.4');
+// ---------- Smith machine
+const S=(z,...p)=>[['smith',z],...(p.length?p:[['bb']])],bk=back({x:.34}),SS=(o,...p)=>P(o,...S(-.075,...p));
+const ss=(pi,k,o={})=>stand({bal:undefined,view:1.0,w:.18,out:14,root:[0,1,o.rz||0],pitch:pi,knee:k,sp:pi>8?[-1,-2,-2,-6,-7]:[0,0,0,0,0],...o,arms:o.arms||bk});
+m('Smith Machine Squat',[SS(ss(0,4,{L:{ankle:[.18,.082,.10]}})),SS(ss(20,108,{rz:-.17,L:{ankle:[.18,.082,.10]}}))],'Bar on the upper back, feet a little forward|Sit down until the thighs are level, then stand','quads glutes.8 hams.5');
+m('Chair Squat',[SS(ss(0,14,{rz:.0,L:{ankle:[.17,.082,.34]}})),SS(ss(3,92,{rz:-.03,L:{ankle:[.17,.082,.42]}}))].map((p,i)=>({...p,L:{...p.L,ankle:[.17,.082,.38]}})),'Feet well in front of the bar, back straight|Sit straight down as if onto a chair, then drive up','quads glutes.6');
+const cs=(y,f,t)=>SS(stand({bal:undefined,root:[0,1,0],knee:3,view:1.05,L:{ankle:[.12,y,0],foot:f,toe:t},arms:bk}),['bb'],['bx',-.35,.35,0,.07,.045,.26,'st']);
+m('Smith Machine Calf Raise',[cs(.115,-20,0),cs(.215,30,-28)],'Bar on the back, balls of the feet on the step, heels low|Rise up as high as you can','calves');
+const rc=(f,d)=>SS(stand({bal:undefined,root:[0,1,0],knee:3,view:1.05,L:{ankle:[.12,.162,0],foot:f},arms:bk}),['bb'],['bx',-.35,.35,0,.08,-.12,.05,'st']);
+m('Smith Machine Reverse Calf Raises',[rc(20),rc(-22)],'Heels on the step, toes hang off the front, low|Pull the toes up as high as they go','calves.7',{note:'Works the shin muscle at the front of the lower leg'});
+const pq=(y,z,a,f)=>SS({k:'raw',lib:1,view:1.05,root:[0,y,z],pitch:y>.8?0:26,sp:y>.8?[0,0,0,0,0]:[2,3,3,-6,-8],L:{ankle:[.09,.082,.10],pole:[.1,0,1],foot:0},R:{ankle:a,pole:[0,.6,1],foot:f},arms:bk});
+m('Smith Machine Pistol Squat',[pq(.955,.0,[.12,.36,.60],-20),pq(.38,-.17,[.12,.26,.72],-34)],'Bar on the back, one leg held out in front|Squat all the way down on one leg, then stand','quads glutes.9 hams.5',{one:'leg'});
+const sq=(r,o={})=>SS({k:'raw',lib:1,view:1.1,root:r,pitch:4,L:{ankle:[.11,.082,.36],pole:[.05,0,1],foot:0},R:{ankle:[.10,.52,-.62],pole:[0,-1,.5],foot:86,toe:0},arms:bk,...o},['bb'],['bench',.42,-.86,-.50,.3]);
+m('Smith Single-Leg Split Squat',[sq([0,.86,.0]),sq([0,.60,-.03])],'Back foot on the bench, bar on the upper back|Lower straight down on the front leg, then drive up','quads glutes.8 hams.5',{one:'leg'});
+const lu=(y,a,fa,b,fb,o)=>SS({k:'raw',lib:1,view:1.05,root:[0,y,0],pitch:4,L:{ankle:a,pole:[.05,0,1],foot:fa,toe:fa>20?-fa+8:0},R:{ankle:b,pole:[.05,0,1],foot:fb,toe:fb>20?-fb+8:0},arms:bk,...o});
+const lf=[.10,.082,.40],lb=[.10,.17,-.42];
+m('Lunge Sprint',[lu(.54,lf,0,lb,52),lu(1.02,[.10,.20,.02],34,[.10,.20,-.04],34),lu(.54,lb,52,lf,0),lu(1.02,[.10,.20,-.04],34,[.10,.20,.02],34),lu(.54,lf,0,lb,52)],'Bar on the back, back knee just off the floor|Explode up and switch the legs in the air|Land softly with the other leg in front|Jump and switch again','quads glutes.8 hams.6 calves.5',{ph:[0,1,2,3,0],e:[.8,1,.8,1],tm:[0,.45,.9,1.35,1.8]});
+const lb1=o=>lie({view:1.05,...o});
+m('Smith Machine Bench Press',two(lb1,bpT({z:-.46}),bpL({z:-.46,dz:undefined}),...S(-.46)),'Bar over the chest, arms straight|Lower to the middle of the chest, then press','chest triceps.6 fdelt.5');
+m('Smith Machine Close-Grip Bench Press',two(lb1,bpT({x:.15,z:-.42}),bpL({x:.16,z:-.42,po:[.35,-1,.8]}),...S(-.42)),'Hands close, arms straight over the chest|Lower with the elbows near the sides, then press','triceps chest.7 fdelt.5');
+const di=o=>inc({view:1.05,...o});
+m('Smith Machine Incline Bench Press',two(di,bpT({z:-.30}),bpL({z:-.30,dy:.13}),...S(-.30)),'Incline bench, bar over the upper chest|Lower to the upper chest, then press','chest fdelt.8 triceps.6');
+const dd=o=>dec({view:1.05,...o});
+m('Decline Smith Press',two(dd,bpT({x:.33,z:-.26}),bpL({x:.34,z:-.26}),...S(-.26)),'Feet hooked, bar over the lower chest, wide grip|Lower to the lower chest, then press','chest triceps.6');
+m('Smith Machine Decline Press',two(dd,bpT({x:.26,z:-.26}),bpL({x:.27,z:-.26}),...S(-.26)),'Feet hooked, back slightly arched, arms straight|Lower to the bottom of the chest, then press','chest triceps.7');
+m('Smith Machine Overhead Shoulder Press',two(o=>seat({view:1.0,...o}),{x:.31,dy:.04,z:.16,d:[0,1,0],n:[0,0,1],po:[.8,-1,.1]},{x:.31,dy:.46,z:.14,d:[0,1,0],n:[0,0,1],po:[1,-.2,-.1]},...S(.15)),'Bar just above the chest, elbows under it|Press straight up',Sh);
+const hz=(z,o)=>hangBar(.26,'b',{dir:undefined,dy:-.555,z,...o});
+m('Smith Machine Behind the Back Shrug',[P(stand({arms:{x:.27,dy:-.55,z:-.15,d:[0,-1,0],n:[0,0,-1],po:[.5,.1,-1]}}),...S(-.15)),P(stand({sh:{el:18},arms:{x:.27,dy:-.55,z:-.15,d:[0,-1,0],n:[0,0,-1],po:[.5,.1,-1]}}),...S(-.15))],'Bar behind the thighs, arms straight|Lift the shoulders straight up','traps forearm.4');
+m('Smith Machine Upright Row',two(stand,hz(.15),{x:.22,dy:-.06,z:.16,d:[0,-.95,.1],n:[0,-.1,-1],po:[1,.5,-.05]},...S(.16)),'Bar at the thighs, arms straight|Pull straight up, elbows higher than the hands','traps sdelt.9 biceps.5');
+m('Smith Machine One-Arm Upright Row',[P(stand({arms:[hz(.15,{x:.30}),X.hips]}),['smith',.15],['b1',['L',-.28,0,0],'x',.2,.98,.72]),P(stand({arms:[{x:.30,dy:-.04,z:.16,d:[0,-.95,.1],n:[0,-.1,-1],po:[1,.6,-.05]},X.hips]}),['smith',.15],['b1',['L',-.28,0,0],'x',.2,.98,.72])],'Hold the bar in one hand, arm straight|Pull straight up, elbow leads','sdelt traps.8 biceps.5',{one:'arm'});
+const br=o=>hinge({pitch:66,knee:24,...o});
+m('Smith Machine Bent Over Row',two(br,hangBar(.29,'b',{dir:undefined,dy:-.55,z:.30}),{x:.30,dy:-.24,z:.28,d:[0,-1,.1],n:[0,-.1,-1],po:[.7,.7,-.6]},...S(.29)),'Hinge forward, arms hang to the bar|Row to the belly, elbows back','rhomb lats.9 biceps.6 rdelt.5');
+m('Smith Machine Stiff-Legged Deadlift',[P(stand({knee:8,arms:hz(.16)}),...S(.16)),P(hinge({pitch:80,knee:10,arms:{x:.26,dy:-.55,z:.18,d:[0,-1,0],n:[0,0,-1],po:[.6,.3,-1]}}),...S(.16))],'Stand tall, bar at the thighs, knees nearly straight|Push the hips back and lower the bar down the legs','hams glutes.8 lowback.6');
+m('Smith Machine Hang Power Clean',[P(hinge({pitch:46,knee:40,w:.17,arms:{x:.30,dy:-.55,z:.16,d:[0,-1,0],n:[0,0,-1],po:[.8,.4,-.6]}}),...S(.16)),P(stand({w:.17,knee:3,pitch:-2,sh:{el:14},L:{ankle:[.17,.15,0],foot:24,toe:-22},arms:{x:.30,dy:-.32,z:.17,d:[0,-1,.05],n:[0,0,-1],po:[1,.6,-.1]}}),...S(.16)),P(stand({w:.17,knee:44,pitch:8,arms:front({x:.27,z:.15,dz:undefined})}),...S(.16))],'Bar above the knees, hips back|Jump the hips forward, shrug, pull the elbows high|Drop under and catch it on the shoulders','hams glutes.9 traps.8 quads.7',{e:[.5,1,.8]});
+const fb=y=>['b1',['A',0,.095,.02],'x',.2,.95,.66],SM=z=>['smith',z];
+const lgp=(y)=>({k:'raw',lib:1,view:1.05,pitch:-90,sp:[0,0,0,5,5],root:[0,.10,0],L:{ankle:[.13,y,.02],pole:[.2,.3,1],foot:-172,out:0},arms:X.flat(.42,-.36),props:[SM(.04),['b1',['A',0,.09,.04],'x',.2,.95,.66]]});
+m('Smith Machine Leg Press',[lgp(.52),lgp(.92)],'On your back under the bar, feet on it, knees to the chest|Press the bar up with the legs','quads glutes.8 hams.5');
+const hr=(r,pi,y,f)=>({k:'raw',lib:1,view:1.05,pitch:pi,sp:f?[10,10,8,4,4]:[0,0,0,4,4],root:r,L:{ankle:[.11,y,.03],pole:[.05,.2,1],foot:-172},arms:{at:[.25,.44,-.60],d:[0,-.6,-.8],n:[-1,0,0],po:[1,.2,.2]},props:[['bench',.46,-1.0,.12,.15],SM(.05),['b1',['A',0,.09,.04],'x',.2,.95,.66]]});
+m('Smith Machine Hip Raise',[hr([0,.555,0],-90,1.35,0),hr([0,.67,-.02],-112,1.47,1)],'On the bench, feet under the bar, legs almost straight up|Curl the hips off the bench and push the bar up','abs hipflex.3');
 })(typeof window!=='undefined'?window:globalThis);
