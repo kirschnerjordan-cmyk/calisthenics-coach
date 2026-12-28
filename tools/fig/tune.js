@@ -58,7 +58,7 @@ const tune=(mv,ph)=>{const K=mv.keys,n=K.length-1,sk=B.skin,two=TWO.test(JSON.st
 // aside by the shortest way out. Worked out here, eight times between every two positions, so the app only has to add it.
 const BODY=B.names.map(k=>/^(pelvis|spine|chest|neck|head|thigh|shin|foot)/.test(k)),SINK=.009,DIRS=24;
 const palm=s=>J('f31'+s).clone().lerp(J('hand'+s),.25).addScaledVector(B.side[s].n0.clone().applyQuaternion(Qt('hand'+s)),.03);
-const rods=()=>st.pg.children.filter(o=>{const G=o.geometry;return G&&G.type==='CylinderGeometry'&&o.visible&&G.parameters.radiusTop<=.085&&o.scale.y>=.04;});
+const rods=()=>st.pg.children.filter(o=>{const G=o.geometry;return G&&G.type==='CylinderGeometry'&&o.visible&&G.parameters.radiusTop<=.085&&G.parameters.radiusTop!==.015&&o.scale.y>=.04;});
 const line=o=>{const y=new V(0,1,0).applyQuaternion(o.quaternion);return{c:o.position.clone(),y,h:o.scale.y/2,r:o.geometry.parameters.radiusTop};};
 const grips=(o,s)=>{const l=line(o),v=palm(s).sub(l.c),a=v.dot(l.y);return v.addScaledVector(l.y,-a).length()<.032&&Math.abs(a)<l.h+.16;};
 const escape=(l,two)=>{const away=l.c.clone().sub(J('pelvis'));away.x=0;away.normalize();const w=B.cur,A=B.A.ci,e1=new V(1,0,0);if(Math.abs(l.y.x)>.7)e1.set(0,0,1);e1.addScaledVector(l.y,-e1.dot(l.y)).normalize();const e2=l.y.clone().cross(e1),Q=[];

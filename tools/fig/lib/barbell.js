@@ -173,7 +173,7 @@ const sl=(o)=>hinge({pitch:72,knee:6,...o});
 m('Stiff-Legged Barbell Deadlift',[B(stand({view:1,arms:hangBar(.27)})),B(sl({arms:hangBar(.27,'b',{dir:[0,-1,.02]})}))],'Stand tall, bar at the thighs|Bend at the hips, legs almost straight, back flat','hams glutes.8 lowback.7');
 m('Romanian Deadlift from Deficit',[B(stand({view:1,L:{ankle:[.13,.232,0]},arms:hangBar(.27)}),BB,['bx',-.32,.32,0,.15,-.20,.16]),B(hinge({pitch:74,knee:16,L:{ankle:[.13,.232,0]},arms:hangBar(.27,'b',{dir:[0,-1,.02]})}),BB)],'Stand on a platform, bar at the thighs|Hips back, bar goes past the feet','hams glutes.9 lowback.6');
 m('Wide Stance Stiff Legs',[B(stand({w:.34,out:18,view:.8,arms:hangBar(.22)})),B(sl({w:.34,out:18,view:.8,arms:hangBar(.22,'b',{dir:[0,-1,.02]})}))],'Feet wide, bar at the thighs|Bend at the hips with straight legs','hams glutes.8 adductors.7 lowback.6');
-const SUMO=(...p)=>[B(stand({w:.36,out:34,view:.8,pitch:46,knee:92,sp:[-2,-3,-3,-12,-14],arms:{at:[.15,.305,.10],d:[0,-1,.02],n:[0,-.02,-1],po:[.6,.2,-1]}}),...p),B(stand({w:.36,out:34,view:.8,arms:hangBar(.15)}),...p)];
+const SUMO=(...p)=>[B(stand({w:.42,out:46,view:.8,pitch:46,knee:92,sp:[-2,-3,-3,-12,-14],arms:{at:[.10,.305,.10],d:[0,-1,.02],n:[0,-.02,-1],po:[.6,.2,-1]}}),...p),B(stand({w:.42,out:46,view:.8,arms:hangBar(.12)}),...p)];
 const Sm='glutes hams.8 adductors.8 quads.7';
 m('Sumo Deadlift with Bands',SUMO(BB,['bnd',.03,.08,.62,.40]),'Wide stance, hands inside the knees, bands on the bar|Stand tall against the bands',Sm,De);
 m('Sumo Deadlift with Chains',SUMO(BB,CH),'Wide stance, chains over the bar|Stand tall as the chains lift off',Sm,De);

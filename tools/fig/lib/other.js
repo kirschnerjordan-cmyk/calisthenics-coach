@@ -47,7 +47,7 @@ const oD=open({x:.17,dir:[0,.1,1],len:.95,d:[0,.1,1],n:[-1,0,0],po:[.8,-1,0]});
 const WA=['wall',1.75];
 m('Medicine Ball Chest Pass',thr([split({f:.24,b:-.28,view:.95,arms:bl(1.20,.24)}),split({f:.24,b:-.28,view:.95,pitch:2,arms:bl(1.30,.22)}),split({f:.34,b:-.28,view:.95,pitch:10,root:[0,.87,.05],arms:bl(1.36,.62)}),split({f:.34,b:-.28,view:.95,pitch:12,root:[0,.87,.06],arms:oD})],2,[0,1.0,7],[0,1.37,.72]),'Ball at the chest, elbows bent|Pull it in tight|Push both arms straight and let the ball go|Follow through','chest triceps.8 fdelt.6',{tm:[0,.6,.85,1.5],e:[.4,.7,1,.4]});
 const kb=(y,z,p,o)=>({...kneel({view:.9,root:[0,y,z],pitch:p}),...o});
-const cp=[kb(.40,-.14,4,{arms:bl(.72,.14)}),kb(.50,.02,18,{arms:bl(.90,.66)}),kb(.40,.22,64,{sp:[0,0,0,-6,-8],arms:open({x:.22,dir:[0,-.6,.9],len:.9,d:[0,0,1],n:[0,-1,0],po:[.8,.2,-1]})}),kb(.33,.24,78,{sp:[0,0,0,-6,-8],arms:flat(.24,.74)})];
+const cp=[kb(.40,-.14,4,{arms:bl(.72,.14)}),kb(.50,.02,18,{arms:bl(.90,.66)}),kb(.40,.22,64,{sp:[0,0,0,-6,-8],arms:open({x:.22,dir:[0,-.6,.9],len:.9,d:[0,0,1],n:[0,-1,0],po:[.8,.2,-1]})}),kb(.365,.24,78,{sp:[0,0,0,-6,-8],arms:flat(.24,.74)})];
 cp[0].L={ankle:[.12,.07,-.43],pole:[0,-1,.6],foot:168};
 const MC='chest triceps.8 glutes.5 fdelt.5';
 m('Chest Push (single response)',thr(cp,1,[0,1.2,6.5],[0,1.04,.75]),'Kneel, ball tight to the chest, hips back|Drive the hips forward and push the ball away|Fall forward|Catch yourself on your hands',MC,{tm:[0,.45,.85,1.15],e:[.5,1,.4,.5]});
