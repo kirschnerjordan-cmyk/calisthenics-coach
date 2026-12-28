@@ -1,15 +1,15 @@
 /* Dumbbell lifts. */
 (function(g){const{m,same,X,mirror}=g;const{sa,hang,hangBar,curl,rack,side,up,back,front,bpT,bpL,row,open,stand,hinge,squat,split,kneel,half,sit,lie,floor,inc,dec,prone,pinc,quad,sideB,flat}=X;
 const P=(o,...p)=>({...o,props:[...(o.props||[]),...p]}),D=o=>P(o,['db']),O=o=>P(o,['d1','L']);
-const hI=hang('i'),hB=hang('b'),hF=hang('f'),cI=curl('i'),cF=curl('f'),cB=curl('b'),Bi='biceps forearm.6';
+const hI=hang('i',{dir:[.17,-1,.06]}),hB=hang('b',{dir:[.20,-1,.06]}),hF=hang('f',{dir:[.20,-1,.06]}),cI=curl('i'),cF=curl('f'),cB=curl('b'),Bi='biceps forearm.6';
 const alt=(f,lo,hi)=>[D(f({arms:lo})),D(f({arms:[hi,lo]})),D(f({arms:lo})),D(f({arms:[lo,hi]}))];
 const pair=(f,a,b)=>[D(f({arms:a})),D(f({arms:b}))];
 const one=(f,a,b,r=X.hips)=>[O(f({arms:[a,r]})),O(f({arms:[b,r]}))];
 // ---------- curls
 m('Alternate Hammer Curl',alt(stand,hI,cI),'Arms long, palms face in|Curl one arm, thumb up|Lower it under control|Then the other arm','biceps forearm.9',{e:[.4,1,.4,1]});
 m('Dumbbell Alternate Bicep Curl',alt(stand,hI,cF),'Arms long, palms face in|Curl one arm and turn the palm up|Lower it under control|Then the other arm',Bi,{e:[.4,1,.4,1]});
-m('Alternate Incline Dumbbell Curl',alt(inc,hang('i',{dir:[.10,-1,-.04]}),cF),'Lean back on the incline, arms hang|Curl one arm, palm turns up|Lower it all the way|Then the other arm',Bi,{e:[.4,1,.4,1]});
-const iF=hang('f',{dir:[.10,-1,-.04]});
+m('Alternate Incline Dumbbell Curl',alt(inc,hang('i',{dir:[.18,-1,-.04]}),cF),'Lean back on the incline, arms hang|Curl one arm, palm turns up|Lower it all the way|Then the other arm',Bi,{e:[.4,1,.4,1]});
+const iF=hang('f',{dir:[.18,-1,-.04]});
 m('Incline Dumbbell Curl',pair(inc,iF,cF),'Lean back, arms hang straight down|Curl both, upper arms stay still',Bi);
 m('Flexor Incline Dumbbell Curls',[D(inc({arms:iF})),D(inc({arms:{...cF,d:[0,.97,.15],n:[0,.15,-.97],dz:.19}}))],'Lean back, palms up, wrists bent back|Curl and keep the wrists back all the way','biceps forearm.3');
 m('Incline Hammer Curls',pair(inc,hang('i',{dir:[.10,-1,-.04]}),cI),'Lean back, arms hang, palms face in|Curl with the thumbs up','biceps forearm.9');
@@ -146,7 +146,7 @@ m('Dumbbell Step Ups',X.step(hI,[['db']]),'One foot on the box|Drive through tha
 m('Dumbbell Squat To A Bench',[D(stand({w:.18,out:14,view:1.1,arms:hI,props:[['bench',.44,-.60,-.12,.24]]})),D(squat({knee:104,pitch:32,view:1.1,arms:hang('i',{dir:[.34,-1,-.05]})}))],'Stand in front of a bench, weights at your sides|Sit back until you touch the bench, then stand',lg);
 m('Plie Dumbbell Squat',[P(stand({w:.34,out:42,view:.6,L:{pole:[.8,0,1]},arms:hd()}),VD),P(stand({w:.34,out:42,knee:84,pitch:10,view:.6,L:{pole:[1,0,.75]},arms:hd()}),VD)],'Wide stance, toes out, one dumbbell hangs in the middle|Sink straight down, knees over the toes','quads adductors.9 glutes.8');
 m('Dumbbell Seated One-Leg Calf Raise',[P(sit({L:{ankle:[.13,.115,.38],pole:[.1,.4,1],foot:-14},R:{ankle:[.16,.082,.34],pole:[.1,.4,1],foot:0},arms:[{J:'shin',off:[.0,.115,-.08],d:[-.9,-.2,.2],n:[0,-1,0],po:[1,.3,-.4]},X.knee],props:[['bx',.02,.26,0,.06,.42,.62]]}),['d1','L']),P(sit({L:{ankle:[.13,.20,.40],pole:[.1,.4,1],foot:26,toe:-24},R:{ankle:[.16,.082,.34],pole:[.1,.4,1],foot:0},arms:[{J:'shin',off:[.0,.115,-.08],d:[-.9,-.2,.2],n:[0,-1,0],po:[1,.3,-.4]},X.knee]}),['d1','L'])],'Ball of one foot on a block, weight on that thigh|Raise the heel as high as you can','calves',{one:'leg'});
-const pg={at:[.34,1.15,.40],d:[.2,.1,1],n:[-1,0,0],po:[.6,-1,-.2]};
+const pg={grip:1,at:[.34,1.15,.44],d:[.2,.1,1],n:[-1,0,0],po:[.6,-1,-.2]};
 m('Calf Raise On A Dumbbell',[stand({view:1.1,L:{ankle:[.10,.155,-.02],foot:-14,pole:[.1,0,1]},bal:.09,arms:[pg,X.hips],props:[['cyl',[.34,1.0,.44],.022,1.0,'y','st'],['b1',[0,.085,.115],'x',.085,.30,.22]]}),stand({view:1.1,L:{ankle:[.10,.245,.03],foot:34,toe:-30,pole:[.1,0,1]},bal:.12,arms:[pg,X.hips]})],'Hold a post, balls of the feet on the handle, heels low|Rise as high as you can while the handle rolls','calves');
 m('Dumbbell Side Bend',[O(tall({arms:[hI,X.hips]})),O(tall({bend:-26,arms:[hang('i',{dir:[.10,-1,.02]}),X.hips]}))],'One weight by your side, other hand on the hip|Bend toward the weight, then pull back up','obliques abs.5 lowback.4',{one:'arm'});
 m('Spell Caster',[D(squat({w:.26,out:20,knee:52,pitch:24,view:.6,tw:46,arms:{c:1,dir:[0,-1,.30],len:.96,d:[0,-1,.1],n:[0,-.1,-1],po:[.7,0,-.6]}})),D(stand({w:.26,out:20,knee:14,view:.6,tw:-46,arms:{c:1,dir:[0,-.05,1],len:.96,d:[0,0,1],n:[0,-1,0],po:[.7,-.5,-.3]}}))],'Knees bent, trunk turned, weights beside one hip|Rotate and sweep the weights up to the other side','obliques abs.8 fdelt.6 glutes.5',{e:[.7,1]});

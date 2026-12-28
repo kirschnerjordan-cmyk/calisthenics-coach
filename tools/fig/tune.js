@@ -69,9 +69,12 @@ const guard=(mv,ph)=>{delete mv.sf;st.set(mv,ph);const n=mv.keys.length-1;if(n<1
  const who=new Map(),at0=[];for(const u of[0,n/2,n]){st.at(u);R0.forEach((o,k)=>{const l=line(o),w=['L','R'].filter(s=>grips(o,s)).join('');if(!at0[k])at0[k]={c:l.c,h:l.h,y:l.y,w,mv:0};else{const a=at0[k];if(w.length>a.w.length&&w.includes(a.w)&&a.w)a.w=w;else if(a.w!==w&&!(w&&a.w.includes(w)))a.w='';if(Math.abs(a.h-l.h)>(a.w==='LR'?.15:.004))a.w='';if(a.c.distanceTo(l.c)>.01||a.y.angleTo(l.y)>.02)a.mv=1;}});}
  R0.forEach((o,k)=>{if(at0[k].w&&at0[k].mv)who.set(o,at0[k].w);});if(!who.size)return;const N=n*8,F={L:new Array(N*3+3).fill(0),R:new Array(N*3+3).fill(0)};mv.sf=F;let any=0;
  const run=(j,I)=>{for(let it=0;it<I;it++){st.at(j/8);const m={L:new V(),R:new V()};let g=0;for(const[o,w]of who){const e=escape(line(o),w==='LR'&&line(o).h>.3);if(!e)continue;for(const s of w)if(e.length()>m[s].length()){m[s].copy(e);g=1;}}if(!g)break;any=1;for(const s of'LR')['x','y','z'].forEach((c,k)=>F[s][j*3+k]+=m[s][c]);}};
+ st.at(0);const p0=palm('L').add(palm('R')).add(J('head'));st.at(n);const loop=n>1&&p0.distanceTo(palm('L').add(palm('R')).add(J('head')))<.02,at=q=>loop?((q%N)+N)%N:Math.min(N,Math.max(0,q));
  for(let j=0;j<=N;j++)run(j,8);if(!any){delete mv.sf;st.set(mv,ph);return;}
  // a gentle way in and out, and never less than what is needed
- for(const s of'LR'){const a=F[s],len=j=>Math.hypot(a[j*3],a[j*3+1],a[j*3+2]),b=a.slice();for(let j=0;j<=N;j++){let X=[0,0,0],W=0;for(const[d,w]of[[-2,1],[-1,2],[0,3],[1,2],[2,1]]){const q=Math.min(N,Math.max(0,j+d));W+=w;for(let c=0;c<3;c++)X[c]+=w*a[q*3+c];}X=X.map(x=>x/W);const l=Math.hypot(...X),k=len(j);const f=l>.001&&l<k?Math.min(2,k/l):1;for(let c=0;c<3;c++)b[j*3+c]=X[c]*f;}F[s]=b;}
+ for(const s of'LR'){const a=F[s],len=j=>Math.hypot(a[j*3],a[j*3+1],a[j*3+2]),b=a.slice();for(let j=0;j<=N;j++){let X=[0,0,0],W=0;for(const[d,w]of[[-2,1],[-1,2],[0,3],[1,2],[2,1]]){const q=at(j+d);W+=w;for(let c=0;c<3;c++)X[c]+=w*a[q*3+c];}X=X.map(x=>x/W);const l=Math.hypot(...X),k=len(j);const f=l>.001&&l<k?Math.min(2,k/l):1;for(let c=0;c<3;c++)b[j*3+c]=X[c]*f;}F[s]=b;}
  for(let j=0;j<=N;j++)run(j,2);
+ if(![...who.values()].includes('LR'))for(const s of'LR'){const a=F[s].slice();for(let j=0;j<=N;j++)for(let c=0;c<3;c++)F[s][j*3+c]=(a[at(j-1)*3+c]+2*a[j*3+c]+a[at(j+1)*3+c])/4;}
+ if(loop)for(const s of'LR')for(let c=0;c<3;c++){const m=(F[s][c]+F[s][N*3+c])/2;F[s][c]=F[s][N*3+c]=m;}
  for(const s of'LR'){F[s]=F[s].map(x=>+x.toFixed(4));if(F[s].every(x=>!x))delete F[s];}st.set(mv,ph);};
 return{tune:(mv,ph)=>{tune(mv,ph);guard(mv,ph);return mv;},CAP,LIM,seg,ends,bars};};})(window);

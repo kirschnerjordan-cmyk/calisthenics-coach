@@ -2,13 +2,13 @@
 (function(g){const{m,same,X,mirror}=g;const{sa,hang,hangBar,curl,rack,side,up,back,front,bpT,bpL,row,open,stand,hinge,squat,split,kneel,half,sit,lie,floor,inc,dec,prone,pinc,quad,sideB,flat}=X;
 const P=(o,...p)=>({...o,props:[...(o.props||[]),...p]}),FK=(hip,knee,foot=20,add=-2)=>({hip,knee,foot,add}),lo=X.loose,mv=X.mv,both=['L','R'],V0=.9;
 const ln=(p,q,w=1)=>['ln',p,q,w],B2=(q,w=1)=>both.map(s=>ln(s,q,w)),HD=[['hd','L'],['hd','R']];
-const foot2=[ln('L',['footL',.07,-.05,.04]),ln('R',['footR',-.07,-.05,.04])];                 // a band under both feet
+const foot2=[ln('L',['footL',.10,-.05,.10]),ln('R',['footR',-.10,-.05,.10])];                 // a band under both feet
 // ---------- bands
 const pal=(x,o)=>({x,dir:[0,.02,1],len:.95,d:[0,0,1],n:[-1,0,0],po:[1,-.4,0],...o}),T=o=>({dir:[1,.02,.06],len:.95,d:[1,0,0],n:[0,0,1],po:[.1,-.5,-1],...o});
 const PO=['post',0,1.15];
 m('Back Flyes - With Bands',[P(stand({view:.75,arms:pal(.10)}),PO,...B2([0,1.38,1.12]),...HD),P(stand({view:.75,arms:T({n:[0,0,1]})}),PO,...B2([0,1.38,1.12]),...HD)],'Face the post, arms straight in front|Open the arms wide, squeeze the shoulder blades','rdelt rhomb.8 traps.5');
 const PB=['post',0,-.85];
-const P2=[['post',.62,-.85],['post',-.62,-.85],ln('L',[.62,1.38,-.82],1),ln('R',[-.62,1.38,-.82],1)];
+const P2=[['post',.95,-.85],['post',-.95,-.85],ln('L',[.95,1.38,-.82],1),ln('R',[-.95,1.38,-.82],1)];
 m('Cross Over - With Bands',[P(split({f:.28,b:-.34,view:.75,pitch:6,arms:T()}),...P2,...HD),P(split({f:.28,b:-.34,view:.75,pitch:6,arms:pal(.04)}),...P2,...HD)],'Back to the post, arms out to the sides|Bring the straight arms together in front','chest fdelt.6');
 m('Band Pull Apart',[P(stand({view:.75,arms:pal(.13,{n:[0,-1,0],po:[1,-.6,-.2]})}),ln('L','R')),P(stand({view:.75,arms:T({n:[0,-1,0],dir:[1,.02,.32],d:[1,0,.3]})}),ln('L','R'))],'Arms straight in front, band between the hands|Pull the band apart until it touches the chest','rdelt rhomb.9 lowtraps.6');
 m('Lateral Raise - With Bands',[P(stand({view:.75,arms:hang('i')}),...foot2,...HD),P(stand({view:.75,arms:{dir:[1,-.05,.10],len:.95,d:[1,0,0],n:[0,-1,0],po:[0,-.4,-1]}}),...foot2,...HD)],'Stand on the band, handles by the thighs|Raise the arms out to shoulder height','sdelt traps.5');
@@ -30,16 +30,16 @@ m('Hip Flexion with Band',[one({ankle:[.09,.11,-.10],pole:[0,0,1],foot:4},0,{vie
 const rb=(d,x0)=>[0,1].map(i=>P(stand({view:.35,arms:[{dx:-.02,dy:-.27,dz:.0,...(i===d?{d:[.9,0,.45],n:[-.45,0,.9]}:{d:[-.75,0,.65],n:[-.65,0,-.75]}),x:i===d?.42:.02,dz:i===d?.20:.24,po:[.4,-1,-.3]},X.hips]}),['post',x0,.22],ln('L',[x0,1.16,.22]),['hd','L']));
 m('External Rotation with Band',rb(1,-1.0),'Elbow tight to the side, forearm across the belly|Turn the forearm out, elbow stays put','rdelt',{one:'arm',note:'Works the small rotator cuff muscles'});
 m('Internal Rotation with Band',rb(0,1.15),'Elbow tight to the side, forearm turned out|Turn the forearm in across the belly','fdelt chest.4',{one:'arm',note:'Works the small rotator cuff muscles'});
-const bri=(y,p)=>({k:'raw',lib:1,view:1.2,root:[0,y,0],pitch:p,sp:[0,0,0,4,8],L:{ankle:[.13,.085,.42],pole:[0,1,.2],foot:0},arms:flat(.26,-.06)}),hb=[['cyl',[.52,.12,.05],.12,.14,'x'],['cyl',[-.52,.12,.05],.12,.14,'x'],ln([.40,.16,.05],['pelvis',.12,.195,.06]),ln([-.40,.16,.05],['pelvis',-.12,.195,.06]),ln(['pelvis',.12,.195,.06],['pelvis',-.12,.195,.06])];
+const bri=(y,p)=>({k:'raw',lib:1,view:1.2,root:[0,y,0],pitch:p,sp:[0,0,0,4,8],L:{ankle:[.13,.085,.42],pole:[0,1,.2],foot:0},arms:flat(.26,-.06)}),hb=[['cyl',[.52,.12,.05],.12,.14,'x'],['cyl',[-.52,.12,.05],.12,.14,'x'],ln([.40,.16,.05],['pelvis',.15,.165,-.07]),ln([-.40,.16,.05],['pelvis',-.15,.165,-.07]),ln(['pelvis',.15,.165,-.07],['pelvis',-.15,.165,-.07])];
 m('Hip Lift with Band',[P(bri(.12,-90),...hb),P(bri(.375,-118),...hb)],'On your back, band across the hips, held on both sides|Lift the hips against the band','glutes hams.7');
 const mw=(f,b,z,k)=>{const o={k:'raw',lib:1,view:.35,root:[0,.86,z],pitch:14,L:{ankle:[.24,.082,z+f],pole:[.25,0,1],foot:0,out:6},R:{ankle:[.24,.082,z+b],pole:[.25,0,1],foot:0,out:6},arms:X.hips};return P(k>0?o:mirror(o),ln('footL','footR'),ln(['shinL',0,.03,.03],['shinR',0,.03,.03]));};
 m('Monster Walk',[mw(0,0,0,1),mw(.30,0,.13,1),mw(0,.30,.32,1),mw(.30,0,.62,1),mw(0,0,.62,1)].map((p,i)=>i===4?{...p,L:{...p.L,ankle:[.24,.082,.62]}}:p).slice(0,4),'Bands around the ankles and the knees, feet wide|Short step forward with one foot, keep the bands tight|Then the other foot|Knees stay pushed out','glutes quads.5',{tm:[0,.6,1.2,1.8],e:[.7,1,1,1]});
 const sbc=o=>P({k:'raw',lib:1,view:1.2,root:[0,.565,0],arms:X.seat(.21,.49,-.04),...o,props:[X.SEAT]},['rodp',[-.3,.05,1.35],[.3,.05,1.35],.03],ln(['footL',0,.03,-.05],[.13,.06,1.35]),ln(['footR',0,.03,-.05],[-.13,.06,1.35]));
 m('Seated Band Hamstring Curl',[sbc({pitch:-12,L:{ankle:[.13,.20,.80],pole:[0,1,.2],foot:-24}}),sbc({pitch:-6,L:{ankle:[.13,.11,.20],pole:[0,1,.6],foot:6}})],'Sit on the bench, band behind the ankles, legs long|Pull the heels in under the knees','hams calves.4');
 const iv=o=>({...inc({view:1.15,...o}),pitch:-24,root:[0,.86,.02],L:{ankle:[.13,.09,.30],pole:[.1,.2,1],foot:0},props:[['slab',.50,.0,1.30,-.36,.16,.07],['rod',0,0,-.45,0,1.05,-.32,.025],['rod',0,.02,-.55,0,.02,.40,.025],['bench',.50,.0,.18,.14]]});
-m('Speed Band Overhead Triceps',[iv({arms:X.oL(.08)}),iv({arms:X.oT(.08)})].map(p=>P(p,...B2([0,.05,-.62]))),'Band fixed low behind you, hands behind the head, elbows up|Straighten the arms fast','triceps');
+m('Speed Band Overhead Triceps',[iv({arms:X.oL(.08)}),iv({arms:X.oT(.08)})].map(p=>P(p,ln('L',[.30,.05,-.62]),ln('R',[-.30,.05,-.62]))),'Band fixed low behind you, hands behind the head, elbows up|Straighten the arms fast','triceps');
 const BA=[['bar',2.32,.75],ln([.03,2.30,0],['shinL',.03,-.03,.02]),ln([-.03,2.30,0],['shinL',-.03,-.03,.02])],kn=FK(38,95,20);
-m('Band Assisted Pull-Up',[X.HG({root:[0,1.25,-.17],L:kn,arms:X.hb2(.34),props:BA.slice(1)}),X.HG({root:[0,1.64,-.16],pitch:-6,sh:{el:-6},L:kn,arms:X.hb2(.34,[0,0,1],{po:[.9,-1,-.1]})})],'Knee in the band loop, hang with straight arms|Pull until the chin is over the bar','lats biceps.7 rhomb.6 lowtraps.5');
+m('Band Assisted Pull-Up',[X.HG({root:[0,1.18,-.17],L:kn,arms:X.hb2(.34),props:BA.slice(1)}),X.HG({root:[0,1.62,-.16],pitch:-6,sh:{el:-6},L:kn,arms:X.hb2(.34,[0,0,1],{po:[.9,-1,-.1]})})],'Knee in the band loop, hang with straight arms|Pull until the chin is over the bar','lats biceps.7 rhomb.6 lowtraps.5');
 m('Weighted Sit-Ups - With Bands',[dec({arms:'ears'}),dec({pitch:-34,sp:[9,10,10,4,4],arms:'ears'})].map(p=>P(p,...B2([0,.12,-.80]))),'Feet hooked on the decline, a band handle in each hand by the head|Sit up against the bands','abs hipflex.6');
 // ---------- medicine ball
 const bl=(y,z,o)=>({at:[.115,y,z],d:[0,.2,1],n:[-1,0,0],po:[.7,-1,-.2],...o}),MB=(mat='red',r=.125,...a)=>['sph','M',r,mat,[0,0,0],...a],thr=(ps,i,v,p0,r=.125)=>ps.map(p=>P(p,MB('red',r,i,v,p0)));

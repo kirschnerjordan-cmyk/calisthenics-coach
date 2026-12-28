@@ -73,7 +73,7 @@ g.libArms=(B,t,P)=>{const A=t.arms,q=B.q[B.ix.chest],sL=B.Ss.L,sR=B.Ss.R,mid=sL.
   if(a==='ears'){const qh=B.q[B.ix.head],h=B.p[B.ix.head],loc=(x,y,z)=>{const v=V([x*sg,y,z]).applyQuaternion(qh);return[v.x*sg,v.y,v.z];},w=loc(.135,.035,.055);out[s]={off:0,p:[h.x*sg+w[0],h.y+w[1],h.z+w[2]],d:loc(-.22,.62,-.72),n:loc(-1,-.1,.1),pole:loc(1,.25,.1),curl:[10,12,8],thumb:FLATT};continue;}
   const rv=v=>{if(!a.c&&!a.h)return v;const w=V([v[0]*sg,v[1],v[2]]).applyQuaternion(a.h?B.q[B.ix.head]:q);return[w.x*sg,w.y,w.z];};
   let W,rel=1;const flip=(v)=>a.rx?[v[0]*sg,v[1],v[2]]:v; // rx: x is the same side of the room for both hands
-  if(a.at){const z=flip(a.at);W=V([z[0]*sg,z[1],z[2]]);rel=0;}
+  if(a.at){const z=flip(a.at);W=V([z[0]*sg,z[1],z[2]]);rel=0;if(a.grip){const f=V(flip(a.d)).normalize(),n=V(flip(a.n)).normalize(),l=.75*B.p[B.ix['f31'+s]].distanceTo(B.p[B.ix['hand'+s]]),y=f.multiplyScalar(l).addScaledVector(n,.03);W.sub(y.set(y.x*sg,y.y,y.z));}}
   else if(a.J){const o=s==='L'||!a.offR?a.off:a.offR,i=B.ix[a.J+s]??B.ix[a.J];const p=B.p[i];W=V([p.x+o[0]*sg,p.y+o[1],p.z+o[2]]);if(a.cq)W=V([o[0]*sg,o[1],o[2]]).applyQuaternion(B.q[i]).add(p);if(a.xs)W.x=a.xs*sg;rel=0;}
   else{const base=a.c?S.clone().sub(mid).applyQuaternion(inv):S.clone();let v;
    const bx=base.x*sg;if(a.dir){const d=a.dir,l=a.len*Ls;let u;if(a.x!==undefined){const xx=(a.rx?a.x*sg:a.x)-bx,r=Math.sqrt(Math.max(.0004,l*l-xx*xx)),k=Math.hypot(d[1],d[2])||1;u=[xx,d[1]/k*r,d[2]/k*r];}else{const k=Math.hypot(...d);u=d.map(y=>y/k*l);}v=[bx+u[0],base.y+u[1],base.z+u[2]];}
