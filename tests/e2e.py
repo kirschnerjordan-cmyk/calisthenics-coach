@@ -645,7 +645,7 @@ def _(t):
 @test('figures: the fingertip-assisted one-arm elbow lever has its own moving figure')
 def _(t):
     t.guest(); t.open('/skills/oael'); t.p.locator('.node > button').nth(2).click(); t.see('Fingertip-assisted one-arm elbow lever')
-    expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); t.gone('No video yet.'); t.see('steadies with its fingertips')
+    expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); t.gone('No video yet.'); t.see('touches the floor with its fingertips')
 
 @test('workout: the line under the progress bar names the exercise after this one; terms page has no empty heading')
 def _(t):
