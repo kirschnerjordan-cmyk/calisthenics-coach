@@ -190,8 +190,8 @@ function GuestSave() {
   if (auth.use().id) return null;
   return (
     <section className="card">
-      <h2>Your progress isn’t being saved</h2>
-      <p className="small muted">You’re touring as a guest. Data only saves once you create an account.</p>
+      <h2>You’re touring as a guest</h2>
+      <p className="small muted">Data only saves once you create an account.</p>
       <Btn small kind="pri" onClick={createAccount}>Create account</Btn>
     </section>
   );

@@ -727,7 +727,7 @@ def _(t):
 def _(t):
     t.fake.stats = {**STATS, 'users': 2, 'newUsers7d': 1, 'activeUsers7d': 2, 'calLogsAll': 0, 'cardioLogsAll': 0, 'goalsReached': 0, 'daily': {'newUsers': {'2026-12-15': 1, '2026-12-22': 1}}}
     t.signin('admin@test.dev'); t.see('Hi, Jordan'); expect(t.p.get_by_role('link', name='Admin')).to_be_visible(); t.fake.error500 = True
-    t.p.get_by_role('link', name='Admin').click(); t.see('load the charts'); t.fake.error500 = False; t.click('Try again'); t.see('No workouts logged in this time'); t.see('2 of 2'); assert not t.overflow()
+    t.p.get_by_role('link', name='Admin').click(); t.see('load the charts'); t.fake.error500 = False; t.click('Try again'); t.see('No workouts logged in this time'); t.see('accounts signed in or saved something'); assert not t.overflow()
 
 @test('guest count: one random id, nothing logged, and it can be turned off')
 def _(t):

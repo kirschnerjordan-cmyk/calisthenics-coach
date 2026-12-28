@@ -176,7 +176,7 @@ export default function Admin() {
             series={[{ name: 'Steps', cls: 's2', v: steps }]} />
           <section className="card chartcard">
             <h2>Active in the last 7 days</h2>
-            <Ring part={stats.activeUsers7d} whole={stats.users}><b className="bignum">{n(stats.activeUsers7d)} of {n(stats.users)}</b><p className="small muted">accounts signed in or saved something</p></Ring>
+            <Ring part={stats.activeUsers7d} whole={stats.users}><b className="bignum">{n(stats.activeUsers7d)}</b><p className="small muted">accounts signed in or saved something</p></Ring>
           </section>
         </div>
       </>}
