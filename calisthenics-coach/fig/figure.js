@@ -59,23 +59,29 @@ class Body{
     const sp=P.spine||[0,0,0,0,0];['spine1','spine2','chest','neck','head'].forEach((k,j)=>{const i=this.place(k);q[i].copy(q[this.par[i]]).multiply(rx(sp[j]));if(P.spine_tw&&j<3)q[i].multiply(Q().setFromAxisAngle(V(0,1,0),P.spine_tw/3*D2R));if(P.spine_side&&j<3)q[i].multiply(Q().setFromAxisAngle(V(0,0,1),P.spine_side/3*D2R));if(P.tilt&&j>2)q[i].multiply(Q().setFromAxisAngle(V(0,0,1),-P.tilt*.5*D2R));});
     for(const s of 'LR'){this.arm(s,P);this.leg(s,P);}
   }
+  // how far a hand (as seen from its forearm) is turned about the length of the forearm, in degrees
+  twist1(s,r){const o=this.side[s],a=o.W.clone().sub(o.E).normalize();let v=a.x*r[0]+a.y*r[1]+a.z*r[2],w=r[3];if(w<0){v=-v;w=-w;}return 2*Math.atan2(v,w)/D2R;}
   arm(s,P){
     const o=this.side[s],sg=s==='L'?1:-1,q=this.q,p=this.p,ix=this.ix,H=P['hand'+s]||P.hand,c=ix.chest;
     const mir=a=>V(a[0]*sg,a[1],a[2]);
     const d=mir(H.d).normalize();let n=mir(H.n);n.sub(d.clone().multiplyScalar(n.dot(d))).normalize();
     const hq=Q().setFromRotationMatrix(new (T().Matrix4)().makeBasis(d,n,d.clone().cross(n)).multiply(new (T().Matrix4)().makeBasis(o.d0,o.n0,o.d0.clone().cross(o.n0)).transpose()));
+    if(H.J)hq.set(...H.J.hq).normalize();
     const W=mir(H.p);if(H.off!==0){W.addScaledVector(d,-o.Lm*(H.along??.96)).addScaledVector(n,-(H.gap??.03));}
     const pole=mir(H.pole||[.3,-1,-.3]).normalize();if(H.loc)pole.applyQuaternion(q[c]);
     const cl=ix['clav'+s];this.place('clav'+s);
-    let el=0,pr=0;const sh=P.sh||{};let S,E,ud,bn;
+    let el=0,pr=0;const sh=P.sh||{},W0=W.clone();let S,E,ud,bn;
+    // J: this arm as joint angles (upper arm seen from the chest, elbow bend, hand seen from the forearm). way 1 swings the arm by its joints, way 0 keeps the hand on its path and only takes the elbow plane.
+    const J=H.J,jq=J&&q[c].clone().multiply(Q().set(...J.ua).normalize()),jh=J&&o.bend.clone().applyQuaternion(jq),jd=J&&o.E.clone().sub(o.S).normalize().applyQuaternion(jq);
     for(let k=0;k<4;k++){
       // elevation (about front axis) and protraction (about vertical axis) of the collarbone and shoulder blade
       const e=Q().setFromAxisAngle(V(0,0,1),sg*(el+(sh.el||0))*D2R),y=Q().setFromAxisAngle(V(0,1,0),-sg*(pr+(sh.pro||0))*D2R);
       q[cl].copy(q[c]).multiply(y).multiply(e);
       S=o.S.clone().sub(this.rest[cl]).applyQuaternion(q[cl]).add(p[cl]);
+      if(J&&J.way){const fd=jd.clone().applyAxisAngle(jh,J.fl*D2R),F=S.clone().addScaledVector(jd,o.l1).addScaledVector(fd,o.l2);W.lerpVectors(W0,F,J.way);}
       const w=W.clone().sub(S);let L=w.length();const mx=(o.l1+o.l2)*.9985;this.reach=L/(o.l1+o.l2);const LL=Math.min(L,mx);w.divideScalar(L);
       const a=(o.l1*o.l1-o.l2*o.l2+LL*LL)/(2*LL),h=Math.sqrt(Math.max(0,o.l1*o.l1-a*a));
-      const po=pole.clone().sub(w.clone().multiplyScalar(pole.dot(w))).normalize();
+      const po=(J?w.clone().cross(jh):pole.clone().sub(w.clone().multiplyScalar(pole.dot(w)))).normalize();
       E=S.clone().addScaledVector(w,a).addScaledVector(po,h);
       ud=E.clone().sub(S).normalize();bn=po.clone().cross(w).normalize(); // hinge axis
       const lo=ud.clone().applyQuaternion(q[c].clone().invert());
@@ -83,19 +89,22 @@ class Body{
       const nel=30*ss(35,175,ele),npr=clamp(lo.z*16,-14,16)*ss(10,60,ele);el+=(nel-el)*.7;pr+=(npr-pr)*.7;
     }
     this.S=S;(this.Ss||(this.Ss={}))[s]=S.clone();(this.Ws||(this.Ws={}))[s]=W.clone();(this.rs||(this.rs={}))[s]=this.reach;
-    const wr=W.clone().sub(E);const fd=wr.clone().normalize();if(H.free){const d2=fd,n2=mir(H.n);n2.sub(d2.clone().multiplyScalar(n2.dot(d2))).normalize();hq.setFromRotationMatrix(new (T().Matrix4)().makeBasis(d2,n2,d2.clone().cross(n2)).multiply(new (T().Matrix4)().makeBasis(o.d0,o.n0,o.d0.clone().cross(o.n0)).transpose()));}
-    // hinge sign: at rest upper-arm × forearm = o.bend; here ud × fd is parallel to -(po × w)
-    const hin=ud.clone().cross(fd);const hinge=hin.length()>.02?hin.normalize():bn.clone().negate();
+    const wr=W.clone().sub(E);const fd=wr.clone().normalize();if(H.free&&!J){const d2=fd,n2=mir(H.n);n2.sub(d2.clone().multiplyScalar(n2.dot(d2))).normalize();hq.setFromRotationMatrix(new (T().Matrix4)().makeBasis(d2,n2,d2.clone().cross(n2)).multiply(new (T().Matrix4)().makeBasis(o.d0,o.n0,o.d0.clone().cross(o.n0)).transpose()));}
+    // the elbow hinges about the line through both sides of it; upper arm × forearm points along it
+    const hinge=bn.clone();
     const u=ix['uarm'+s],f=ix['farm'+s],ft=ix['farmT'+s],h=ix['hand'+s],sl=ix['shl'+s],ua=ix['uarmA'+s];
     q[u].copy(this.rot(o.E.clone().sub(o.S).normalize(),o.bend,ud,hinge));p[u].copy(S);
     const sw=Q().setFromUnitVectors(o.E.clone().sub(o.S).normalize().applyQuaternion(q[cl]),ud).multiply(q[cl]);
     q[ua].copy(sw).slerp(q[u],.5);p[ua].copy(S);
     this.place('shl'+s);q[sl].copy(q[cl]).slerp(sw,.3);
     q[f].copy(this.rot(o.W.clone().sub(o.E).normalize(),o.bend,fd,hinge));p[f].copy(E);
+    if(J&&J.way){const F=q[f].clone().multiply(Q().set(...J.hr).normalize());hq.slerp(F,J.way);}
+    (this.Js||(this.Js={}))[s]={ua:q[c].clone().invert().multiply(q[u]).toArray(),fl:ud.angleTo(fd)/D2R,hr:q[f].clone().invert().multiply(hq).toArray(),hq:hq.toArray()};
     q[h].copy(hq);p[h].copy(E).addScaledVector(fd,o.l2);
     // forearm twist follows the hand
     const rel=q[f].clone().invert().multiply(hq),a0=o.W.clone().sub(o.E).normalize(),pj=a0.dot(V(rel.x,rel.y,rel.z));
     const tw=Q().set(a0.x*pj,a0.y*pj,a0.z*pj,rel.w).normalize();if(tw.w<0)tw.set(-tw.x,-tw.y,-tw.z,-tw.w);
+    const ta=2*Math.atan2(a0.x*tw.x+a0.y*tw.y+a0.z*tw.z,tw.w)/D2R;this.Js[s].tw=ta;{const k=ta*(1-ss(140,180,Math.abs(ta)))*D2R/2;tw.set(a0.x*Math.sin(k),a0.y*Math.sin(k),a0.z*Math.sin(k),Math.cos(k));} // never flips over at half a turn
     q[ft].copy(q[f]).multiply(Q().slerp(tw,.62));p[ft].copy(E);
     const base=Q().slerp(tw,.3);q[f].multiply(base);
     this.twist=2*Math.acos(clamp(tw.w,-1,1))/D2R;
@@ -189,21 +198,30 @@ global.Anatomy={Body,COL,clamp,ss};
 const sm=(a,b,t)=>a+(b-a)*t;
 g.settle=(body,P)=>{
  if(P.arm){const s=P.arm.side||'L',L=body.side.L.l1+body.side.L.l2;
-  for(let i=0;i<7;i++){body.pose(P);const S=body.Ss[s],W=body.Ws[s];const a=P.arm.ang*Math.PI/180;const dx=P.arm.side?0:S.x-W.x;const pl=Math.sqrt(Math.max(.0004,(P.arm.r*L)**2-dx*dx));
-   P.root[1]+=W.y+Math.cos(a)*pl-S.y;P.root[2]+=W.z+Math.sin(a)*pl-S.z;if(P.arm.side)P.root[0]+=(W.x+(P.arm.dx||0))-S.x;}}
+  const place=()=>{for(let i=0;i<7;i++){body.pose(P);const S=body.Ss[s],W=body.Ws[s];const a=P.arm.ang*Math.PI/180;const dx=P.arm.side?0:S.x-W.x;const pl=Math.sqrt(Math.max(.0004,(P.arm.r*L)**2-dx*dx));
+   P.root[1]+=W.y+Math.cos(a)*pl-S.y;P.root[2]+=W.z+Math.sin(a)*pl-S.z;if(P.arm.side)P.root[0]+=(W.x+(P.arm.dx||0))-S.x;}};place();
+  // planted feet: lean from the hands and tip the body until the feet are where they belong
+  for(let i=0;i<6;i++){const L=P.legL||P.leg,R=P.legR||P.leg;if(!L||!L.ankle||!R||!R.ankle)break;const f=body.p[body.ix.footL],h=body.p[body.ix.footR],my=((L.ankle[1]-f.y)+(R.ankle[1]-h.y))/2,mz=((L.ankle[2]-f.z)+(R.ankle[2]-h.z))/2,S=body.Ss[s],dz=f.z-S.z,c=Math.cos(P.arm.ang*Math.PI/180)*P.arm.r*(body.side.L.l1+body.side.L.l2);if(Math.hypot(my,mz)<.003||Math.hypot(my,mz)>.2||Math.abs(dz)<.4||Math.abs(c)<.15)break;P.arm.ang+=mz/c*180/Math.PI*.9;P.pitch-=my/dz*180/Math.PI*.9;place();}
+ }
  if(P.kn&&!P.arm){body.pose(P);const k=body.p[body.ix.shinL];P.root[1]+=P.kn[0]-k.y;P.root[2]+=P.kn[1]-k.z;}
  if(P.ct){body.pose(P);const c=P.ct[0],p=body.p,i=body.ix,a=p[c==='R'?i.toeR:i.toeL],b=p[c==='L'?i.toeL:i.toeR];for(let k=0;k<3;k++)P.root[k]+=P.ct[1][k]-(a.getComponent(k)+b.getComponent(k))/2;}
- body.pose(P);let ex=0;for(const s of'LR'){const H=P['hand'+s];if((H.free||H.xr)&&H.fr){const S=body.Ss[s],W=body.Ws[s],d=W.clone().sub(S),l=d.length(),w=H.fr*(body.side.L.l1+body.side.L.l2);if(l>.05&&Math.abs(l-w)>.004){d.multiplyScalar(w/l).add(S);H.p=[d.x*(s==='L'?1:-1),d.y,d.z];ex=1;}}}
+ body.pose(P);
+ // a stretched leg or a planted arm that cannot quite reach pulls the hips along instead of slipping
+ if(!P.arm&&!P.kn&&!P.ct)for(let i=0;i<8;i++){let n=0,x=0,y=0,z=0;for(const s of'LR'){const L=P['leg'+s]||P.leg,sg=s==='L'?1:-1;
+   if(L&&L.ankle){const f=body.p[body.ix['foot'+s]],a=L.ankle[0]*sg-f.x,b=L.ankle[1]-f.y,c=L.ankle[2]-f.z,m=Math.hypot(a,b,c);if(m>.002&&m<.2){x+=a;y+=b;z+=c;n++;}}
+   const H=P['hand'+s];if(H&&!P.fast&&!H.free&&!H.xr&&!(H.J&&H.J.way)&&body.rs[s]>1.002&&body.rs[s]<1.35){const S=body.Ss[s],W=body.Ws[s],k=1-1/body.rs[s];x+=(W.x-S.x)*k;y+=(W.y-S.y)*k;z+=(W.z-S.z)*k;n++;}}
+  if(!n)break;P.root[0]+=x/n;P.root[1]+=y/n;P.root[2]+=z/n;body.pose(P);}
+ let ex=0;for(const s of'LR'){const H=P['hand'+s];if((H.free||H.xr)&&H.fr&&!(H.J&&H.J.way)){const S=body.Ss[s],W=body.Ws[s],d=W.clone().sub(S),l=d.length(),w=H.fr*(body.side.L.l1+body.side.L.l2);if(l>.05&&Math.abs(l-w)>.004){d.multiplyScalar(w/l).add(S);H.p=[d.x*(s==='L'?1:-1),d.y,d.z];ex=1;}}}
  if(ex)body.pose(P);return P;};
 })(window);
 /* The figure on screen: plays a move, lights the main muscles, draws the equipment. One 3D view is shared by the whole app. */
 (function(g){'use strict';
 const D=Math.PI/180,clamp=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);},ease=x=>x*x*x*(x*(6*x-15)+10);
-const cubic=(p,q,r,s,t)=>{const m0=(r-p)/2,m1=(s-q)/2,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*q+(t3-2*t2+t)*m0+(-2*t3+3*t2)*r+(t3-t2)*m1;};
-const cat=(a,b,c,d,t)=>typeof b==='number'?cubic(a??b,b,c??b,d??c??b,t):Array.isArray(b)?b.map((v,j)=>cat(a?.[j],v,c?.[j],d?.[j],t)):b&&typeof b==='object'?Object.fromEntries(Object.keys(b).map(k=>[k,cat(a?.[k],b[k],c?.[k],d?.[k],t)])):b;
-// One-way moves (flips) run on seconds: smooth through every position, and never past one, so a planted foot stays planted.
+// Moves run on seconds: smooth through every position, and never past one, so a planted foot stays planted.
 const mono=(p,q,r,s,t,h0,h,h2)=>{const d=(r-q)/h,d0=(q-p)/h0,d1=(s-r)/h2,sl=(a,b,x,y)=>a*b<=0?0:(x+y)/(x/a+y/b),m0=h*sl(d0,d,h0,h),m1=h*sl(d,d1,h,h2),t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*q+(t3-2*t2+t)*m0+(-2*t3+3*t2)*r+(t3-t2)*m1;};
 const cam=(a,b,c,d,t,h)=>typeof b==='number'?mono(a??b,b,c??b,d??c??b,t,...h):Array.isArray(b)?b.map((v,j)=>cam(a?.[j],v,c?.[j],d?.[j],t,h)):b&&typeof b==='object'?Object.fromEntries(Object.keys(b).map(k=>[k,cam(a?.[k],b[k],c?.[k],d?.[k],t,h)])):b;
+// starts and stops softly, steady in between
+const glide=x=>{const a=.16,v=1/(1-a);return x<a?v*x*x/(2*a):x>1-a?1-v*(1-x)*(1-x)/(2*a):v*(x-a/2);};
 class Stage{
  static async make(){const s=new Stage();const TH=g.THREE;
   s.r=new TH.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:!!g.SHOT});s.r.setPixelRatio(Math.min(2,g.devicePixelRatio||1));s.r.shadowMap.enabled=true;s.r.shadowMap.type=TH.PCFSoftShadowMap;s.r.toneMapping=TH.ACESFilmicToneMapping;s.r.toneMappingExposure=1.1;
@@ -216,26 +234,71 @@ class Stage{
   s.az=1;s.elv=.1;s.zoom=1;s.bb=[[-.5,0,-.5],[.5,1.8,.5]];s.pg=new TH.Group();s.dyn=[];s.sc.add(s.pg);return s;}
  resize(w,h){this.r.setSize(w,h,false);this.cam.aspect=w/h;this.cam.updateProjectionMatrix();}
  /** mv: a finished move. m: muscle effort per phase, main muscles only. */
- set(mv,phases){this.mv=mv;this.ph=phases;this.az=mv.az;this.elv=mv.el??.09;this.zoom=1;this.bb=mv.bb;this.t=0;this.body.oneSide(mv.one);this.props(mv.props);}
+ set(mv,phases){this.mv=mv;this.ph=phases;this.az=mv.az;this.elv=mv.el??.09;this.zoom=1;this.bb=mv.bb;this.t=0;this.body.oneSide(mv.one);this.plan(mv);this.props(mv.props);}
+ /** Work out once how the move flows: each arm as joint angles, how long each stretch takes, which feet and hands step. */
+ plan(mv){const B=this.body,K=mv.keys,n=K.length-1,cp=o=>JSON.parse(JSON.stringify(o)),JT=['uarm','farm','hand','thigh','shin','foot'].flatMap(k=>[k+'L',k+'R']).concat('head','pelvis');
+  const A=this.J=[],at=[];for(const k of K){const P=cp(k);P.fast=!!mv.tm;g.settle(B,P);
+   // a nearly straight arm turns from the shoulder, so the forearm never has to twist further than it can
+   for(let r=0;r<2;r++){let go=0;for(const s of'LR'){const j=B.Js[s];if(j.fl<28&&Math.abs(j.tw)>75){const x=B.Ws[s].clone().sub(B.Ss[s]).normalize().applyQuaternion(B.q[B.ix.chest].clone().invert()),q=new g.THREE.Quaternion().setFromAxisAngle(x,(j.tw-Math.sign(j.tw)*65)*D);P['hand'+s].J={ua:q.multiply(new g.THREE.Quaternion(...j.ua)).toArray(),hq:j.hq,way:0};go=1;}}if(!go)break;B.pose(P);}
+   A.push(cp(B.Js));at.push(JT.map(j=>B.p[B.ix[j]].clone()));}
+  // a straight arm starts out turned the way the bent arm next to it needs, so a palm-up grip stays palm-up on the way
+  for(let i=0;i<=n;i++)for(const s of'LR'){const j=A[i][s];if(j.fl>=55)continue;for(const x of[i+1,i-1]){const q=A[x]&&A[x][s];if(!q||q.fl<j.fl+15||Math.abs(q.tw)<60||Math.sign(q.tw)===Math.sign(j.tw)||Math.abs(q.tw-j.tw)<150)continue;
+    const P=cp(K[i]);P.fast=!!mv.tm;g.settle(B,P);const v=B.Ws[s].clone().sub(B.Ss[s]).normalize().applyQuaternion(B.q[B.ix.chest].clone().invert()),r=new g.THREE.Quaternion().setFromAxisAngle(v,(j.tw-Math.sign(q.tw)*80)*D);
+    for(const o of'LR')P['hand'+o].J={ua:A[i][o].ua,hq:A[i][o].hq,way:0};P['hand'+s].J.ua=r.multiply(new g.THREE.Quaternion(...j.ua)).toArray();B.pose(P);const J=cp(B.Js[s]);if(Math.abs(J.tw-q.tw)<Math.abs(j.tw-q.tw))A[i][s]=J;break;}}
+  // a rotation and its opposite sign are the same: keep neighbours on the same side so nothing takes the long way round. A palm turns over through thumb-up, never past the end of what a forearm can do
+  for(let i=1;i<=n;i++)for(const s of'LR'){const p=A[i-1][s],q=A[i][s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],mid=e=>Math.abs(B.twist1(s,p.hr.map((x,c)=>x+e*q.hr[c]))),turn=p.tw*q.tw<0&&Math.abs(p.tw-q.tw)>140&&Math.abs(dot(p.hq,q.hq))<.8;
+   if(dot(p.ua,q.ua)<0)q.ua=q.ua.map(x=>-x);if(turn?mid(-1)<mid(1):dot(p.hr,q.hr)<0)q.hr=q.hr.map(x=>-x);
+   // the hand in the room turns the same way as the hand on its forearm, unless it holds on to something that stays put
+   const Qn=x=>new g.THREE.Quaternion(...x),d=dot(p.hq,q.hq),F=x=>Qn(x.hq).multiply(Qn(x.hr).invert()).toArray();if(Math.abs(d)>.8?d<0:dot(F(p),F(q))<0)q.hq=q.hq.map(x=>-x);}
+  const far=(a,b)=>a.reduce((m,p,i)=>Math.max(m,p.distanceTo(b[i])),0),dist=this.dist=[];for(let i=0;i<n;i++)dist.push(far(at[i],at[i+1]));
+  if(mv.tm)this.T=mv.tm;else{const T=this.T=[0];for(let i=0;i<n;i++)T.push(T[i]+clamp(.42+.85*dist[i],.45,1.6));}
+  // feet and hands that change place on the floor are picked up and put down, one after the other
+  const y0=.105,st=this.step=[];for(let i=0;i<n;i++){const o={},a=K[i],b=K[i+1];for(const s of'LR'){const p=a['leg'+s].ankle,q=b['leg'+s].ankle;if(p&&q&&Math.max(p[1],q[1])<.17){const d=Math.hypot(p[0]-q[0],p[2]-q[2]);if(d>.035)o['f'+s]=Math.min(.10,.025+.2*d);}
+    const h=a['hand'+s],k=b['hand'+s];if(!a.arm&&Math.max(h.p[1],k.p[1])<y0){const d=Math.hypot(h.p[0]-k.p[0],h.p[2]-k.p[2]);if(d>.035)o['h'+s]=Math.min(.09,.03+.2*d);}
+    // a hand leaving the floor is lifted before it travels, and comes down onto its spot
+    else if(!a.arm&&!mv.tm&&!mv.glide&&Math.min(h.p[1],k.p[1])<y0&&Math.abs(h.p[1]-k.p[1])>.06&&Math.hypot(h.p[0]-k.p[0],h.p[2]-k.p[2])>.05)o['u'+s]=h.p[1]<k.p[1]?1:-1;
+    if(mv.tm&&!mv.glide){if(p&&q&&Math.min(p[1],q[1])<.095&&Math.abs(p[1]-q[1])>.03)o['v'+s]=p[1]<q[1]?1:-1;if(!a.arm&&!b.arm&&Math.min(h.p[1],k.p[1])<.062&&Math.abs(h.p[1]-k.p[1])>.05)o['x'+s]=h.p[1]<k.p[1]?1:-1;}}
+   // a leg swinging free of the floor bends a little on the way so the foot clears it
+   for(const s of'LR'){const p=a['leg'+s],q=b['leg'+s];if(p.ankle||q.ankle||mv.tm)continue;const j=JT.indexOf('foot'+s),A=at[i][j],Z=at[i+1][j];if(Math.min(A.y,Z.y)<.13&&Math.hypot(A.x-Z.x,A.z-Z.z)>.12)o['k'+s]=20;}
+   o.two=!!(o.fL&&o.fR);o.twoh=!!(o.hL&&o.hR);st.push(mv.glide?{}:o);}
+  // a one-way move that ends somewhere else fades back to its start
+  this.cut=false;if(mv.tm&&n){const a=at[0],b=at[n],r=b[b.length-1].clone().sub(a[a.length-1]);if(mv.tk){r.x=mv.tk[1][0]-mv.tk[0][0];r.z=mv.tk[1][1]-mv.tk[0][1];r.y=0;}else r.set(0,0,0);this.cut=a.some((p,i)=>p.clone().add(r).distanceTo(b[i])>.02)||(mv.tk&&mv.props.length>0&&r.length()>.02)||mv.props.some(p=>p[0]==='sph'&&p[5]!==undefined);}
+ }
  /** u runs along the key positions, 0 to n-1 */
  at(u,breath=0){const K=this.mv.keys,n=K.length-1;u=clamp(u,0,n);this.u=u;const i=Math.min(Math.max(0,n-1),Math.floor(u)),t=u-i;
-  const T=this.mv.tm,h=(j,k)=>Math.max(.05,T[Math.min(n,k)]-T[Math.max(0,j)]),e=K[Math.min(n,i+1)];
-  const P=T?cam(K[Math.max(0,i-1)],K[i],e,K[Math.min(n,i+2)],t,[h(i-1,i),h(i,i+1),h(i+1,i+2)]):n?cat(K[Math.max(0,i-1)],K[i],K[i+1],K[Math.min(n,i+2)],t):JSON.parse(JSON.stringify(K[0]));
-  if(P.arm){const a=K[i].arm,b=K[Math.min(n,i+1)].arm;P.arm.r=Math.min(.985,Math.max(Math.min(a.r,b.r),Math.min(Math.max(a.r,b.r),P.arm.r)));}
+  const T=this.mv.tm,TT=this.T,h=(j,k)=>Math.max(.05,TT[Math.min(n,k)]-TT[Math.max(0,j)]),e=K[Math.min(n,i+1)],hs=[h(i-1,i),h(i,i+1),h(i+1,i+2)],nb=X=>[X[Math.max(0,i-1)],X[i],X[Math.min(n,i+1)],X[Math.min(n,i+2)]];
+  const P=n?cam(...nb(K),t,hs):JSON.parse(JSON.stringify(K[0]));
+  const way=this.mv.way;for(const s of'LR'){const j=n?cam(...nb(this.J.map(x=>x[s])),t,hs):{...this.J[0][s]};const w=way&&way[i];j.way=(Array.isArray(w)?w[s==='L'?0:1]:w)?1:0;P['hand'+s].J=j;}
+  // a detour that carries the hands around the body between two positions
+  const by=this.mv.by&&this.mv.by[i];if(by&&!this.raw){const w=16*t*t*(1-t)*(1-t);for(const s of'LR')if(by[s])for(let c=0;c<3;c++)P['hand'+s].p[c]+=by[s][c]*w;}
+  if(P.arm){const a=K[i].arm,b=e.arm;P.arm.r=Math.min(.985,Math.max(Math.min(a.r,b.r),Math.min(Math.max(a.r,b.r),P.arm.r)));}
   if(T){this.s=(T[i]+(T[Math.min(n,i+1)]-T[i])*t)/T[n];if(!e.ct||!K[i].ct||e.ct[0]!==K[i].ct[0])delete P.ct;for(const s of['handL','handR'])if(!K[i][s].xr||!e[s].xr)delete P[s].xr;}
+  const S=this.step[i];if(S&&!this.raw){const go=(key,s,h,two,tm)=>{const a=K[i][key+s],b=e[key+s],k=key==='leg'?'ankle':'p',first=s==='L',w=two&&!tm?ease(clamp(first?t/.52:(t-.48)/.52,0,1)):ease(t),x=two&&!tm?clamp(first?t/.52:(t-.48)/.52,0,1):t,q=P[key+s][k],l=4*x*(1-x);
+    for(const c of[0,2])q[c]=a[k][c]+(b[k][c]-a[k][c])*w;q[1]=a[k][1]+(b[k][1]-a[k][1])*w+h*l*l*(2-l);};
+   for(const s of'LR'){if(S['k'+s]){const l=4*t*(1-t),L=P['leg'+s];L.hip+=S['k'+s]*l;L.knee+=2*S['k'+s]*l;}if(S['f'+s])go('leg',s,S['f'+s],S.two,T);if(S['h'+s])go('hand',s,S['h'+s],S.twoh,T);
+    const U=S['u'+s];if(U){const a=K[i]['hand'+s].p,b=e['hand'+s].p,x=U>0?t:1-t,lo=U>0?a:b,hi=U>0?b:a,q=P['hand'+s].p,J=P['hand'+s].J,w=ease(clamp((x-.12)/.88,0,1)),v=Math.max(ease(x),Math.min(1,.06/Math.abs(hi[1]-lo[1]))*ease(clamp(x/.22,0,1)));for(const c of[0,2])q[c]=lo[c]+(hi[c]-lo[c])*w;q[1]=lo[1]+(hi[1]-lo[1])*v;if(J.way)J.way=ease(clamp((x-.06)/.34,0,1));}
+    // at speed: a foot or hand coming down stands still from the moment it lands, and one leaving does not drag
+    for(const[k,n,key]of[['v','leg','ankle'],['x','hand','p']]){const U=S[k+s];if(!U)continue;const lo=(U>0?K[i]:e)[n+s][key],w=ease(clamp((U>0?t:1-t)/.4,0,1)),q=P[n+s][key];for(const c of[0,2])q[c]=lo[c]+(q[c]-lo[c])*w;if(n==='hand'&&P[n+s].J.way)P[n+s].J.way=w;}}}
+  P.fast=!!T;
   if(breath){P.spine[2]-=breath*.9;if(P.sh)P.sh.el+=breath*.9;}
   g.settle(this.body,P);this.body.skin();this.P=P;
   const F=this.mv.ph,f=F[i]+((F[i+1]??F[i])-F[i])*t,N=this.ph.length;this.f=f;const lo=clamp(Math.floor(f),0,N-1),hi=clamp(lo+1,0,N-1),w=clamp(f-lo,0,1),a=this.ph[lo].m,b=this.ph[hi].m,m={};
   const pre=f<0?1+.75*f:1;for(const k of new Set([...Object.keys(a),...Object.keys(b)]))m[k]=((a[k]||0)*(1-w)+(b[k]||0)*w)*pre;
   this.m=m;this.body.activate(m);const B=this.body.U.uBulge.value;this.body.groups.forEach((gr,j)=>B[j]=j>2?.0045*(m[gr]||0):0);
   for(const d of this.dyn)d();}
+ /** seconds up and back down: a move with several positions takes as long as its distances need */
+ get span(){const n=this.mv.keys.length-1,s=Math.max(1,Math.min(n,3)*.72);return n>1?Math.max(s,this.T[n]/1.15):s;}
  /** seconds for a full cycle, and where the move is at second t */
- get total(){if(this.mv.tm)return .5+this.mv.tm[this.mv.keys.length-1]+.9;const n=this.mv.keys.length-1,s=Math.max(1,Math.min(n,3)*.72);return this.mv.hold?(this.mv.still?4:1.2*s+3.4+1.1*s+.5):.4+1.15*s+.45+1.7*s;}
- where(t){const n=this.mv.keys.length-1,s=Math.max(1,Math.min(n,3)*.72);t=((t%this.total)+this.total)%this.total;
+ get total(){if(this.mv.tm)return .5+this.mv.tm[this.mv.keys.length-1]+.9;const s=this.span;return this.mv.hold?(this.mv.still?4:1.2*s+3.4+1.1*s+.5):.4+1.15*s+.45+1.7*s;}
+ /** x from 0 to 1 along the move, by time instead of by position */
+ along(x){const T=this.T,n=T.length-1,v=(n>1?glide(x):ease(x))*T[n];if(v>=T[n])return n;let i=0;while(i<n-1&&T[i+1]<=v)i++;return i+(v-T[i])/(T[i+1]-T[i]);}
+ where(t){const n=this.mv.keys.length-1,s=this.span;t=((t%this.total)+this.total)%this.total;
   if(this.mv.tm){const T=this.mv.tm;t-=.5;if(t<=0)return[0,0];if(t>=T[n])return[n,0];let i=0;while(T[i+1]<=t)i++;return[i+(t-T[i])/(T[i+1]-T[i]),0];}
   if(this.mv.still)return[n*(.5-.5*Math.cos(t/4*Math.PI*2)),0];
-  if(this.mv.hold){if(t<.5)return[0,0];t-=.5;if(t<1.2*s)return[ease(t/(1.2*s))*n,0];t-=1.2*s;if(t<3.4)return[n,Math.sin(t/3.4*Math.PI*2)];t-=3.4;return[(1-ease(clamp(t/(1.1*s),0,1)))*n,0];}
-  const up=this.mv.slow?1.9*s:1.15*s,dn=this.mv.slow?1.0*s:1.7*s;if(t<.4)return[0,0];t-=.4;if(t<up)return[ease(t/up)*n,0];t-=up;if(t<.45)return[n,0];t-=.45;return[(1-ease(clamp(t/dn,0,1)))*n,0];}
+  if(this.mv.hold){if(t<.5)return[0,0];t-=.5;if(t<1.2*s)return[this.along(t/(1.2*s)),0];t-=1.2*s;if(t<3.4)return[n,Math.sin(t/3.4*Math.PI*2)];t-=3.4;return[this.along(1-clamp(t/(1.1*s),0,1)),0];}
+  const up=this.mv.slow?1.9*s:1.15*s,dn=this.mv.slow?1.0*s:1.7*s;if(t<.4)return[0,0];t-=.4;if(t<up)return[this.along(t/up),0];t-=up;if(t<.45)return[n,0];t-=.45;return[this.along(1-clamp(t/dn,0,1)),0];}
+ /** how visible the figure is at second t: a one-way move fades out and in where it starts over */
+ fade(t){return this.cut?ss(0,.28,t)*ss(0,.32,this.total-.04-t):1;}
  render(){const c=this.cam,[a,b]=this.bb,tk=this.mv&&this.mv.tk,mx=k=>tk?tk[0][k]+(tk[1][k]-tk[0][k])*(this.s||0):0,cx=(a[0]+b[0])/2+mx(0),cy=(a[1]+b[1])/2,cz=(a[2]+b[2])/2+mx(1),sn=Math.sin(this.az),cs=Math.cos(this.az),ce=Math.cos(this.elv),se=Math.sin(this.elv);
   const X=(b[0]-a[0])/2,Y=(b[1]-a[1])/2,Z=(b[2]-a[2])/2;const hw=Math.abs(cs)*X+Math.abs(sn)*Z,dp=Math.abs(sn)*X+Math.abs(cs)*Z,hh=Y*ce+dp*Math.abs(se);
   const tn=Math.tan(13.5*D);const d=(Math.max(hh/tn,hw/(tn*c.aspect))*1.13+dp*.8)/this.zoom;
@@ -335,8 +398,8 @@ function frame(n){raf=0;const h=top();if(!h)return;const dt=Math.min(.05,Math.ma
  if(!h.paused&&!document.hidden){h.t=(h.t+dt*h.speed)%stage.total;h.dirty=true;}
  if(h.dirty){h.dirty=false;draw(h);}
  if(!h.paused)kick();}
-function draw(h){const[u,b]=stage.where(h.t);stage.at(u,b);stage.render();h.onFrame&&h.onFrame(stage.f,stage.m);}
-function use(h){h.host.appendChild(stage.r.domElement);stage.set(g.MOVES[h.id],h.ph);if(h.cam){stage.az=h.cam[0];stage.elv=h.cam[1];stage.zoom=h.cam[2];}size(h);h.dirty=true;draw(h);h.dirty=false;kick();}
+function draw(h){const[u,b]=stage.where(h.t);stage.at(u,b);stage.render();const o=h.paused?1:stage.fade(h.t);if(o!==h.o)stage.r.domElement.style.opacity=h.o=o;h.onFrame&&h.onFrame(stage.f,stage.m);}
+function use(h){h.o=-1;h.host.appendChild(stage.r.domElement);stage.set(g.MOVES[h.id],h.ph);if(h.cam){stage.az=h.cam[0];stage.elv=h.cam[1];stage.zoom=h.cam[2];}size(h);h.dirty=true;draw(h);h.dirty=false;kick();}
 function size(h){const w=h.host.clientWidth,q=h.host.clientHeight;if(w&&q){stage.resize(w,q);h.dirty=true;}}
 g.Figure={load,has:id=>!!(g.MOVES&&g.MOVES[id]),
  attach(host,o){const h={host,t:0,speed:1,paused:false,dirty:true,...o};const prev=top();if(prev)prev.cam=[stage.az,stage.elv,stage.zoom];stack.push(h);

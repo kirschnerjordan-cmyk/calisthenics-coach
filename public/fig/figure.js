@@ -246,8 +246,8 @@ class Stage{
     const P=cp(K[i]);P.fast=!!mv.tm;g.settle(B,P);const v=B.Ws[s].clone().sub(B.Ss[s]).normalize().applyQuaternion(B.q[B.ix.chest].clone().invert()),r=new g.THREE.Quaternion().setFromAxisAngle(v,(j.tw-Math.sign(q.tw)*80)*D);
     for(const o of'LR')P['hand'+o].J={ua:A[i][o].ua,hq:A[i][o].hq,way:0};P['hand'+s].J.ua=r.multiply(new g.THREE.Quaternion(...j.ua)).toArray();B.pose(P);const J=cp(B.Js[s]);if(Math.abs(J.tw-q.tw)<Math.abs(j.tw-q.tw))A[i][s]=J;break;}}
   // a rotation and its opposite sign are the same: keep neighbours on the same side so nothing takes the long way round. A palm turns over through thumb-up, never past the end of what a forearm can do
-  for(let i=1;i<=n;i++)for(const s of'LR'){const p=A[i-1][s],q=A[i][s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],e=dot(p.hr,q.hr)<0?-1:1,m=Math.abs(B.twist1(s,p.hr.map((x,c)=>x+e*q.hr[c]))),over=p.tw*q.tw<0&&m>Math.max(Math.abs(p.tw),Math.abs(q.tw))+20;
-   if(dot(p.ua,q.ua)<0)q.ua=q.ua.map(x=>-x);const h=dot(p.hr,q.hr);if(over?h>0:h<0)q.hr=q.hr.map(x=>-x);
+  for(let i=1;i<=n;i++)for(const s of'LR'){const p=A[i-1][s],q=A[i][s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],mid=e=>Math.abs(B.twist1(s,p.hr.map((x,c)=>x+e*q.hr[c]))),turn=p.tw*q.tw<0&&Math.abs(p.tw-q.tw)>140&&Math.abs(dot(p.hq,q.hq))<.8;
+   if(dot(p.ua,q.ua)<0)q.ua=q.ua.map(x=>-x);if(turn?mid(-1)<mid(1):dot(p.hr,q.hr)<0)q.hr=q.hr.map(x=>-x);
    // the hand in the room turns the same way as the hand on its forearm, unless it holds on to something that stays put
    const Qn=x=>new g.THREE.Quaternion(...x),d=dot(p.hq,q.hq),F=x=>Qn(x.hq).multiply(Qn(x.hr).invert()).toArray();if(Math.abs(d)>.8?d<0:dot(F(p),F(q))<0)q.hq=q.hq.map(x=>-x);}
   const far=(a,b)=>a.reduce((m,p,i)=>Math.max(m,p.distanceTo(b[i])),0),dist=this.dist=[];for(let i=0;i<n;i++)dist.push(far(at[i],at[i+1]));
