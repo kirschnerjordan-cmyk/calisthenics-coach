@@ -157,7 +157,7 @@ const T=g.POSE_TABLE={
  wiperL:{k:'bar',P:{pitch:-70,spine:[12,10,6,6,6]},hip:92,knee:4,ang:190,w:52},wiperR:{k:'bar',P:{pitch:-70,spine:[12,10,6,6,6]},hip:92,knee:4,ang:190,w:-52},wiperKL:{k:'bar',P:{pitch:-60,spine:[12,10,6,6,6]},hip:92,knee:92,ang:190,w:48},wiperKR:{k:'bar',P:{pitch:-60,spine:[12,10,6,6,6]},hip:92,knee:92,ang:190,w:-48},
  headTuck:{as:'hsBottom',hip:122,knee:126},headStand:{as:'hsBottom'},
  walkA:{k:'hands',pitch:103,ang:4,hip:0,knee:2,sp:[0,0,0,-8,-14],wz:1},walkB:{k:'hands',pitch:138,ang:2,hip:0,knee:2,sp:[0,0,0,-8,-14],wz:1},walkC:{k:'hands',pitch:174,ang:0,hip:0,knee:2,sp:[0,0,0,-6,-12],wz:1},
- dragonSquat:{k:'stand',pitch:46,hip:124,knee:132,wide:.06,hx:.16,n:[-.2,-1,0],R:{hip:56,knee:3,add:-70},up:1,sp:[4,2,0,-10,-14]},
+ dragonSquat:{k:'stand',pitch:46,hip:124,knee:132,wide:.06,hx:.16,n:[-.2,-1,0],R:{hip:66,knee:8,add:-84},up:1,sp:[4,2,0,-10,-14]},
  superman:{k:'air',s:S,sup:1},split:{k:'split',f:87,b:-80},splitBlock:{k:'split',f:72,b:-64,blocks:.2},halfSplit:{k:'stand',pitch:34,hip:104,knee:4,wide:.09,R:{hip:-0,knee:92,kn:1},onKnee:1,half:1,sp:[2,2,2,4,4]},
  ringSup:{k:'ring',x:.25,up:1},ringHalf:{k:'ring',x:.60,h:.30},ringCross:{k:'ring',x:.68,h:.02},victorian:{k:'ring',x:.55,h:.14,flat:1},ringTuckFL:{k:'ring',x:.40,h:.30,flat:1,tuck:1},
  // ---- rings ----

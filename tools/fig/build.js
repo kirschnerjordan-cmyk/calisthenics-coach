@@ -24,7 +24,7 @@ g.buildMove=(B,D,id,over)=>{
  else if(e.lib){if(names.length===1){hold=1;names=[names[0],names[0]];ph=[0,0];}else if(e.phx)ph=e.phx.slice();}
  else if(names.length===1){hold=1;const n0=ENTRY[id];names=n0?[n0,names[0]]:['~'+names[0],names[0]];ph=[-1,0];}
  else if(names.length===2){const [a,b]=names;if(HEADBACK[a]&&/pullTop|c2bTop|wTop|apmTop|lPullTop/i.test(b)){names=[a,'@back',b];ph=[0,.5,1];}else if(HEADBACK[b]&&/pullTop/.test(a)){names=[a,'@back',b];ph=[0,.5,1];}
-  else if(/pistolBottom|boxPistol|pistolHold|shrimp|dragonSquat/.test(b)){names=[a,'@single',b];ph=[0,.5,1];if(/dragonSquat/.test(b)){names=[a,'@single','@dr2',b];ph=[0,.5,.8,1];}}else if(a==='hangM'){names=[a,'@back',b];ph=[0,.45,1];}else if(a==='archerHang'){names=[a,'@aback',b];ph=[0,.5,1];}else if(a==='oneHang'){names=[a,'@oback',b];ph=[0,.5,1];}else if(b==='oneHang'){names=[a,'@oback',b];ph=[0,.5,1];}}
+  else if(/pistolBottom|boxPistol|pistolHold|shrimp|dragonSquat/.test(b)){names=[a,'@single',b];ph=[0,.5,1];if(/dragonSquat/.test(b)){names=[a,'@dr0','@dr1','@dr2',b];ph=[0,.35,.6,.82,1];}}else if(a==='hangM'){names=[a,'@back',b];ph=[0,.45,1];}else if(a==='archerHang'){names=[a,'@aback',b];ph=[0,.5,1];}else if(a==='oneHang'){names=[a,'@oback',b];ph=[0,.5,1];}else if(b==='oneHang'){names=[a,'@oback',b];ph=[0,.5,1];}}
  // solve, sharing the planted feet and knees between keys
  const oneLeg=names.some(n=>/pistolBottom|boxPistol|pistolHold|shrimp|dragonSquat/.test(n));if(oneLeg)M.oneLeg=/shrimp/.test(id)?'back':1;
  const keys=[];const sv=(n,x)=>g.solvePose(B,D,n,{...M,...x});
@@ -42,7 +42,8 @@ g.buildMove=(B,D,id,over)=>{
   if(k==='@back'||k==='@aback'||k==='@oback'){P=mix(a,b,.5);P.arm.ang=k==='@oback'?212:208;P.arm.r=.76;P.pitch=mix(a,b,.4).pitch+(Math.abs(a.pitch)<20&&Math.abs(b.pitch)<20?2:0);P.spine=[-3,-5,-6,-6,-6].map((v,j)=>v+(/legRaise/.test(a.name+b.name)?6-j:0));P.sh={el:-4,pro:-6};for(const s of'LR')if(!P['hand'+s].free){P['hand'+s].loc=0;P['hand'+s].pole=[.75,-.75,-.1];}for(const q of[a,b])for(const s of'LR')if(q['hand'+s].loc){q['hand'+s].loc=0;q['hand'+s].pole=[.6,-.6,-.4];}
    if(k==='@aback')for(const s of'LR')P['hand'+s].pole=[.7,-.8,-.1];}
   else if(k==='@single'){P=mix(a,b,.5);if(/shrimp/.test(b.name)){P.legR.hip=0;P.legR.knee=128;P.root[1]+=.05;}else{if(/dragon/.test(b.name)){P.legR.hip+=60;P.legR.knee=66;}else P.legR.hip+=26;P.root[1]+=.02;}}
-  else if(k==='@dr2'){P=mix(a,sv('dragonSquat',ref),.6);P.legR={...b.legR,knee:12};P.root[1]+=.01;}
+  // the free leg folds up behind the standing leg, then passes across and reaches out, always clear of the floor
+  else if(/^@dr/.test(k)){const z=sv('dragonSquat',ref),q=+k[3],[f,h,kn,ad,ft]=[[.22,2,84,-6,20],[.50,8,92,-38,20],[.78,12,62,-76,16]][q];P=mix(q?keys[0]:a,z,f);P.legR={...z.legR,hip:P.pitch+h,knee:kn,add:ad,foot:ft};}
   else if(k==='@pL'||k==='@pR'){P=sv('pushBottom',ref);if(k==='@pR'){P.root[0]*=-1;[P.handL,P.handR]=[P.handR,P.handL];delete P.arm;}}
   else if(k==='@tw'){P=mix(a,b,.5);for(const s of'LR'){P['hand'+s].p=[.05,P.root[1]+.42,P.root[2]+.10];P['hand'+s].fr=.72;}}
   else if(k==='@vup'){P=mix(a,b,.5);B.pose(P);const S=B.Ss.L;for(const s of'LR')P['hand'+s].p=[.18,S.y+.49,S.z+.06];}
@@ -55,6 +56,7 @@ g.buildMove=(B,D,id,over)=>{
  if(/skin_the_cat/.test(id)){keys[5].pitch-=360;keys[5].arm.ang=174;keys.forEach(k=>{for(const s of'LR'){k['hand'+s].loc=1;k['hand'+s].pole=[.6,-.5,-.5];}});}
  if(id==='mu_transition'||id==='muscle_up'){keys.forEach(k=>{if(/sbDip/.test(k.name))k.arm.ang+=360;for(const s of'LR')k['hand'+s].loc=0;if(k.name==='highTopM')for(const s of'LR')k['hand'+s].pole=[.7,-.4,-.8];});keys[0].handL.pole=keys[0].handL.pole;}
  if(id==='archer_pullup'){keys[1].root[0]=.085;}
+ if(id==='x_dragon_squat')keys[0].legR={...keys[0].legR,hip:2,knee:62,foot:12};
  // one way of describing legs and arms for the whole move
  const allArm=keys.every(k=>k.arm);if(!allArm)keys.forEach(k=>{if(k.arm){B.pose(k);delete k.arm;}});
  if(id==='ring_fly')keys.forEach(k=>{if(k.arm){B.pose(k);delete k.arm;}});
