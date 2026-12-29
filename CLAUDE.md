@@ -12,13 +12,13 @@ Hosting: Netlify free tier (300 credits a month, no paid plan). Accounts and dat
 
 ## Branch and release rules (IMPORTANT)
 - All code changes go to the `staging` branch. Do not commit to `main` directly. This saves Netlify credits.
-- Weekly release: staging is merged into `main` on Saturdays at 2 a.m. Israel time (Asia/Jerusalem). The first release is Saturday 2 January 2027 at 2 a.m. Israel time.
+- Weekly release: staging is merged into `main` on Saturdays at 2 a.m. Israel time (Asia/Jerusalem). The first release is Saturday 2 January 2027 at 2 a.m. Israel time. The owner asked for an early release on 29 Dec 2026, so everything up to commit 221141f is on `main`.
 - A Friday preview of what is waiting in staging is planned.
 - Do not merge to `main` unless the owner asks.
 
 ## Current status (as of 27 Dec 2026)
 Built and live:
-- Navigation (29 Dec 2026, on staging): the tabs are Home, Skills, Train, Progress and Coach Max, plus Admin for the admin. Train holds Weights, Calisthenics (opens the Skills tab), Cardio and Stretching.
+- Navigation (29 Dec 2026): the tabs are Home, Skills, Train, Progress and Coach Max, plus Admin for the admin. Train holds Weights, Calisthenics (opens the Skills tab), Cardio and Stretching.
 - Skills: 8 groups, 146 skills at launch, with types, levels and search. The Flexibility category was removed on 25 Dec.
 - Plyometrics: 24 skills. Rings: 17 skills. Flips and tricks: 24 skills, with one-way figures and a safety note.
 - Stretching: stretch calendar, "Find a stretch" box, timers, XP for stretches, and a muscle-based routine builder.
