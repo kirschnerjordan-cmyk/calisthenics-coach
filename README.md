@@ -61,7 +61,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`, `goalrep-d
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
 - `public` – icons, web app manifest, service worker.
 - `src/screens/Legal.tsx` – privacy policy, consumer health data policy, terms and licenses. Set `CONTACT` there, and change `LEGAL_VERSION` in `src/cloud/auth.ts` when the wording changes in a way that matters.
-- `supabase` – SQL for the database, numbered in the order it was applied (one private row per user, public sign-up with an account log, admin totals, move requests, guest device count, account deletion). A new file is reviewed before it is run; `016` was run on 28 Dec 2026, ahead of `012` to `015`, which have not been run yet. They can run in number order after it.
+- `supabase` – SQL for the database, numbered in the order it was applied (one private row per user, public sign-up with an account log, admin totals, move requests, guest device count, account deletion). A new file is reviewed before it is run; `016` was run on 28 Dec 2026, and `012` to `015` on 29 Dec 2026.
 
 ## Not built yet
 
@@ -85,8 +85,7 @@ Done: the contact address is set in `src/screens/Legal.tsx`, and the approved-em
 
 1. Have the legal pages reviewed.
 2. Authentication: custom SMTP (the built-in sender only emails the project's own team), the site address in the redirect URLs, CAPTCHA, a minimum password length of 8, and leaked-password protection (off on 26 December 2026).
-3. Run `supabase/012_move_request_kinds_and_trigger_grant.sql` after reading it. Until then a request for a flip or trick is sent without its kind, because the database would refuse it. Then run `supabase/013_admin_stats_gym_sessions.sql`: until it has run, "Workouts logged" on the admin page leaves out sessions from the Weights tab. Then run `supabase/014_account_log_follows_the_account.sql`: until it has run, deleting an account leaves its sign-in times in `account_log`, which the privacy policy says are removed.
-   Then `supabase/015_safer_defaults.sql`: new tables start closed instead of open. After it, every migration must grant what the app needs by name.
+3. New tables start closed (`supabase/015_safer_defaults.sql`): every migration must grant what the app needs by name.
 4. Move the Supabase project to a paid plan. The free plan pauses a quiet project after about a week, has no downloadable backups, and its built-in email sender is limited to a few messages an hour.
 5. Lower the per-account save limit (`user_state_data_size`, 3 MB today) to what real use needs, so many accounts can't fill the database.
 

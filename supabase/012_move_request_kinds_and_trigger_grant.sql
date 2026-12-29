@@ -1,4 +1,4 @@
--- 012: two small fixes found in the 26 December 2026 audit. NOT applied yet: review, then run in the SQL editor.
+-- 012: two small fixes found in the 26 December 2026 audit. Run on 29 Dec 2026.
 
 -- 1. The list of allowed kinds stops at the ones from 011, so the app has to send a "Flips & tricks" request with no
 --    kind at all (src/screens/Skills.tsx), and the admin's list can't say what type of move it is. With 'tricks' allowed,

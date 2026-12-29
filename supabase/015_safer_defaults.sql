@@ -1,4 +1,4 @@
--- 015: three safety nets from the 27 December 2026 security audit. NOT applied yet: review, then run in the SQL editor.
+-- 015: three safety nets from the 27 December 2026 security audit. Run on 29 Dec 2026.
 -- Nothing is open today. Every table has row-level security and was checked. These stop the next mistake from becoming a leak.
 
 -- 1. New tables, functions and sequences start closed. Until now anything created in "public" was opened to signed-out

@@ -1,4 +1,4 @@
--- 014: deleting an account also deletes its lines in the account log. NOT applied yet: review, then run in the SQL editor.
+-- 014: deleting an account also deletes its lines in the account log. Run on 29 Dec 2026.
 --
 -- account_log (010) keeps a user id with each sign-up, email confirmation and sign-in, but the id was never tied to
 -- auth.users. So when someone deletes their account, those lines stay, although the privacy policy says that deleting the

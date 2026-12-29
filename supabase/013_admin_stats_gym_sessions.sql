@@ -1,4 +1,4 @@
--- 013: the admin totals count gym sessions too. NOT applied yet: review, then run in the SQL editor.
+-- 013: the admin totals count gym sessions too. Run on 29 Dec 2026.
 --
 -- "Workouts logged" on the admin page added up bodyweight sessions (data->'logs') and cardio (data->'running'->'runs').
 -- Sessions logged on the Weights tab are saved in data->'weights' and were left out, so the total was too low.
