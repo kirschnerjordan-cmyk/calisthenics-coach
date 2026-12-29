@@ -25,7 +25,7 @@ Names people type for their own stretches and skills are checked against `src/en
 
 ## Navigation
 
-The tabs are Home, Train, Progress and Coach Max (and Admin for the admin account). Train (`src/screens/Train.tsx`) opens Weights, Calisthenics, Cardio and Stretching. Their addresses did not change (`#/weights`, `#/skills`, `#/cardio`, `#/stretch`), so old links still work.
+The tabs are Home, Skills, Train, Progress and Coach Max (and Admin for the admin account). Train (`src/screens/Train.tsx`) opens Weights, Calisthenics (the Skills tab), Cardio and Stretching. Their addresses did not change (`#/weights`, `#/skills`, `#/cardio`, `#/stretch`), so old links still work.
 
 ## Weights and exercise library
 

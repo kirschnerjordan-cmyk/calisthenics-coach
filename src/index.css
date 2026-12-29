@@ -542,7 +542,8 @@ body[data-tab=admin] { --a1: #ffe03d; --a2: #3ddc97; }
 .screen.stretch h2 { margin-bottom: 0; }
 body[data-tab=coach] { --a1: #3ddc97; --a2: #3de7ff; }
 .tabbar a { text-align: center; line-height: 1.15; }
-@media (max-width: 899px) { .tabbar.four { grid-template-columns: repeat(4, 1fr); } .tabbar a { min-width: 0; } }
+@media (max-width: 899px) { .tabbar a { min-width: 0; } .tabbar.six { grid-template-columns: repeat(6, 1fr); gap: 2px; } .tabbar:is(.five, .six) a { font-size: 12px; } }
+@media (max-width: 379px) { .tabbar:is(.five, .six) { gap: 0; padding: 4px 2px; } .tabbar.five a { font-size: 11px; } .tabbar.six a { font-size: 10px; } }
 .ideas { list-style: none; margin: 0; padding: 0; }
 .ideas li { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-top: 1px solid var(--line); }
 .thumb.own { display: grid; place-items: center; color: #ff8ad8; }

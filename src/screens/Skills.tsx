@@ -197,7 +197,7 @@ export function SkillTree({ id }: { id: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const def = skillDef(S, id);
-  if (!def) return <main className="screen"><Header title="Calisthenics" back={() => go('/skills')} /><Empty text="That skill is no longer in the library." action="Back to skills" onAction={() => go('/skills')} /></main>;
+  if (!def) return <main className="screen"><Header title="Skills" back={() => go('/skills')} /><Empty text="That skill is no longer in the library." action="Back to skills" onAction={() => go('/skills')} /></main>;
   const tree = skillTree(S, id), cur = tree.cur;
   const mine = pathSkills(S), on = mine.includes(id);
   return (
@@ -262,7 +262,7 @@ export function SkillCategory({ id }: { id: string }) {
   const S = useS();
   const cat = CATS.find(c => c.id === id);
   const [pick, setPick] = useState(cat && picks[cat.id] || { sub: '', level: '' as Level | '' });
-  if (!cat) return <main className="screen"><Header title="Calisthenics" back={() => go('/skills')} /><Empty text="That category doesn’t exist." action="Back to skills" onAction={() => go('/skills')} /></main>;
+  if (!cat) return <main className="screen"><Header title="Skills" back={() => go('/skills')} /><Empty text="That category doesn’t exist." action="Back to skills" onAction={() => go('/skills')} /></main>;
   const set = (p: Partial<typeof pick>) => { const n = { ...pick, ...p }; picks[cat.id] = n; setPick(n); };
   const inCat = library(S).filter(k => skillDef(S, k)!.cat === cat.id);
   const shown = inCat.filter(k => { const d = skillDef(S, k)!; return (!pick.sub || d.sub === pick.sub) && (!pick.level || levelName(d.diff) === pick.level); });
@@ -294,7 +294,7 @@ export default function Skills() {
   const add = <Btn block onClick={() => setAdding(true)}><Icon n="plus" />New skill</Btn>;
   return (
     <main className="screen">
-      <Header section title="Calisthenics" sub={`${lib.length} skills, each with its own path.`} />
+      <Header title="Skills" sub={`${lib.length} skills, each with its own path.`} />
       <div className="searchbox">
         <Icon n="search" />
         <input className="inp" type="search" aria-label="Search skills" placeholder="Search skills" autoComplete="off" maxLength={40} value={q} onChange={e => type(e.target.value)} />

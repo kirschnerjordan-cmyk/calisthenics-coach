@@ -140,7 +140,7 @@ export function SyncPill() {
   return <span className={`pill ${st === 'offline' ? 'warn' : ''}`} role="status"><Icon n={icon} size={16} />{signedIn ? SYNC_TEXT[st] : 'Guest · not saved'}</span>;
 }
 
-/** `section`: one of the four parts of Train. It has a way back to Train and still shows the profile icon. */
+/** `section`: a part of Train without its own tab. It has a way back to Train and still shows the profile icon. */
 export function Header({ title, sub, back, section }: { title: string; sub?: string; back?: () => void; section?: boolean }) {
   if (section) back = () => go('/train');
   return (

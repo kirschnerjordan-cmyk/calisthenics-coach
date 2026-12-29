@@ -1,7 +1,7 @@
 import { Header, Icon } from '../ui/kit';
 import { pic } from '../ui/Demo';
 
-/** The four kinds of training. Each card opens its own section, in that section's colours. */
+/** The four kinds of training. Each card opens its own section, in that section's colours. Calisthenics opens the Skills tab. */
 export const SECTIONS = [
   { to: '/weights', n: 'Weights', about: 'Gym sessions, your workouts and the exercise library', fig: 'g_bench_press' },
   { to: '/skills', n: 'Calisthenics', about: 'Bodyweight skills, rings, plyometrics and flips, step by step', fig: 'muscle_up' },

@@ -18,7 +18,7 @@ Hosting: Netlify free tier (300 credits a month, no paid plan). Accounts and dat
 
 ## Current status (as of 27 Dec 2026)
 Built and live:
-- Navigation (29 Dec 2026, on staging): the tabs are Home, Train, Progress and Coach Max, plus Admin for the admin. Train holds Weights, Calisthenics (the skills section), Cardio and Stretching.
+- Navigation (29 Dec 2026, on staging): the tabs are Home, Skills, Train, Progress and Coach Max, plus Admin for the admin. Train holds Weights, Calisthenics (opens the Skills tab), Cardio and Stretching.
 - Skills: 8 groups, 146 skills at launch, with types, levels and search. The Flexibility category was removed on 25 Dec.
 - Plyometrics: 24 skills. Rings: 17 skills. Flips and tricks: 24 skills, with one-way figures and a safety note.
 - Stretching: stretch calendar, "Find a stretch" box, timers, XP for stretches, and a muscle-based routine builder.

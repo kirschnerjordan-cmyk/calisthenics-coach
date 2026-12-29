@@ -145,18 +145,20 @@ def test(name, nets=('fast',), sw=False):
 
 @test('coach: own section, says it is not available yet, no chat box')
 def _(t):
-    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(4); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not available yet'); t.see('What Coach Max will do')
+    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(5); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not available yet'); t.see('What Coach Max will do')
     t.p.get_by_role('link', name='Home').click(); t.see('This week'); t.p.get_by_role('link', name='Coach Max').click()
     expect(t.p.locator('main.coach input, main.coach textarea')).to_have_count(0); assert not t.overflow()
     t.p.screenshot(path='/tmp/coach-phone.png')
     t.p.set_viewport_size({'width': 1280, 'height': 800}); t.p.screenshot(path='/tmp/coach-desk.png')
     t.done()
 
-@test('train: the four sections open from one tab, Train stays lit, and the back arrow returns')
+@test('train: the four sections open from one tab, the back arrow returns, and Skills keeps its own tab')
 def _(t):
     t.guest(); train = t.p.get_by_role('link', name='Train', exact=True); train.click(); expect(t.p.locator('a.traincard b')).to_have_text(['Weights', 'Calisthenics', 'Cardio', 'Stretching'])
     assert not t.overflow(); t.p.wait_for_timeout(400); assert t.p.evaluate("[...document.querySelectorAll('.traincard img')].every(i => i.complete && i.naturalWidth > 0)"), 'a picture is missing'; t.p.screenshot(path='/tmp/train.png')
-    for name in ['Weights', 'Calisthenics', 'Cardio', 'Stretching']:
+    t.p.locator('a.traincard', has_text='Calisthenics').click(); expect(t.p.get_by_role('heading', level=1)).to_have_text('Skills'); expect(t.p.get_by_role('link', name='Skills', exact=True)).to_have_attribute('aria-current', 'page'); expect(train).not_to_have_attribute('aria-current', 'page')
+    train.click(); t.p.get_by_role('link', name='Skills', exact=True).click(); t.see('My paths'); t.see('Find a skill'); train.click()
+    for name in ['Weights', 'Cardio', 'Stretching']:
         t.p.locator('a.traincard', has_text=name).first.click(); expect(t.p.get_by_role('heading', level=1)).to_have_text(name); expect(train).to_have_attribute('aria-current', 'page'); expect(t.p.get_by_role('link', name='Profile')).to_be_visible()
         t.click('Back', True); expect(t.p.get_by_role('heading', level=1)).to_have_text('Train')
 
