@@ -267,7 +267,7 @@ g.solvePose=(B,D,name,m={})=>{
   if(t.archer){P.handL.p=[.47,H,0];P.handR.p=[.47,H,0];P.handR.pole=[.4,-1,.0];P.root[0]=.17;P.arm={ang:222,r:.60};P._ax=.17;P.handL.pole=[.7,-.9,-.05];}
   settle();break;}
  case 'bar1':{const H=BAR;P._H=H;P.handL={...over(H,.0),pole:loc?[.6,-.5,-.4]:pole.slice(),loc:loc?1:0};P.arm={ang,r,side:'L',dx:0};P.root[0]=-.17;P.handR=free({p:[.25,1.5,0]});settle();
-  freeArm('R',t.fd||[.12,-1],.95,t.fd?.29:.275);settle();if(m.assist){P.handR=free({p:[.36,name==='oneHang'?1.86:1.80,.04],off:0,pole:[.7,-.8,-.2],curl:[70,88,52],thumb:GRIP.thumb,n:[-.3,0,1]});P._towel=1;}B.pose(P);break;}
+  freeArm('R',t.fd||[.12,-1],.95,t.fd?.29:.36);settle();if(m.assist){P.handR=free({p:[.36,name==='oneHang'?1.86:1.80,.04],off:0,pole:[.7,-.8,-.2],curl:[70,88,52],thumb:GRIP.thumb,n:[-.3,0,1]});P._towel=1;}B.pose(P);break;}
  case 'para':{const H=PB;P._H=H;both(para(H));for(const s of'LR')P['hand'+s].pole=t.pole||[.25,.1,-1];P.arm={ang,r};settle();break;}
  case 'plet':{const H=PL;P._H=H;both(para(H,.255));if(t.back)for(const s of'LR'){P['hand'+s].d=[-.12,-.55,-.83];P['hand'+s].n=[-.75,-.55,.36];}for(const s of'LR')P['hand'+s].pole=[.3,0,-1];P.arm={ang:t.ang??-4,r:t.r??.985};
   if(t.toes){for(let i=0;i<6;i++){settle();const e=fkA('L').y-.17;P.legL.knee+=e*90;P.legR.knee=P.legL.knee;}}settle();break;}
