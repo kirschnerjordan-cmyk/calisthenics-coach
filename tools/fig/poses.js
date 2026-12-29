@@ -85,25 +85,25 @@ const T=g.POSE_TABLE={
  clamOpen:{k:'raw',view:.75,roll:-90,L:{hip:48,knee:92,add:-2,foot:10},R:{hip:48,knee:92,add:-19,foot:10,turn:48},floor:'side',hands:LYING},
  // hanging
  hang:{k:'bar'},scapUp:{k:'bar',r:.97,sh:{el:-9},sp:[0,-1,-2,0,2]},
- pullTop:{k:'bar',P:{pitch:9,spine:[-4,-6,-8,-4,-3],sh:{el:-6,pro:-10},leg:{hip:10,knee:20,foot:38,add:-5}},ang:226,r:.545,pole:[.55,-.9,-.05]},
- c2bTop:{k:'bar',P:{pitch:20,spine:[-6,-8,-10,-6,-4],sh:{el:-8,pro:-14},leg:{hip:12,knee:24,foot:38,add:-5}},ang:242,r:.52,pole:[.6,-.8,-.35]},
- kneeRaise:{k:'bar',P:{pitch:-24,spine:[12,10,6,4,4]},hip:86,knee:100},legRaise:{k:'bar',P:{pitch:-32,spine:[15,12,8,4,6]},hip:74,knee:5},
- toesBar:{k:'bar',P:{pitch:-62,spine:[14,12,8,8,8]},hip:103,knee:8,ang:192},
- tuckFL:{k:'bar',P:{pitch:-84,spine:[14,12,8,4,4]},hip:112,knee:125},advTuckFL:{k:'bar',P:{pitch:-88,spine:[3,2,1,4,4]},hip:92,knee:95},
- fl:{k:'bar',P:{pitch:-90,spine:[1,1,1,4,4]},hip:2,knee:2},oneLegFL:{k:'bar',P:{pitch:-90,spine:[1,1,1,4,4]},hip:2,knee:2,R:{hip:100,knee:115}},
- bl:{k:'bar',P:{pitch:88,spine:[-2,-2,-2,-6,-10]},hip:-2,knee:2,ang:197},tuckBL:{k:'bar',P:{pitch:84,spine:[10,8,6,-6,-10]},hip:108,knee:115,ang:197},
- germanHang:{k:'bar',P:{pitch:28,spine:[8,8,6,8,8]},hip:62,knee:72,ang:174},
- lPullTop:{k:'bar',P:{pitch:6,spine:[-2,-5,-7,-4,-3],sh:{el:-6,pro:-10}},hip:88,knee:4,ang:226,r:.545,pole:[.55,-.9,-.05]},
- flTop:{k:'bar',P:{pitch:-90,spine:[0,-2,-4,4,4],sh:{el:-4,pro:-12}},hip:2,knee:2,r:.60,ang:183,pole:[.85,-.5,.1]},
- flTuckTop:{k:'bar',P:{pitch:-86,spine:[8,6,2,4,4],sh:{el:-4,pro:-12}},hip:112,knee:125,r:.60,ang:183,pole:[.85,-.5,.1]},
+ pullTop:{k:'bar',P:{pitch:9,spine:[-4,-6,-8,-4,-3],sh:{el:-6,pro:-10},leg:{hip:10,knee:20,foot:38,add:-5}},ang:217,r:.49,pole:[.55,-.9,-.05],bal:'pitch',to:-.05},
+ c2bTop:{k:'bar',P:{pitch:20,spine:[-6,-8,-10,-6,-4],sh:{el:-8,pro:-14},leg:{hip:12,knee:24,foot:38,add:-5}},ang:242,r:.52,pole:[.6,-.8,-.35],bal:'pitch',to:-.05},
+ kneeRaise:{k:'bar',P:{pitch:-24,spine:[12,10,6,4,4]},hip:86,knee:100,bal:'ang'},legRaise:{k:'bar',P:{pitch:-32,spine:[15,12,8,4,6]},hip:74,knee:5,bal:'ang'},
+ toesBar:{k:'bar',P:{pitch:-62,spine:[14,12,8,8,8]},hip:103,knee:8,ang:192,bal:'ang'},
+ tuckFL:{k:'bar',r:.994,P:{pitch:-84,spine:[14,12,8,4,4]},hip:112,knee:125,bal:'ang'},advTuckFL:{k:'bar',r:.994,P:{pitch:-88,spine:[3,2,1,4,4]},hip:92,knee:95,bal:'ang'},
+ fl:{k:'bar',r:.994,P:{pitch:-90,spine:[1,1,1,4,4]},hip:2,knee:2,bal:'ang'},oneLegFL:{k:'bar',r:.994,P:{pitch:-90,spine:[1,1,1,4,4]},hip:2,knee:2,bal:'ang',R:{hip:100,knee:115}},
+ bl:{k:'bar',r:.994,P:{pitch:88,spine:[-2,-2,-2,-6,-10]},hip:-2,knee:2,ang:150,bal:'ang'},tuckBL:{k:'bar',r:.994,P:{pitch:84,spine:[10,8,6,-6,-10]},hip:108,knee:115,ang:160,bal:'ang'},
+ germanHang:{k:'bar',r:.994,P:{pitch:26,spine:[6,6,4,8,8]},hip:34,knee:34,ang:174,bal:'ang'},
+ lPullTop:{k:'bar',P:{pitch:6,spine:[-2,-5,-7,-4,-3],sh:{el:-6,pro:-10}},hip:88,knee:4,ang:217,r:.49,pole:[.55,-.9,-.05],bal:'pitch',to:-.03},
+ flTop:{k:'bar',P:{pitch:-90,spine:[0,-2,-4,4,4],sh:{el:-4,pro:-12}},hip:2,knee:2,r:.76,ang:235,pole:[.85,-.5,.1],bal:'ang'},
+ flTuckTop:{k:'bar',P:{pitch:-86,spine:[8,6,2,4,4],sh:{el:-4,pro:-12}},hip:112,knee:125,r:.60,ang:215,pole:[.85,-.5,.1],bal:'ang'},
  wHang:{as:'hang'},wTop:{as:'pullTop'},apmHang:{as:'hang',hip:0,knee:90,foot:50},apmTop:{as:'pullTop',hip:9,knee:90,foot:50},
- hangM:{as:'hang',hip:-2,knee:52},highTopM:{k:'bar',P:{pitch:14,spine:[-2,-4,-6,-4,-4],sh:{el:-8,pro:-10},leg:{hip:20,knee:44,foot:38,add:-5}},ang:300,r:.56,pole:[.62,-.5,-.85]},
- oneHang:{k:'bar1',ang:180},oapTop:{k:'bar1',P:{pitch:8,spine:[-3,-5,-6,-4,-3],leg:{hip:10,knee:20,foot:38,add:-5}},ang:215,r:.55,pole:[.5,-.9,.1]},
+ hangM:{as:'hang',hip:-2,knee:52},highTopM:{k:'bar',P:{pitch:14,spine:[-2,-4,-6,-4,-4],sh:{el:-8,pro:-10},leg:{hip:20,knee:44,foot:38,add:-5}},ang:300,r:.56,pole:[.62,-.5,-.85],bal:'pitch',to:-.13},
+ oneHang:{k:'bar1',ang:180},oapTop:{k:'bar1',P:{pitch:8,spine:[-3,-5,-6,-4,-3],leg:{hip:10,knee:20,foot:38,add:-5}},ang:210,r:.52,pole:[.5,-.9,.1],bal:'pitch',to:-.05},
  archerHang:{as:'hang',x:.47},archerTop:{as:'pullTop',archer:1},
- sbDip:{k:'sbar',P:{pitch:12,spine:[1,1,1,-4,-5],sh:{el:-5}},hip:14,knee:6,ang:-3,r:.985},sbDipBottom:{k:'sbar',P:{pitch:34,spine:[2,3,4,-10,-16]},hip:26,knee:16,ang:8,r:.44,pole:[.35,.1,-1]},
+ sbDip:{k:'sbar',bal:'ang',to:-.02,P:{pitch:12,spine:[1,1,1,-4,-5],sh:{el:-5}},hip:14,knee:6,ang:-3,r:.985},sbDipBottom:{k:'sbar',bal:'pitch',to:-.04,P:{pitch:34,spine:[2,3,4,-10,-16]},hip:26,knee:16,ang:8,r:.44,pole:[.35,.1,-1]},
  // parallel bars
- pdip:{k:'para',P:{pitch:5,spine:[1,1,1,-2,-3],sh:{el:-5,pro:2}},hip:6,knee:88,ang:-4,r:.985,add:-4},
- pdipBottom:{k:'para',P:{pitch:24,spine:[2,2,2,-6,-14],sh:{el:4}},hip:8,knee:88,ang:12,r:.42,add:-4,pole:[.25,.1,-1]},
+ pdip:{k:'para',P:{pitch:5,spine:[1,1,1,-2,-3],sh:{el:-5,pro:2}},hip:14,knee:88,ang:-4,r:.985,add:-4,bal:'ang',to:-.01},
+ pdipBottom:{k:'para',P:{pitch:24,spine:[2,2,2,-6,-14],sh:{el:4}},hip:20,knee:88,ang:20,r:.44,add:-4,pole:[.25,.1,-1],bal:'ang',to:-.02},
  pdipShrug:{as:'pdip',sh:{el:14}},wdip:{as:'pdip'},wdipBottom:{as:'pdipBottom'},adip:{as:'pdip',hip:4,knee:90},adipBottom:{as:'pdipBottom',hip:22,knee:92},
  // low parallettes
  lsit:{k:'plet',hip:88,knee:3,pitch:-3},highL:{k:'plet',hip:104,knee:2,pitch:-8},tuckL:{k:'plet',hip:122,knee:126,pitch:4},singleL:{k:'plet',hip:88,knee:3,R:{hip:122,knee:126},pitch:-1},
@@ -123,12 +123,12 @@ const T=g.POSE_TABLE={
  catUp:{k:'cat',s:S,pitch:80,sp:[8,10,10,16,14]},cowDown:{k:'cat',s:S,pitch:92,sp:[-8,-12,-12,-14,-14]},
  wristRockA:{k:'cat',s:S,pitch:84,ang:6,sp:[0,0,0,-6,-8]},wristRockB:{k:'cat',s:S,pitch:80,ang:-22,sp:[0,0,0,-2,-4]},
  // balancing on the hands
- tuckPl:{k:'hands',s:S,pitch:86,ang:24,hip:128,knee:132,sp:[8,8,8,-14,-20]},advTuckPl:{k:'hands',s:S,pitch:90,ang:28,hip:92,knee:98,sp:[1,1,2,-12,-18]},planche:{k:'hands',s:S,pitch:91,ang:32,hip:-1,knee:2,sp:[0,0,1,-10,-16]},
- bentTuck:{k:'hands',s:S,pitch:86,ang:44,r:.66,hip:136,knee:142,sp:[8,8,6,-12,-18],pole:[.25,.75,-.8]},bentPlanche:{k:'hands',s:S,pitch:89,ang:50,r:.60,hip:0,knee:2,sp:[0,0,0,-10,-16],pole:[.25,.75,-.8]},
- plancheBottom:{k:'hands',s:S,pitch:88,ang:50,r:.56,hip:0,knee:2,sp:[0,0,0,-10,-16],pole:[.3,.75,-.8]},tuckPlBottom:{k:'hands',s:S,pitch:84,ang:44,r:.66,hip:136,knee:142,sp:[8,8,6,-12,-18],pole:[.3,.75,-.8]},advTuckPlBottom:{k:'hands',s:S,pitch:87,ang:46,r:.68,hip:134,knee:140,sp:[3,3,3,-12,-18],pole:[.3,.75,-.8]},
+ tuckPl:{k:'hands',bal:'ang',to:.04,s:S,pitch:86,ang:24,hip:128,knee:132,sp:[8,8,8,-14,-20]},advTuckPl:{k:'hands',bal:'ang',to:.04,s:S,pitch:90,ang:28,hip:92,knee:98,sp:[1,1,2,-12,-18]},planche:{k:'hands',bal:'ang',to:.04,s:S,pitch:91,ang:32,hip:-1,knee:2,sp:[0,0,1,-10,-16]},
+ bentTuck:{k:'hands',bal:'reach',to:.04,s:S,pitch:86,ang:44,r:0.66,hip:136,knee:142,sp:[8,8,6,-12,-18],pole:[.25,.75,-.8]},bentPlanche:{k:'hands',bal:'reach',to:.04,s:S,pitch:89,ang:50,r:0.68,hip:0,knee:2,sp:[0,0,0,-10,-16],pole:[.25,.75,-.8]},
+ plancheBottom:{k:'hands',bal:'reach',to:.04,s:S,pitch:88,ang:50,r:0.64,hip:0,knee:2,sp:[0,0,0,-10,-16],pole:[.3,.75,-.8]},tuckPlBottom:{k:'hands',bal:'reach',to:.04,s:S,pitch:84,ang:44,r:0.66,hip:136,knee:142,sp:[8,8,6,-12,-18],pole:[.3,.75,-.8]},advTuckPlBottom:{k:'hands',bal:'reach',to:.04,s:S,pitch:87,ang:46,r:0.68,hip:134,knee:140,sp:[3,3,3,-12,-18],pole:[.3,.75,-.8]},
  crow:{k:'hands',s:S,pitch:112,ang:26,r:.80,hip:122,knee:128,add:24,sp:[8,8,8,-22,-26],pole:[.45,.3,-.9]},
- elbowLever:{k:'hands',s:S,pitch:90,ang:46,r:.60,hip:-3,knee:2,wide:.13,sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9]},elbowLeverFwd:{k:'hands',s:S,pitch:92,ang:54,r:.62,hip:-3,knee:2,wide:.13,sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9]},
- oneLever:{k:'hands',s:S,pitch:90,ang:46,r:.60,hip:-3,knee:2,wide:.05,one:'out',sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9],free2:[-.35,.0,1]},
+ elbowLever:{k:'hands',bal:'reach',to:.04,s:S,pitch:90,ang:46,r:0.74,hip:-3,knee:2,wide:.13,sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9]},elbowLeverFwd:{k:'hands',bal:'reach',to:.04,s:S,pitch:92,ang:50,r:0.78,hip:-3,knee:2,wide:.13,sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9]},
+ oneLever:{k:'hands',bal:'reach',to:.04,s:S,pitch:90,ang:46,r:.74,hip:-3,knee:2,wide:.05,one:'out',sp:[-1,-1,-1,-8,-12],pole:[-.1,.6,-.9],free2:[-.35,.0,1]},
  hs:{k:'hands',pitch:180,ang:0,hip:0,knee:2,sp:[0,0,0,-6,-12]},wallHs:{k:'hands',pitch:184,ang:0,hip:2,knee:2,sp:[0,0,0,-6,-12]},
  wallHsPartial:{k:'hands',pitch:185,ang:2,r:.72,hip:2,knee:2,sp:[0,0,0,-10,-18],pole:[.6,.3,-.8]},wallHsBottom:{k:'hands',pitch:187,ang:6,r:.53,hip:2,knee:2,sp:[0,0,0,-14,-22],pole:[.6,.35,-.8]},hsBottom:{k:'hands',pitch:174,ang:14,r:.53,hip:2,knee:2,sp:[0,0,0,-14,-22],pole:[.6,.35,-.8]},
  straddleHs:{as:'hs',add:40},pressMid:{k:'hands',pitch:168,ang:8,hip:78,knee:2,add:40,sp:[4,4,2,-6,-10]},
@@ -154,24 +154,34 @@ const T=g.POSE_TABLE={
  benchDip:{k:'benchB',pitch:2,hip:62,knee:4,r:.985},benchDipBottom:{k:'benchB',pitch:4,hip:88,knee:4,r:.62,pole:[.2,.2,-1]},
  child:{k:'kneel',s:S,pitch:95,hip:142,knee:150,reach:1,sp:[3,5,3,-5,-6]},nordicTop:{k:'kneel',s:S,pitch:0,hip:0,knee:90,hx:.2,nord:0},nordicMid:{k:'kneel',s:S,pitch:44,hip:0,knee:46,hx:.22,nord:1},nordicLow:{k:'kneel',s:S,pitch:70,hip:0,knee:20,hx:.27,nord:2},
  sidePlank:{k:'side'},
- wiperL:{k:'bar',P:{pitch:-70,spine:[12,10,6,6,6]},hip:92,knee:4,ang:190,w:52},wiperR:{k:'bar',P:{pitch:-70,spine:[12,10,6,6,6]},hip:92,knee:4,ang:190,w:-52},wiperKL:{k:'bar',P:{pitch:-60,spine:[12,10,6,6,6]},hip:92,knee:92,ang:190,w:48},wiperKR:{k:'bar',P:{pitch:-60,spine:[12,10,6,6,6]},hip:92,knee:92,ang:190,w:-48},
+ wiperL:{k:'bar',bal:'ang',P:{pitch:-70,spine:[12,10,6,6,6]},hip:92,knee:4,ang:190,w:52},wiperR:{k:'bar',bal:'ang',P:{pitch:-70,spine:[12,10,6,6,6]},hip:92,knee:4,ang:190,w:-52},wiperKL:{k:'bar',bal:'ang',P:{pitch:-60,spine:[12,10,6,6,6]},hip:92,knee:92,ang:190,w:48},wiperKR:{k:'bar',bal:'ang',P:{pitch:-60,spine:[12,10,6,6,6]},hip:92,knee:92,ang:190,w:-48},
  headTuck:{as:'hsBottom',hip:122,knee:126},headStand:{as:'hsBottom'},
  walkA:{k:'hands',pitch:103,ang:4,hip:0,knee:2,sp:[0,0,0,-8,-14],wz:1},walkB:{k:'hands',pitch:138,ang:2,hip:0,knee:2,sp:[0,0,0,-8,-14],wz:1},walkC:{k:'hands',pitch:174,ang:0,hip:0,knee:2,sp:[0,0,0,-6,-12],wz:1},
  dragonSquat:{k:'stand',pitch:46,hip:124,knee:132,wide:.06,hx:.16,n:[-.2,-1,0],R:{hip:66,knee:8,add:-84},up:1,sp:[4,2,0,-10,-14]},
  superman:{k:'air',s:S,sup:1},split:{k:'split',f:87,b:-80},splitBlock:{k:'split',f:72,b:-64,blocks:.2},halfSplit:{k:'stand',pitch:34,hip:104,knee:4,wide:.09,R:{hip:-0,knee:92,kn:1},onKnee:1,half:1,sp:[2,2,2,4,4]},
- ringSup:{k:'ring',x:.25,up:1},ringHalf:{k:'ring',x:.60,h:.30},ringCross:{k:'ring',x:.68,h:.02},victorian:{k:'ring',x:.55,h:.14,flat:1},ringTuckFL:{k:'ring',x:.40,h:.30,flat:1,tuck:1},
+ ringSup:{k:'ring',x:.25,up:1},ringHalf:{k:'ring',x:.60,h:.30},ringCross:{k:'ring',x:.68,h:.02},victorian:{k:'ring',x:.52,h:.09,flat:1,sz:-.36},ringTuckFL:{k:'ring',x:.50,h:.20,flat:1,tuck:1,sz:-.24},
  // ---- rings ----
- ringL:{k:'ring',x:.31,up:1,view:.95,pitch:-3,leg:{hip:88,knee:3}},ringTuckSup:{k:'ring',x:.31,up:1,view:.85,pitch:3,leg:{hip:112,knee:120}},
- ringTurn:{k:'ring',x:.25,up:1,d:[0,-.5,.86],n:[-1,0,0],pole:[.2,-.3,-1]},
- ringOut:{k:'ring',x:.25,up:1,d:[-.86,-.5,.1],n:[-.1,-.55,.83],pole:[.2,-.3,-1]},
+ ringL:{k:'rr',H:1.62,x:.29,up:1,view:.95,ang:350,r:.985,pole:[.3,0,-1],P:{pitch:-8,spine:[3,2,1,0,2]},hip:84,knee:3,bal:'ang'},ringTuckSup:{k:'rr',H:1.62,x:.29,up:1,view:.85,ang:355,r:.985,pole:[.3,0,-1],P:{pitch:6,spine:[8,7,5,-2,-6]},hip:122,knee:124,bal:'ang'},
+ ringTurn:{k:'ring',h:.499,x:.28,up:1,d:[0,-.5,.86],n:[-1,0,0],pole:[.2,-.3,-1]},
+ ringOut:{k:'ring',h:.486,x:.33,up:1,d:[-.86,-.5,.1],n:[-.1,-.55,.83],pole:[.2,-.3,-1]},
+ // rings held neutral, the body placed under or over them by its weight
+ rHang:{k:'rr',H:2.32,x:.22,ang:180,r:.99,pole:[.8,-.3,-.5],P:{pitch:0},hip:2,knee:3},
+ rPullMid:{k:'rr',H:2.32,x:.21,ang:200,r:.76,pole:[.7,-.8,.25],P:{pitch:-6,spine:[-2,-3,-4,-4,-4],sh:{el:-4,pro:-5}},hip:8,knee:8,bal:'pitch',to:-.04},
+ rPullTop:{k:'rr',H:2.32,x:.20,ang:226,r:.44,pole:[.42,-1,-.12],P:{pitch:-12,spine:[-3,-5,-7,-3,-3],sh:{el:-6,pro:-10}},hip:12,knee:12,bal:'pitch',to:-.04},
+ rHigh:{k:'rr',H:2.32,x:.18,ang:268,r:.42,pole:[.35,-1,-.5],P:{pitch:-20,spine:[-1,-3,-5,2,2],sh:{el:-6,pro:-6}},hip:24,knee:10,bal:'pitch',to:-.05},
+ rTurn:{k:'rr',H:2.32,x:.18,ang:318,r:.40,up:.5,pole:[.35,-.35,-1],P:{pitch:12,spine:[4,5,6,2,-2]},hip:34,knee:12,bal:'pitch',to:-.05},
+ rDipLow:{k:'rr',H:2.32,x:.24,up:1,ang:380,r:.44,pole:[.25,.2,-1],P:{pitch:24,spine:[2,3,3,-8,-12],sh:{el:4}},hip:30,knee:12,bal:'ang'},
+ rTop:{k:'rr',H:2.32,x:.26,up:1,ang:360,r:.985,pole:[.3,0,-1],P:{pitch:2},hip:4,knee:3,bal:'ang'},
+ dipTop:{as:'rTop',H:1.62,view:.55},dipLow:{as:'rDipLow',H:1.62,view:.55},
+ rHangFG:{as:'rHang',x:.2},rInv:{k:'rr',H:2.32,x:.235,ang:180,r:.985,P:{pitch:-180,spine:[0,0,0,4,4]},hip:2,knee:2,pole:[.8,.3,.5],bal:'ang'},
  ringPU:{k:'plank',s:S,r:.985,ang:2,hy:.24,rg:1,x:.27,pole:[.3,.2,-1]},ringPUBottom:{k:'plank',s:S,r:.55,ang:30,hy:.24,rg:1,x:.27,pole:[.22,.5,-1]},
  ringFlyTop:{k:'plank',s:S,r:.985,ang:2,hy:.34,rg:1,x:.27,pole:[.3,.2,-1]},ringFlyBottom:{k:'plank',s:S,r:.93,ang:4,hy:.34,rg:1,x:.58,pole:[.3,.3,-1]},
- invHang:{k:'bar',P:{pitch:-180,spine:[0,0,0,4,4]},hip:2,knee:2,ang:180},
+ invHang:{k:'bar',r:.994,P:{pitch:-180,spine:[0,0,0,4,4]},hip:2,knee:2,ang:180},
  vflag:{k:'flag',roll:172,lx:0},tuckFlag:{k:'flag',hip:112,knee:120},straddleFlag:{k:'flag',add:38},fullFlag:{k:'flag'},
  // ---- moves added with the big skill library ----
- rowLow:{k:'row',H:1.02,r:.985,ang:205},rowTop:{k:'row',H:1.02,r:.46,ang:200,pole:[.8,-.5,-.2]},
+ rowLow:{k:'row',H:1.02,r:.985,ang:228},rowTop:{k:'row',H:1.02,r:.42,ang:220,pole:[.75,-.6,-.3]},
  widePullTop:{as:'pullTop',ang:235},inclLow:{k:'plank',s:S,r:.57,ang:32,hy:.38,pole:[.72,.45,-.72]},
- oneFL:{k:'bar1',P:{pitch:-90,spine:[1,1,1,4,4]},hip:2,knee:2,ang:180,fd:[1,.12]},
+ oneFL:{k:'bar1',bal:'ang',P:{pitch:-90,spine:[1,1,1,4,4]},hip:2,knee:2,ang:200,fd:[1,.12]},
  obliqL:{k:'bar',P:{pitch:-26,spine:[12,10,6,4,4]},hip:92,knee:100,w:30,ang:184,r:.985},obliqR:{k:'bar',P:{pitch:-26,spine:[12,10,6,4,4]},hip:92,knee:100,w:-30,ang:184,r:.985},
  lDip:{as:'pdip',hip:88,knee:3},lDipBottom:{as:'pdipBottom',hip:96,knee:4,P:{pitch:12}},
  kneePU:{k:'kneeP',r:.985,ang:0},kneePUBottom:{k:'kneeP',r:.42,ang:8,pole:[.72,.45,-.72]},
@@ -179,7 +189,7 @@ const T=g.POSE_TABLE={
  tigerLow:{k:'plank',s:S,r:.735,ang:-42,pole:[.12,-1,-.2]},longPlank:{k:'plank',s:S,r:.985,ang:-40},
  spiderBottom:{k:'plank',s:S,r:.44,ang:8,pole:[.72,.45,-.72]},climb:{k:'plank',s:S,r:.985,ang:0},climbL:{k:'plank',s:S,r:.985,ang:0},
  plankTap:{k:'plank',s:S,r:.985,ang:0,tapP:1},
- maltese:{k:'hands',s:S,pitch:91,ang:20,hip:-1,knee:2,wide:.44,sp:[0,0,1,-10,-16]},
+ maltese:{k:'hands',bal:'ang',to:.04,s:S,pitch:91,ang:20,hip:-1,knee:2,wide:.44,sp:[0,0,1,-10,-16]},
  tuckHs:{k:'hands',pitch:172,ang:2,hip:118,knee:126,sp:[6,6,4,-8,-14]},forearmHs:{k:'hands',pitch:181,ang:-43,r:.72,hip:0,knee:2,pole:[.1,-1,-.2],sp:[0,-2,-6,-12,-18]},
  sideDip:{k:'side',sag:-15},sideStar:{k:'side',star:1},
  straddleL:{k:'plet',hip:94,knee:2,add:36,pitch:-5},
@@ -221,6 +231,15 @@ const T=g.POSE_TABLE={
 const CV=new Set(['bar']);
 const res=(n)=>{const t=T[n];if(!t)throw Error('no pose '+n);if(!t.as)return{...t};const b=res(t.as);return{...b,...t,P:{...(b.P||{}),...(t.P||{})}};};
 g.resPose=res;
+/** Where the weight of the body sits, from the usual share of each part. */
+g.com=B=>{const p=n=>B.p[B.ix[n]],V=THREE.Vector3,m=(a,b,k)=>a.clone().lerp(b,k),s=new V();let W=0;const add=(v,w)=>{s.addScaledVector(v,w);W+=w;},hip=m(p('thighL'),p('thighR'),.5),sh=m(p('uarmL'),p('uarmR'),.5);
+ add(p('head').clone().add(new V(0,.08,0).applyQuaternion(B.q[B.ix.head])),8.1);add(m(sh,hip,.52),49.7);
+ for(const k of'LR'){add(m(p('uarm'+k),p('farm'+k),.44),2.8);add(m(p('farm'+k),p('hand'+k),.43),1.6);add(p('hand'+k),.6);add(m(p('thigh'+k),p('shin'+k),.43),10);add(m(p('shin'+k),p('foot'+k),.43),4.65);add(p('foot'+k),1.45);}
+ return s.multiplyScalar(1/W);};
+/** A body held by the hands alone hangs under them or stands over them. how: 'ang' swings the arms, 'pitch' leans the body, 'reach' slides the hands along the floor at the same height (bent arms). to: how far in front of the hands the weight may stay. */
+g.balance=(B,P,how='ang',to=0)=>{if(!P.arm)return;const s=P.arm.side,L=B.side.L.l1+B.side.L.l2;for(let i=0;i<40;i++){g.settle(B,P);const e=g.com(B).z-(s?B.Ws[s].z:(B.Ws.L.z+B.Ws.R.z)/2)-to;if(Math.abs(e)<.003)break;
+  if(how==='reach'){const a=P.arm.ang*Math.PI/180,v=Math.cos(a)*P.arm.r*L,h=Math.sin(a)*P.arm.r*L-Math.max(-.05,Math.min(.05,e*.9));P.arm.ang=Math.atan2(h,v)*180/Math.PI;P.arm.r=Math.min(.99,Math.hypot(h,v)/L);}
+  else if(how==='pitch')P.pitch+=Math.max(-5,Math.min(5,e*90));else{let c=Math.cos(P.arm.ang*Math.PI/180)*P.arm.r*L;if(Math.abs(c)<.14)c=.14*Math.sign(c||1);P.arm.ang-=Math.max(-7,Math.min(7,e/c*38));}}g.settle(B,P);};
 /** Solve one position. m: {straddle,wide,oneArm,archer,...}, B: body */
 g.solvePose=(B,D,name,m={})=>{
  const t=res(name),dj=D.poses[name],c=g.conv(name,dj,{s:t.s||1});
@@ -283,9 +302,10 @@ g.solvePose=(B,D,name,m={})=>{
   settle();if(t.wz){for(let i=0;i<3;i++){const d=-1.05-(fkA('L').z);for(const s of'LR')P['hand'+s].p[2]+=d;P.root[2]+=d;settle();}}break;}
  case 'split':{P.pitch=0;P.root=[0,.1,0];P.legL={hip:t.f,knee:2,add:-6,foot:20};P.legR={hip:t.b,knee:4,add:-6,foot:70};both(flat(.27,.06,.052+(t.blocks||0)));for(const s of'LR'){P['hand'+s].pole=[.6,.3,-1];}for(let i=0;i<3;i++)dropTo(.004,n=>/thigh|shin|foot|toe|pelvis/.test(n));
   for(let i=0;i<25;i++){B.pose(P);P.legL.hip-=(fkA('L').y-.075)*50;P.legR.hip+=(fkA('R').y-.075)*50;}B.pose(P);const S=B.Ss.L;const hb=t.blocks?S.y-.50:.0;for(const s of'LR'){P['hand'+s].p=[.27,t.blocks?hb:Math.max(.2,S.y-.505),S.z+.03];if(!t.blocks){P['hand'+s].d=[0,-1,.25];P['hand'+s].n=[-.6,0,-.8];P['hand'+s].curl=[-6,4,4];}}P._blocks=t.blocks?hb-.052:0;B.pose(P);break;}
+ case 'rr':{const H=t.H,u=t.up||0,mx=(a,b)=>{const v=a.map((x,i)=>x+(b[i]-x)*u),l=Math.hypot(...v);return v.map(x=>x/l);};P._H=H;P._ring=1;both({...GRIP,p:[t.x,H,0],d:t.d||(u===.5?[-.1,.35,.9]:mx([0,1,.05],[-.1,-.5,.86])),n:t.n||(u===.5?[-1,-.1,0]:mx([-1,0,0],[-.75,-.55,-.36])),pole:pole.slice()});P.arm={ang,r};if(t.view!==undefined)P._view=t.view;settle();break;}
  case 'ring':{const H=t.H||1.62;P._H=H;P._ring=1;P.pitch=t.flat?-86:0;P.spine=t.flat?[1,1,1,4,4]:[0,0,0,0,0];for(const s of'LR')P['leg'+s]=t.tuck?{hip:112,knee:122,add:-3,foot:36}:{hip:t.flat?2:3,knee:3,add:-5,foot:36,...(t.leg||{})};P.root=[0,1.3,0];if(t.pitch)P.pitch=t.pitch;if(t.sp)P.spine=t.sp;if(t.view!==undefined)P._view=t.view;
   both({...GRIP,p:[t.x,H,t.hz||0],d:t.d||(t.up?[-.1,-.5,.86]:[.86,-.5,.1]),n:t.n||(t.up?[-.75,-.55,-.36]:[-.5,-.86,0]),pole:t.pole||(t.up?[.3,0,-1]:[.1,.5,-1])});
-  for(let i=0;i<30;i++){B.pose(P);const S=B.Ss.L,W=B.Ws.L;P.root[1]+=W.y+(t.h!==undefined?t.h:.505)-S.y;P.root[2]+=W.z+(t.flat?-.18:t.sz||0)-S.z;}
+  for(let i=0;i<30;i++){B.pose(P);const S=B.Ss.L,W=B.Ws.L;P.root[1]+=W.y+(t.h!==undefined?t.h:.505)-S.y;P.root[2]+=W.z+(t.sz??(t.flat?-.18:0))-S.z;}
   if(!t.bent)for(let i=0;i<30;i++){B.pose(P);const e=B.rs.L-.975;for(const s of'LR')P['hand'+s].p[0]-=e*.3;}B.pose(P);break;}
  case 'forearm':{const eh=.045;P.pitch=80;P.legL.hip=P.legR.hip=0;P.legL.knee=P.legR.knee=2;P.spine=[0,0,0,-4,-8];const l2=B.side.L.l2;both({p:[.17,.052,l2],off:0,d:[-.1,0,1],n:[0,-1,0],pole:[.05,-1,-.4],curl:[8,6,6],thumb:FLATT});
   for(let i=0;i<40;i++){B.pose(P);const S=B.Ss.L;P.root[2]-=S.z-.0;P.root[1]+=(eh+B.side.L.l1*.985)-S.y;P.pitch+=(.182-fkA('L').y)*42;}
@@ -370,5 +390,5 @@ g.solvePose=(B,D,name,m={})=>{
  }
  if(!t.lib&&t.arms&&typeof t.arms==='object'){B.pose(P);for(let i=0;i<3;i++){const h=g.libArms(B,t,P);const w=t.only||'LR';for(const s of w)P['hand'+s]=h[s];B.pose(P);}}
  P._reach=[B.rs.L,B.rs.R];for(const s of'LR')if(P['hand'+s].free)P['hand'+s].fr=Math.min(.985,B.rs[s]);
- return P;};
+ if(t.bal!==undefined&&!m.assist){g.balance(B,P,t.bal,t.to||0);}return P;};
 })(window);

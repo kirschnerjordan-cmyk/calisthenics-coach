@@ -102,6 +102,6 @@ m('Smith Machine Hang Power Clean',[P(hinge({pitch:46,knee:40,w:.17,arms:{x:.30,
 const fb=y=>['b1',['A',0,.095,.02],'x',.2,.95,.66],SM=z=>['smith',z];
 const lgp=(y)=>({k:'raw',lib:1,view:1.05,pitch:-90,sp:[0,0,0,5,5],root:[0,.10,0],L:{ankle:[.13,y,.02],pole:[.2,.3,1],foot:-172,out:0},arms:X.flat(.42,-.36),props:[SM(.04),['b1',['A',0,.09,.04],'x',.2,.95,.66]]});
 m('Smith Machine Leg Press',[lgp(.52),lgp(.92)],'On your back under the bar, feet on it, knees to the chest|Press the bar up with the legs','quads glutes.8 hams.5');
-const hr=(r,pi,y,f)=>({k:'raw',lib:1,view:1.05,pitch:pi,sp:f?[10,10,8,4,4]:[0,0,0,4,4],root:r,L:{ankle:[.11,y,.03],pole:[.05,.2,1],foot:-172},arms:{at:[.25,.44,-.60],d:[0,-.6,-.8],n:[-1,0,0],po:[1,.2,.2]},props:[['bench',.46,-1.0,.12,.15],SM(.05),['b1',['A',0,.09,.04],'x',.2,.95,.66]]});
-m('Smith Machine Hip Raise',[hr([0,.555,0],-90,1.35,0),hr([0,.67,-.02],-112,1.47,1)],'On the bench, feet under the bar, legs almost straight up|Curl the hips off the bench and push the bar up','abs hipflex.3');
+const hr=(r,pi,y,f)=>({k:'raw',lib:1,view:1.05,pitch:pi,sp:f?[7,7,6,6,4]:[0,0,0,4,4],root:r,L:{ankle:[.11,y,.03],pole:[.05,.2,1],foot:-172},arms:{at:[.25,.44,-.60],d:[0,-.6,-.8],n:[-1,0,0],po:[1,.2,.2]},props:[['bench',.46,-1.0,.12,.15],SM(.05),['b1',['A',0,.09,.04],'x',.2,.95,.66]]});
+m('Smith Machine Hip Raise',[hr([0,.555,0],-90,1.35,0),hr([0,.655,-.02],-126,1.47,1)],'On the bench, feet under the bar, legs almost straight up|Curl the hips off the bench and push the bar up','abs hipflex.3');
 })(typeof window!=='undefined'?window:globalThis);

@@ -1,17 +1,20 @@
 /* Offline: turns the app's exercises into finished moves for the figure. */
 (function(g){
 const R3=v=>typeof v==='number'?Math.round(v*1e4)/1e4:Array.isArray(v)?v.map(R3):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([k])=>k[0]!=='_').map(([k,x])=>[k,R3(x)])):v;
-const ENTRY={active_hang:'hang',assisted_tuck_fl:'hang',tuck_fl:'hang',adv_tuck_fl:'tuckFL',one_leg_fl:'tuckFL',straddle_fl:'advTuckFL',full_fl:'advTuckFL',tuck_bl:'germanHang',adv_tuck_bl:'germanHang',straddle_bl:'tuckBL',full_bl:'tuckBL',tuck_hollow:'vUpLow',hollow_hold:'vUpLow',tuck_lsit:'tuckLfeet',single_leg_lsit:'tuckL',full_lsit:'tuckL',v_sit:'lsit',high_lsit:'lsit',high_vsit:'vsit',straddle_manna:'mannaTuck',manna:'mannaTuck',planche_lean:'pushup',tuck_planche:'crow',adv_tuck_planche:'tuckPl',straddle_planche:'advTuckPl',full_planche:'advTuckPl',hs_balance:'pressMid',freestanding_hs:'pressMid',straddle_hs:'pressMid',wall_hs:'pressMid',straddle_flag:'tuckFlag',human_flag:'tuckFlag',pb_support:'pdipShrug',pike_compression:'stand',bent_tuck_planche:'tuckPl',bent_planche:'planche',stretch_squat:'stand',ring_lsit:'ringTuckSup',ring_tuck_sit:'ringSup',rto_support:'ringTurn',ring_inverted_hang:'tuckFL',ring_back_lever:'tuckBL',ring_front_lever:'advTuckFL'};
+const ENTRY={active_hang:'hang',assisted_tuck_fl:'hang',tuck_fl:'hang',adv_tuck_fl:'tuckFL',one_leg_fl:'tuckFL',straddle_fl:'advTuckFL',full_fl:'advTuckFL',tuck_bl:'germanHang',adv_tuck_bl:'germanHang',straddle_bl:'tuckBL',full_bl:'tuckBL',tuck_hollow:'vUpLow',hollow_hold:'vUpLow',tuck_lsit:'tuckLfeet',single_leg_lsit:'tuckL',full_lsit:'tuckL',v_sit:'lsit',high_lsit:'lsit',high_vsit:'vsit',straddle_manna:'mannaTuck',manna:'mannaTuck',planche_lean:'pushup',tuck_planche:'crow',adv_tuck_planche:'tuckPl',straddle_planche:'advTuckPl',full_planche:'advTuckPl',hs_balance:'pressMid',freestanding_hs:'pressMid',straddle_hs:'pressMid',wall_hs:'pressMid',straddle_flag:'tuckFlag',human_flag:'tuckFlag',pb_support:'pdipShrug',pike_compression:'stand',bent_tuck_planche:'tuckPl',bent_planche:'planche',stretch_squat:'stand',ring_lsit:'ringTuckSup',ring_tuck_sit:'dipTop',rto_support:'ringTurn',ring_inverted_hang:'tuckFL',ring_back_lever:'tuckBL',ring_front_lever:'advTuckFL'};
+const RINGS={ring_pullup:['rHang','rPullMid','rPullTop'],ring_dip:['dipTop','dipLow'],ring_muscle_up:['rHangFG','rPullMid','rHigh','rTurn','rDipLow','rTop'],ring_inverted_hang:['rInv']};
 const HEADBACK={hang:1,obliq:0,wHang:1,apmHang:1,legRaise:1};
-const VIEW={split:1.0,ring:.35,bar:1.1,para:.8,plet:.95,plank:.95,pike:1.15,hands:1.1,stand:.9,flag:.12,side:.2,lie:1.15,sit:.95,bridge:1.15,benchL:1.15,benchD:1.15,benchB:.95,cat:1.05,wheelK:1.1,wheelS:1.1,kneel:1.0,forearm:1.0,benchSit:.8,bar1:.55,sbar:.9,benchH:.95,air:.95};
+const VIEW={rr:.75,split:1.0,ring:.35,bar:1.1,para:.8,plet:.95,plank:.95,pike:1.15,hands:1.1,stand:.9,flag:.12,side:.2,lie:1.15,sit:.95,bridge:1.15,benchL:1.15,benchD:1.15,benchB:.95,cat:1.05,wheelK:1.1,wheelS:1.1,kneel:1.0,forearm:1.0,benchSit:.8,bar1:.55,sbar:.9,benchH:.95,air:.95};
 g.buildMove=(B,D,id,over)=>{
  if(!over&&g.TRICKS[id])return g.buildTrick(B,id);
  const e=over||D.ex[id],gk=e.gk||'',m={x:0};
  const M={free_legs:/^(spiderman|mountain)/.test(id),straddle:/straddle/.test(gk)||/^straddle_/.test(id),diamond:/diamond/.test(gk),x:/wide/.test(gk)?.45:/diamond/.test(gk)?.06:/close/.test(gk)?.12:undefined,one:/oneArm/.test(gk),archer:/archer/.test(gk),under:id==='chinup',assist:id==='assisted_oap',tuck:id==='tuck_comp_lift'||id==='dragon_flag_tuck_neg',single:id==='compression_single'};
  if(M.x===undefined)delete M.x;
- let names=e.p.slice(),ph=names.map((_,i)=>i),hold=0;
+ let names=(RINGS[id]||e.p).slice(),ph=names.map((_,i)=>i),hold=0;
  if(id==='muscle_up'){names=['hang','@back','highTopM','sbDipBottom','sbDip'];ph=[0,.5,1,1.6,2];}
  else if(id==='mu_transition'){names=['highTopM','sbDipBottom','sbDip'];ph=[0,.6,1];}
+ else if(id==='ring_pullup')ph=[0,.5,1];
+ else if(id==='ring_muscle_up')ph=[0,.5,1,1.5,2,3];
  else if(/skin_the_cat/.test(id)){names=['hang','kneeRaise','tuckFL','@inv','@past','germanHang'];ph=[-1,-.8,-.6,-.4,-.2,0];}
  else if(id==='negative_90'||id==='ninety_pushup'){names=['hs','@ninety','bentPlanche'];ph=[0,.5,1];}
  else if(id==='typewriter_pullup'){names=['archerHang','@tback','@tL','@tR'];ph=[0,.5,1,1];}
@@ -39,7 +42,7 @@ g.buildMove=(B,D,id,over)=>{
  // in-between keys
  const cl=o=>JSON.parse(JSON.stringify(o)),mix=(a,b,t)=>typeof a==='number'?a+(b-a)*t:Array.isArray(a)?a.map((x,i)=>mix(x,b[i],t)):a&&typeof a==='object'?Object.fromEntries(Object.keys(a).map(k=>[k,b[k]===undefined?a[k]:mix(a[k],b[k],t)])):a;
  for(let i=0;i<keys.length;i++)if(typeof keys[i]==='string'){const k=keys[i],a=keys[i-1],b=keys.slice(i+1).find(x=>typeof x!=='string')||a;let P;
-  if(k==='@back'||k==='@aback'||k==='@oback'){P=mix(a,b,.5);P.arm.ang=k==='@oback'?212:208;P.arm.r=.76;P.pitch=mix(a,b,.4).pitch+(Math.abs(a.pitch)<20&&Math.abs(b.pitch)<20?2:0);P.spine=[-3,-5,-6,-6,-6].map((v,j)=>v+(/legRaise/.test(a.name+b.name)?6-j:0));P.sh={el:-4,pro:-6};for(const s of'LR')if(!P['hand'+s].free){P['hand'+s].loc=0;P['hand'+s].pole=[.75,-.75,-.1];}for(const q of[a,b])for(const s of'LR')if(q['hand'+s].loc){q['hand'+s].loc=0;q['hand'+s].pole=[.6,-.6,-.4];}
+  if(k==='@back'||k==='@aback'||k==='@oback'){P=mix(a,b,.5);P.arm.ang=k==='@oback'?206:200;P.arm.r=.76;P.pitch=mix(a,b,.4).pitch+(Math.abs(a.pitch)<20&&Math.abs(b.pitch)<20?2:0);P.spine=[-3,-5,-6,-6,-6].map((v,j)=>v+(/legRaise/.test(a.name+b.name)?6-j:0));P.sh={el:-4,pro:-6};for(const s of'LR')if(!P['hand'+s].free){P['hand'+s].loc=0;P['hand'+s].pole=[.75,-.75,-.1];}for(const q of[a,b])for(const s of'LR')if(q['hand'+s].loc){q['hand'+s].loc=0;q['hand'+s].pole=[.6,-.6,-.4];}
    if(k==='@aback')for(const s of'LR')P['hand'+s].pole=[.7,-.8,-.1];}
   else if(k==='@single'){P=mix(a,b,.5);if(/shrimp/.test(b.name)){P.legR.hip=0;P.legR.knee=128;P.root[1]+=.05;}else{if(/dragon/.test(b.name)){P.legR.hip+=60;P.legR.knee=66;}else P.legR.hip+=26;P.root[1]+=.02;}}
   // the free leg folds up behind the standing leg, then passes across and reaches out, always clear of the floor
@@ -50,10 +53,10 @@ g.buildMove=(B,D,id,over)=>{
   else if(k==='@inv'){P=cl(a);P.pitch=-172;P.spine=[10,8,6,6,6];P.legL.hip=P.legR.hip=132;P.legL.knee=P.legR.knee=140;P.spine=[14,12,10,8,8];}
   else if(k==='@past'){P=cl(a);P.pitch=-262;P.spine=[10,8,6,4,4];P.legL.hip=P.legR.hip=112;P.legL.knee=P.legR.knee=120;P.arm.ang=176;}
   else if(k==='@ninety'){P=mix(a,b,.5);P.pitch=132;P.arm.ang=30;P.arm.r=.74;}
-  else if(k==='@tback'){P=mix(a,sv('archerTop'),.5);P.root[0]=0;P.arm={ang:208,r:.78};P.spine=[-3,-5,-6,-6,-6];P.sh={el:-4,pro:-6};for(const s of'LR'){P['hand'+s].loc=0;P['hand'+s].pole=[.7,-.8,-.1];}for(const s of'LR')if(a['hand'+s].loc){a['hand'+s].loc=0;a['hand'+s].pole=[.6,-.6,-.4];}}
+  else if(k==='@tback'){P=mix(a,sv('archerTop'),.5);P.root[0]=0;P.arm={ang:200,r:.78};P.spine=[-3,-5,-6,-6,-6];P.sh={el:-4,pro:-6};for(const s of'LR'){P['hand'+s].loc=0;P['hand'+s].pole=[.7,-.8,-.1];}for(const s of'LR')if(a['hand'+s].loc){a['hand'+s].loc=0;a['hand'+s].pole=[.6,-.6,-.4];}}
   else if(k==='@tL'||k==='@tR'){P=sv('archerTop');if(k==='@tR'){P.root[0]*=-1;[P.handL,P.handR]=[P.handR,P.handL];P.arm.side='R';}else P.arm.side='L';}
-  P.name=k;keys[i]=P;}
- if(/skin_the_cat/.test(id)){keys[5].pitch-=360;keys[5].arm.ang=174;keys.forEach(k=>{for(const s of'LR'){k['hand'+s].loc=1;k['hand'+s].pole=[.6,-.5,-.5];}});}
+  if(/^@(back|aback|oback|tback)$/.test(k))g.balance(B,P,'pitch',-.05);if(k==='@inv'||k==='@past')g.balance(B,P,'ang');P.name=k;keys[i]=P;}
+ if(/skin_the_cat/.test(id)){keys[5].pitch-=360;keys[5].arm.ang=keys[4].arm.ang-8;g.balance(B,keys[5],'ang');keys.forEach(k=>{for(const s of'LR'){k['hand'+s].loc=1;k['hand'+s].pole=[.6,-.5,-.5];}});}
  if(id==='mu_transition'||id==='muscle_up'){keys.forEach(k=>{if(/sbDip/.test(k.name))k.arm.ang+=360;for(const s of'LR')k['hand'+s].loc=0;if(k.name==='highTopM')for(const s of'LR')k['hand'+s].pole=[.7,-.4,-.8];});keys[0].handL.pole=keys[0].handL.pole;}
  if(id==='archer_pullup'){keys[1].root[0]=.085;}
  if(id==='x_dragon_squat')keys[0].legR={...keys[0].legR,hip:2,knee:62,foot:12};
@@ -96,7 +99,8 @@ g.buildMove=(B,D,id,over)=>{
  if(pr.has('wall')){sh(K('wallHs'));props.push(['wall',mm(n=>/foot|toe|shin/.test(n))[1][2]+.004]);}
  if(pr.has('benchR')||pr.has('declineBox')||pr.has('pbox')){const k=pr.has('pbox')?keys[0]:last;sh(k);const q=mm(n=>/foot|toe/.test(n));props.push(['box',Math.max(.08,q[0][1]-.002),q[0][2]-.20,q[1][2]+.02,.34]);}
  if(id==='foot_assisted_pullup')props.push(['box',.757,.02,.50,.30]);
- if(kinds.has('ring'))props.push(['rings']);if(last._blocks)props.push(['blocks',last._blocks]);if(keys[0].name==='walkA')props.push(['wall',-1.05-.13]);
+ if(id==='x_cross_easy')props.push(['rbd']);
+ if(kinds.has('ring')||kinds.has('rr'))props.push(['rings']);if(last._blocks)props.push(['blocks',last._blocks]);if(keys[0].name==='walkA')props.push(['wall',-1.05-.13]);
  if(pr.has('stepH'))props.push(['box',.375,-.14,.30,.40]);
  if(pr.has('benchR2')&&kinds.has('benchH'))props.push(['bench',.72,.40,1.25,.32]);
  const bk=keys.find(k=>k._bench);if(bk)props.push(['bench',bk._bench.y,bk._bench.z0,bk._bench.z1,bk._bench.hw||(bk._bench.wide?.42:.22)]);

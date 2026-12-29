@@ -81,12 +81,12 @@ X.HG=HG;X.hb2=hb2;
 const hk=FK(100,100,10);
 m('Alternating Hanging Knee Raises',[HG({R:FK(2,4,30)}),HG({L:hk,R:FK(2,4,30)}),HG({R:FK(2,4,30)}),HG({L:FK(2,4,30),R:hk})],'Hang still, legs straight|Raise one knee as high as you can|Lower it without swinging|Raise the other knee','abs hipflex.9 forearm.4',{e:[.4,1,.4,1]});
 const pikeR=[0,1.44,.40];
-m('Hanging Pike',[HG({L:FK(88,88,20)}),HG({root:[0,1.325,.30],pitch:-42,L:FK(136,4,30)})],'Hang, thighs level, knees bent|Straighten the legs and raise the feet to the bar','abs hipflex.9 forearm.4 lats.3');
+m('Hanging Pike',[HG({L:FK(88,88,20)}),HG({root:[0,1.325,.16],pitch:-42,L:FK(136,4,30)})],'Hang, thighs level, knees bent|Straighten the legs and raise the feet to the bar','abs hipflex.9 forearm.4 lats.3');
 const ug=[0,0,-1];
 m('Gorilla Chin/Crunch',[HG({view:1.05,L:FK(4,90,20),arms:hb2(.24,ug)}),HG({view:1.05,root:[0,1.63,-.06],pitch:-8,sp:[8,9,9,0,-4],sh:{el:0},L:FK(104,100,20),arms:hb2(.24,ug,{po:[.5,-1,.1]})})],'Underhand grip, hang with the knees bent|Pull up and crunch the knees to the chest at the same time','abs lats.9 biceps.8 hipflex.7');
 const vb=s=>({grip:1,at:[.062,2.22,0],d:[0,1,0],n:[-1,0,0],po:[1,-.3,.2]});
 const VB=[['rodp',[-.062,2.22,-.12],[-.062,2.22,.12],.014,'dk'],['rodp',[.062,2.22,-.12],[.062,2.22,.12],.014,'dk'],...[1,-1].flatMap(k=>[.12,-.12].map(z=>['rodp',[k*.062,2.22,z],[0,2.32,z*.3],.01,'ch']))];
-m('V-Bar Pullup',[HG({view:1.1,root:[0,HY-.10,-.06],L:FK(6,30,20),arms:vb,props:VB}),HG({view:1.1,root:[0,1.55,-.16],pitch:-14,sh:{el:-6},L:FK(12,40,20),arms:s=>({...vb(s),po:[.5,-1,.1]}),props:[]})],'Palms face each other on the V-bar, lean back slightly|Pull the chest to the hands','lats biceps.8 rhomb.6 lowtraps.5');
+m('V-Bar Pullup',[HG({view:1.1,root:[0,HY-.10,-.06],L:FK(6,30,20),arms:vb,props:VB}),HG({view:1.1,root:[0,1.55,-.07],pitch:-20,sh:{el:-6},L:FK(12,40,20),arms:s=>({...vb(s),po:[.5,-1,.1]}),props:[]})],'Palms face each other on the V-bar, lean back slightly|Pull the chest to the hands','lats biceps.8 rhomb.6 lowtraps.5');
 // ---------- hamstrings, back, glutes
 const hz=o=>({k:'raw',lib:1,view:1.25,root:[0,.56,.04],sp:[0,0,0,-4,-8],arms:ax,...o,props:[['bench',.46,-1.0,-.04,.19],['cyl',[0,.63,-.72],.045,.24,'x','pad'],['rodp',[-.24,.63,-.72],[-.24,.1,-.72],.02],['rodp',[.24,.63,-.72],[.24,.1,-.72],.02]]});
 m('Hyperextensions With No Hyperextension Bench',[hz({pitch:126,L:FK(36,3,50),sp:[0,0,0,-2,-4]}),hz({pitch:91,L:FK(2,2,50)})],'Hips at the bench edge, legs held down, trunk hangs|Raise the trunk until the body is straight','lowback glutes.8 hams.8',{note:'The strap stands in for a partner holding your legs'});
