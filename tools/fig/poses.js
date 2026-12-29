@@ -161,10 +161,10 @@ const T=g.POSE_TABLE={
  superman:{k:'air',s:S,sup:1},split:{k:'split',f:87,b:-80},splitBlock:{k:'split',f:72,b:-64,blocks:.2},halfSplit:{k:'stand',pitch:34,hip:104,knee:4,wide:.09,R:{hip:-0,knee:92,kn:1},onKnee:1,half:1,sp:[2,2,2,4,4]},
  ringSup:{k:'ring',x:.25,up:1},ringHalf:{k:'ring',x:.60,h:.30},ringCross:{k:'ring',x:.68,h:.02},victorian:{k:'ring',x:.55,h:.14,flat:1},ringTuckFL:{k:'ring',x:.40,h:.30,flat:1,tuck:1},
  // ---- rings ----
- ringL:{k:'ring',x:.25,up:1,view:.95,pitch:-3,leg:{hip:88,knee:3}},ringTuckSup:{k:'ring',x:.25,up:1,view:.85,pitch:3,leg:{hip:112,knee:120}},
+ ringL:{k:'ring',x:.31,up:1,view:.95,pitch:-3,leg:{hip:88,knee:3}},ringTuckSup:{k:'ring',x:.31,up:1,view:.85,pitch:3,leg:{hip:112,knee:120}},
  ringTurn:{k:'ring',x:.25,up:1,d:[0,-.5,.86],n:[-1,0,0],pole:[.2,-.3,-1]},
  ringOut:{k:'ring',x:.25,up:1,d:[-.86,-.5,.1],n:[-.1,-.55,.83],pole:[.2,-.3,-1]},
- ringPU:{k:'plank',s:S,r:.985,ang:2,hy:.24,rg:1,x:.27,pole:[.3,.2,-1]},ringPUBottom:{k:'plank',s:S,r:.55,ang:30,hy:.24,rg:1,x:.27,pole:[.72,.45,-.72]},
+ ringPU:{k:'plank',s:S,r:.985,ang:2,hy:.24,rg:1,x:.27,pole:[.3,.2,-1]},ringPUBottom:{k:'plank',s:S,r:.55,ang:30,hy:.24,rg:1,x:.27,pole:[.22,.5,-1]},
  ringFlyTop:{k:'plank',s:S,r:.985,ang:2,hy:.34,rg:1,x:.27,pole:[.3,.2,-1]},ringFlyBottom:{k:'plank',s:S,r:.93,ang:4,hy:.34,rg:1,x:.58,pole:[.3,.3,-1]},
  invHang:{k:'bar',P:{pitch:-180,spine:[0,0,0,4,4]},hip:2,knee:2,ang:180},
  vflag:{k:'flag',roll:172,lx:0},tuckFlag:{k:'flag',hip:112,knee:120},straddleFlag:{k:'flag',add:38},fullFlag:{k:'flag'},
@@ -311,7 +311,7 @@ g.solvePose=(B,D,name,m={})=>{
   if(t.R&&!t.R.kn&&!t.R.toe){P.root[0]=-.05;P.legL.ankle[0]=.02;P.legL.pole=[.1,0,1];}
   // arms
   if(t.k==='benchH'){both(flat(.2,.50,.72+.052));for(const s of'LR')P['hand'+s].pole=[.4,-.2,-1];P._benchZ=.5;for(let i=0;i<30;i++){B.pose(P);const S=B.Ss.L,W=B.Ws.L,d=Math.hypot(S.x-W.x,S.y-W.y,S.z-W.z)/Ls;const want=.96;const cz=S.z-W.z;for(const s of'LR')P['hand'+s].p[2]=.50;P.pitch+=(d-want)*40;P.legL.ankle[2]=P.legR.ankle[2]=0;const h=B.p[0];}B.pose(P);break;}
-  if(t.post){const y=t.post;for(const s of'LR')P['hand'+s]={...GRIP,p:[.0,y+(s==='L'?.05:-.06),.52],d:[-.9,.1,.42],n:[-.42,0,-.9],pole:[.8,-1,-.2]};P._post=.52;}
+  if(t.post){const y=t.post;for(const s of'LR')P['hand'+s]={...GRIP,p:[.0,y+(s==='L'?.05:-.06),.47],d:[-.9,.1,.42],n:[-.42,0,-.9],pole:[.8,-1,-.2]};P._post=.47;}
   else if(t.cable){B.pose(P);for(let q=0;q<5;q++){B.pose(P);const S=B.Ss.L,n=Math.hypot(...t.cable),cz=S.z+t.cable[0]/n*.95*Ls,cy=S.y+t.cable[1]/n*.95*Ls;for(const s of'LR')P['hand'+s]={...GRIP,off:0,p:[.2,cy,cz],d:t.cable[1]>0?[-.05,.1,1]:[-.05,-.9,.45],n:t.cable[1]>0?[0,-1,.1]:[0,-.45,-.9],pole:[.8,-.7,-.3]};}P._cable=1;}
   else if(t.pray){for(const s of'LR')P['hand'+s]={off:0,p:[.035,.0,.0],d:[0,1,.12],n:[-1,0,0],pole:[1,-.8,.2],curl:[2,2,2]};B.pose(P);const S=B.Ss.L;for(const s of'LR')P['hand'+s].p=[.035,S.y-.22,S.z+.24];}
   else if(t.cross){B.pose(P);const S=B.Ss.L;P.handR=free({p:[-.22,S.y-.03,S.z+.33],n:[0,0,-1],pole:[.4,.1,1]});P.handL=free({p:[-.04,S.y+.06,S.z+.36],n:[0,-.4,-1],pole:[.8,-1,.2]});}
@@ -334,7 +334,7 @@ g.solvePose=(B,D,name,m={})=>{
    dropTo(.004,notHand);}
   for(const s of'LR'){B.pose(P);const cq=B.q[B.ix.chest];if(t.arms==='up'){const d=new THREE.Vector3(0,1,.16).applyQuaternion(cq);freeArm(s,[d.z,d.y],.965,.2,{n:[-1,0,0],pole:[.6,-.3,.2]});}else{const f=fkA('L'),S0=B.Ss.L;freeArm(s,[f.z-.1-S0.z,f.y-S0.y],.965,t.ax||.17,{n:[-1,0,0]});}}
   B.pose(P);break;}
- case 'benchL':case 'benchD':{const by=.46;P._bench={y:by,z0:-.62,z1:.62};P.root=[0,.8,0];P.legL.add=P.legR.add=-5;P.legL.foot=P.legR.foot=40;if(!t.sp)P.spine=t.k==='benchD'?[0,0,0,14,22]:[0,0,0,4,4];if(m.tuck&&t.k==='benchD'){P.legL.hip=P.legR.hip=95;P.legL.knee=P.legR.knee=115;}
+ case 'benchL':case 'benchD':{const by=.46;P._bench={y:by,z0:-.62,z1:.62,hw:.145};P.root=[0,.8,0];P.legL.add=P.legR.add=-5;P.legL.foot=P.legR.foot=40;if(!t.sp)P.spine=t.k==='benchD'?[0,0,0,14,22]:[0,0,0,4,4];if(m.tuck&&t.k==='benchD'){P.legL.hip=P.legR.hip=95;P.legL.knee=P.legR.knee=115;}
   if(t.k==='benchD'){P.spine[2]=Math.max(0,(-90-P.pitch)*.38);P.spine[3]=10+(-90-P.pitch)*.34;P.spine[4]=8+(-90-P.pitch)*.2;}
   both({...GRIP,p:[.1,by+.05,-.6],off:0,d:[0,-.3,1],n:[0,-1,-.3],pole:[.9,.8,-.2]});
   for(let i=0;i<4;i++){dropTo(by+.004,n=>/chest|spine|shl|pelvis|clav/.test(n));B.pose(P);const S=B.Ss.L;P.root[2]+=-.30-S.z;}

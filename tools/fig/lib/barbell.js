@@ -7,7 +7,7 @@ const cL=(x=.20)=>hangBar(x,'f',{dir:[0,-1,.12]}),cT=(x=.20,o)=>curl('f',{x,...o
 const Cm='biceps forearm.6';
 m('EZ-Bar Curl',[B(stand({arms:cL(.17)}),EZ),B(stand({arms:cT(.17)}),EZ)],'Hands on the angled grips, arms straight|Curl to the shoulders, elbows by your sides',Cm);
 m('Close-Grip EZ Bar Curl',[B(stand({arms:cL(.09)}),EZ),B(stand({arms:cT(.09)}),EZ)],'Hands close together on the inner grips|Curl up, elbows stay tucked in',Cm);
-m('Close-Grip EZ-Bar Curl with Band',[B(stand({arms:cL(.09)}),EZ,['bnd',.03,.02,.40,.16,1]),B(stand({arms:cT(.09)}),EZ,['bnd',.03,.02,.40,.16,1])],'Stand on the band, bar at arm’s length|Curl up as the band gets tighter',Cm);
+m('Close-Grip EZ-Bar Curl with Band',[B(stand({arms:cL(.09)}),EZ,['bnd',.012,.02,.40,.20,1]),B(stand({arms:cT(.09)}),EZ,['bnd',.012,.02,.40,.20,1])],'Stand on the band, bar at arm’s length|Curl up as the band gets tighter',Cm);
 m('Close-Grip Standing Barbell Curl',[B(stand({arms:cL(.10)}),LB),B(stand({arms:cT(.10)}),LB)],'Hands about a hand apart, arms straight|Curl to the shoulders without swinging',Cm);
 m('Wide-Grip Standing Barbell Curl',[B(stand({arms:cL(.34)}),LB),B(stand({arms:cT(.33,{po:[.7,-1,-.2]})}),LB)],'Grip wider than the shoulders|Curl up, elbows stay by your sides',Cm);
 m('Drag Curl',[B(stand({arms:cL(.22)}),LB),B(stand({arms:{x:.22,dy:-.22,dz:.10,d:[0,.75,.45],n:[0,.45,-.75],po:[.35,-.1,-1]}}),LB)],'Bar against the thighs, palms forward|Drag the bar up the body, elbows travel back',Cm);
@@ -33,7 +33,7 @@ m('Seated Palms-Down Barbell Wrist Curl',[B(WS({arms:wk('d',0)}),EZ),B(WS({arms:
 m('Finger Curls',[B(WS({arms:{...wk('u',0),d:[0,-.35,.94],n:[0,.94,.35],curl:[18,34,30]}}),EZ),B(WS({arms:{...wk('u',1),d:[0,.3,.95],n:[0,.95,-.3]}}),EZ)],'Let the bar roll down to the fingertips|Close the fingers and curl the bar into the palm','forearm');
 const bw=(u)=>({x:.24,dy:-.47,dz:-.16,d:u?[0,-.35,-.94]:[0,-1,-.02],n:u?[0,.94,-.35]:[0,.02,-1],po:[.4,.2,-1]});
 m('Standing Palms-Up Barbell Behind The Back Wrist Curl',[B(stand({view:2.0,arms:bw(0)}),LB),B(stand({view:2.0,arms:bw(1)}),LB)],'Bar behind the body, palms face back|Curl the bar up with the wrists only','forearm');
-const roll=(l,r)=>[{x:.2,dy:-.30,dz:.36,d:l?[0,.55,.83]:[0,-.6,.8],n:l?[0,-.83,.55]:[0,-.8,-.6],po:[.5,-1,-.6]},{x:.2,dy:-.30,dz:.36,d:r?[0,.55,.83]:[0,-.6,.8],n:r?[0,-.83,.55]:[0,-.8,-.6],po:[.5,-1,-.6]}];
+const roll=(l,r)=>[{at:[.2,1.10,.42],grip:1,d:l?[0,.55,.83]:[0,-.6,.8],n:l?[0,-.83,.55]:[0,-.8,-.6],po:[.5,-1,-.6]},{at:[.2,1.10,.42],grip:1,d:r?[0,.55,.83]:[0,-.6,.8],n:r?[0,-.83,.55]:[0,-.8,-.6],po:[.5,-1,-.6]}];
 m('Wrist Rotations with Straight Bar',[B(stand({arms:roll(1,0)}),['b1','M','x',.07,.45,.36]),B(stand({arms:roll(0,1)}),['b1','M','x',.07,.45,.36])],'Hold the bar in front, one wrist rolls up|Swap: roll the other wrist, like wringing a towel','forearm',{e:[1,1]});
 // ---------- triceps
 const skT=(x=.13)=>({x,dy:.455,dz:-.06,d:[0,1,0],n:[0,0,1],po:[.3,-.2,1]}),skL=(x=.13)=>({x,dy:.13,dz:-.30,d:[0,-.2,-1],n:[0,1,-.2],po:[.15,1,.15]});X.skT=skT;X.skL=skL;

@@ -38,7 +38,7 @@ const hd='ears',hp=X.flat(.24,-.12),F=(o)=>floor({view:1.2,...o}),CR=[6,11,13,9,
 const pin=['cyl',[0,.17,.54],.045,.24,'x','pad'],SU=(pi,sp,ar,o)=>({k:'raw',lib:1,view:1.2,root:[0,.115,0],pitch:pi,sp,L:{ankle:[.13,.085,.50],pole:[0,1,.2],foot:0},arms:ar,...o});
 m('3/4 Sit-Up',[P(F({arms:hd}),pin),P(SU(-2,[4,5,5,2,2],hd),pin),P(SU(-62,[8,8,8,2,2],hd),pin),P(SU(-2,[4,5,5,2,2],hd),pin)],'Feet held, hands beside the head|Sit all the way up|Lower only three quarters of the way|And come straight back up','abs hipflex.6',{e:[.4,1,.8,1]});
 const ax=X.chest;
-m('Janda Sit-Up',[P(F({arms:ax}),['ln',['footL',0,.02,-.05],[.13,.05,.95],1],['ln',['footR',0,.02,-.05],[-.13,.05,.95],1],['cyl',[0,.05,.95],.03,.25,'x','st']),SU(-16,[6,7,7,3,3],ax)],'Knees at 90 degrees, heels pull back against the band, glutes tight|Breathe out and curl up slowly, heels still pulling','abs obliques.4');
+m('Janda Sit-Up',[P(F({arms:ax}),['cuf','L',[.13,.36,.95],1],['cuf','R',[-.13,.36,.95],1],['cyl',[0,.36,.95],.02,.25,'x','st'],['rodp',[-.25,0,.95],[-.25,.36,.95],.02],['rodp',[.25,0,.95],[.25,.36,.95],.02]),SU(-16,[6,7,7,3,3],ax)],'Knees at 90 degrees, heels pull back against the band, glutes tight|Breathe out and curl up slowly, heels still pulling','abs obliques.4');
 const HT=k=>F({view:.7,sp:[9,13,13,6,4],bend:k*24,L:{ankle:[.20,.085,.33],pole:[.1,1,.1],foot:0},arms:[1,-1].map(s=>s===-k?{at:[.27,.10,.12],d:[0,-.1,1],n:[-1,0,0],po:[1,.2,-.4],open:1,curl:[6,6,6]}:{at:[.30,.12,.03],d:[0,-.1,1],n:[-1,0,0],po:[1,.2,-.4],open:1,curl:[6,6,6]})});
 m('Alternate Heel Touchers',[HT(-1),F({view:.7,sp:[8,12,12,6,4],L:{ankle:[.20,.085,.33],pole:[.1,1,.1],foot:0},arms:{at:[.29,.11,.03],d:[0,-.1,1],n:[-1,0,0],po:[1,.2,-.4],open:1,curl:[6,6,6]}}),HT(1)],'Shoulders off the floor, reach one hand to that heel|Back through the middle|Reach for the other heel','obliques abs.8',{e:[1,.7,1]});
 m('Bent-Knee Hip Raise',[F({...back0,L:FK(52,75)}),{...F({...back0,L:FK(118,75),pitch:-118,sp:[12,12,10,4,4]}),floor:'chest',sz:-.47},].map(p=>({...p,sz:-.47})),'Knees bent about 75 degrees, feet just off the floor|Pull the knees in and lift the hips','abs hipflex.6');
@@ -84,8 +84,8 @@ const pikeR=[0,1.44,.40];
 m('Hanging Pike',[HG({L:FK(88,88,20)}),HG({root:[0,1.325,.30],pitch:-42,L:FK(136,4,30)})],'Hang, thighs level, knees bent|Straighten the legs and raise the feet to the bar','abs hipflex.9 forearm.4 lats.3');
 const ug=[0,0,-1];
 m('Gorilla Chin/Crunch',[HG({view:1.05,L:FK(4,90,20),arms:hb2(.24,ug)}),HG({view:1.05,root:[0,1.63,-.06],pitch:-8,sp:[8,9,9,0,-4],sh:{el:0},L:FK(104,100,20),arms:hb2(.24,ug,{po:[.5,-1,.1]})})],'Underhand grip, hang with the knees bent|Pull up and crunch the knees to the chest at the same time','abs lats.9 biceps.8 hipflex.7');
-const vb=s=>({grip:1,at:[.0,2.22,s==='L'?.05:-.05],d:[0,1,0],n:[-1,0,0],po:[1,-.3,.2]});
-const VB=[['rodp',[-.045,2.22,-.12],[-.045,2.22,.12],.014,'dk'],['rodp',[.045,2.22,-.12],[.045,2.22,.12],.014,'dk'],...[1,-1].flatMap(k=>[.12,-.12].map(z=>['rodp',[k*.045,2.22,z],[0,2.32,z*.3],.01,'ch']))];
+const vb=s=>({grip:1,at:[.062,2.22,0],d:[0,1,0],n:[-1,0,0],po:[1,-.3,.2]});
+const VB=[['rodp',[-.062,2.22,-.12],[-.062,2.22,.12],.014,'dk'],['rodp',[.062,2.22,-.12],[.062,2.22,.12],.014,'dk'],...[1,-1].flatMap(k=>[.12,-.12].map(z=>['rodp',[k*.062,2.22,z],[0,2.32,z*.3],.01,'ch']))];
 m('V-Bar Pullup',[HG({view:1.1,root:[0,HY-.10,-.06],L:FK(6,30,20),arms:vb,props:VB}),HG({view:1.1,root:[0,1.55,-.16],pitch:-14,sh:{el:-6},L:FK(12,40,20),arms:s=>({...vb(s),po:[.5,-1,.1]}),props:[]})],'Palms face each other on the V-bar, lean back slightly|Pull the chest to the hands','lats biceps.8 rhomb.6 lowtraps.5');
 // ---------- hamstrings, back, glutes
 const hz=o=>({k:'raw',lib:1,view:1.25,root:[0,.56,.04],sp:[0,0,0,-4,-8],arms:ax,...o,props:[['bench',.46,-1.0,-.04,.19],['cyl',[0,.63,-.72],.045,.24,'x','pad'],['rodp',[-.24,.63,-.72],[-.24,.1,-.72],.02],['rodp',[.24,.63,-.72],[.24,.1,-.72],.02]]});

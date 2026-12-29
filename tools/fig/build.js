@@ -99,7 +99,7 @@ g.buildMove=(B,D,id,over)=>{
  if(kinds.has('ring'))props.push(['rings']);if(last._blocks)props.push(['blocks',last._blocks]);if(keys[0].name==='walkA')props.push(['wall',-1.05-.13]);
  if(pr.has('stepH'))props.push(['box',.375,-.14,.30,.40]);
  if(pr.has('benchR2')&&kinds.has('benchH'))props.push(['bench',.72,.40,1.25,.32]);
- const bk=keys.find(k=>k._bench);if(bk)props.push(['bench',bk._bench.y,bk._bench.z0,bk._bench.z1,bk._bench.wide?.42:.22]);
+ const bk=keys.find(k=>k._bench);if(bk)props.push(['bench',bk._bench.y,bk._bench.z0,bk._bench.z1,bk._bench.hw||(bk._bench.wide?.42:.22)]);
  if(pr.has('box')){const k=K('boxPistol');sh(k);const q=mm(n=>/pelvis|thigh/.test(n));let mn=9;for(let i=0;i<B.n;i++)if(N[B.A.ci[i*4]]==='pelvis')mn=Math.min(mn,B.cur[i*3+1]);props.push(['box',mn-.002,q[0][2]-.22,q[0][2]+.13,.26]);}
  if(pr.has('post')&&last._post)props.push(['post',0,last._post]);if(last._door)props.push(['post',last._door[0]+.02,last._door[1]]);
  if(pr.has('wheelA')||pr.has('wheelB'))props.push(['wheel']);if(pr.has('dbs'))props.push(['db']);if(pr.has('belt'))props.push(['belt']);if(pr.has('cable'))props.push(['cable',2.15,1.15]);
