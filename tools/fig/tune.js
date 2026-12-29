@@ -45,7 +45,7 @@ const pace=(mv,ph)=>{const n=mv.keys.length-1,T0=mv.tm,sk=B.skin;st.set(mv,ph);B
 const tune=(mv,ph)=>{const K=mv.keys,n=K.length-1,sk=B.skin,two=TWO.test(JSON.stringify(mv.props)),way=[],by=[];delete mv.way;delete mv.by;clear(mv);st.set(mv,ph);B.skin=()=>{};
  for(let i=0;i<n;i++){const a=K[i],b=K[i+1],d=(s)=>Math.hypot(...a['hand'+s].p.map((x,k)=>x-b['hand'+s].p[k])),low=s=>a['hand'+s].p[1]<.105&&b['hand'+s].p[1]<.105;
   if(mv.wy&&mv.wy[i]){way.push(mv.wy[i]);by.push(0);continue;}
-  const stay=[0,1].every(j=>st.pal[i][j].distanceTo(st.pal[i+1][j])<.012);
+  const stay=!mv.tm&&[0,1].every(j=>st.pal[i][j].distanceTo(st.pal[i+1][j])<.012);
   if(stay||a.arm||mv.path||(d('L')<.02&&d('R')<.02&&!a.handL.free)||(low('L')&&low('R'))||(two&&Math.min(d('L'),d('R'))<.02)){way.push(0);by.push(0);continue;}
   const mvs={L:d('L')>.02,R:d('R')>.02};let best=null;const run=(w,o)=>{mv.way=[...way,w&&(low('L')||low('R'))?[low('L')?0:1,low('R')?0:1]:w];mv.by=[...by,o];const L=[];for(let k=0;k<=8;k++){st.at(i+Math.min(k/8,k===8?.9999:1));L.push(look());}
    const A=L[0],Z=L[8];let c=0;for(let k=1;k<8;k++){const l=L[k],f=k/8;c+=Math.max(0,l.hit-Math.max(A.hit,Z.hit,.004))*260;for(const s of'LR'){c+=Math.max(0,Math.min(A.e[s],Z.e[s])-l.e[s]-4,l.e[s]-Math.max(A.e[s],Z.e[s])-4)*.22+Math.max(0,l.w[s]-Math.max(A.w[s],Z.w[s],40))*.22;}
