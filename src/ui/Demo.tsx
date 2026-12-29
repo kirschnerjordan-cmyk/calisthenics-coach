@@ -23,7 +23,7 @@ const MUS = demos.mus as Record<string, string>;
 const BASE = import.meta.env.BASE_URL + 'fig/';
 /** Change this when anything in public/fig changes, so phones fetch the new files. */
 const VER = '17';
-const pic = (kind: 'stills' | 'thumbs' | 'maps', id: string) => `${BASE}${kind}/${id}.webp?v=${VER}`;
+export const pic = (kind: 'stills' | 'thumbs' | 'maps', id: string) => `${BASE}${kind}/${id}.webp?v=${VER}`;
 
 interface Handle { detach(): void; view(v: string): void; pause(p: boolean): void; slow(s: number): void; zoom(f: number): void }
 interface FigureApi {

@@ -23,9 +23,13 @@ with the source change that produced it. Work in progress goes to the `staging` 
 Every built-in exercise has a 3D figure that performs it and a standing picture of the muscles it works, main muscles only, darker for harder work. `public/fig` holds the figure (`figure.js`), the body, the moves and the pictures. `src/data/demos.json` has the captions and muscles, and `src/ui/Demo.tsx` shows them. All 364 built-in exercises have their own figure, and tests fail if any built-in exercise or skill step has no visual.
 Names people type for their own stretches and skills are checked against `src/engine/catalog.ts` (the app's moves, common physio stretches, and names from Free Exercise DB; its photos and instructions are not used, see `tools/lifts/howto.py`). An inexact name gets a "Did you mean" choice, and a move with no matching figure is left without a picture. See `tools/fig/README.md` to add or change a move. The 3D body is CC BY-SA 4.0 (`public/fig/BODY-LICENSE.txt`).
 
-## Weights tab and exercise library
+## Navigation
 
-The Weights tab runs gym sessions: each lift opens with the reps and weight from last time, a set is ticked when done and that starts the rest timer (rest is remembered per lift), and a session in progress is kept if the form is closed. People build their own workouts (`liftPlans`) and start them with one tap.
+The tabs are Home, Train, Progress and Coach Max (and Admin for the admin account). Train (`src/screens/Train.tsx`) opens Weights, Calisthenics, Cardio and Stretching. Their addresses did not change (`#/weights`, `#/skills`, `#/cardio`, `#/stretch`), so old links still work.
+
+## Weights and exercise library
+
+The Weights section runs gym sessions: each lift opens with the reps and weight from last time, a set is ticked when done and that starts the rest timer (rest is remembered per lift), and a session in progress is kept if the form is closed. People build their own workouts (`liftPlans`) and start them with one tap.
 
 The library has about 730 exercises filed by body part, equipment and type of training. Every one has a moving figure (27 December 2026). A few names are the same movement and share one. 95 names use the first gym lifts (`g_…`, `tools/fig/gym.js`) or bodyweight moves; the other 637 are in `tools/fig/lib` (`w_…`), and `node tools/fig/lib.mjs` writes them to `src/data/libfigs.json` and `lifts.json` (run it again after `build.py`). Their captions (`libfigs.json`) and movements (`public/fig/moves2.js`) load only when such a lift is opened. `src/data/lifts.json` is built by `python3 tools/lifts/build.py <Free Exercise DB exercises.json>`: the lifts with their own figure (`g_…` in `tools/fig/gym.js` and `gym_lifts.py`, written out by `python3 tools/fig/gym.py`), plus every strength name from Free Exercise DB. **A near match is never shown**: an exercise without its own figure says "No video yet" (the same rule holds for skills and stretches, see `NO_VIDEO` in `src/engine/demo.ts`). A lift a person can't find is saved to their own list and sent to the admin's "Moves people asked for" list as kind `weights` (`supabase/011_move_requests_weights.sql`).
 
@@ -33,7 +37,7 @@ The library has about 730 exercises filed by body part, equipment and type of tr
 
 `src/data/core.json` has the first 25 skills and `src/data/skills2.json` the rest. Each skill has a category (`cat`), a type of move (`sub`), a difficulty from 1 to 10 and its steps. The categories and levels are defined in `src/engine/library.ts`, the search in `src/engine/find.ts`. To add a skill, add it to `skills2.json`; every step must name an exercise that has a figure. Tests check all of this.
 
-The Flexibility section was removed (stretching lives on the Stretch tab). Its nine skills are still in `skills2.json` with `cat: "flex"`, so a path someone already chose keeps working, but `allSkillKeys` leaves them out of every list, search and the workout builder.
+The Flexibility section was removed (stretching lives in the Stretching section). Its nine skills are still in `skills2.json` with `cat: "flex"`, so a path someone already chose keeps working, but `allSkillKeys` leaves them out of every list, search and the workout builder.
 
 ## Sounds
 

@@ -9,6 +9,7 @@ import { AuthScreen, NewPassword } from './screens/Auth';
 import Setup from './screens/Setup';
 import Home from './screens/Home';
 import Skills, { SkillCategory, SkillTree } from './screens/Skills';
+import Train, { SECTIONS } from './screens/Train';
 import CardioScreen from './screens/Cardio';
 import WeightsScreen, { WeightsLibrary } from './screens/Weights';
 import Progress from './screens/Progress';
@@ -24,13 +25,12 @@ import { Icon, Skeleton, Toasts, useRoute } from './ui/kit';
 
 const TABS = [
   { to: '/', label: 'Home', icon: 'home' },
-  { to: '/skills', label: 'Skills', icon: 'tree' },
-  { to: '/cardio', label: 'Cardio', icon: 'cardio' },
-  { to: '/weights', label: 'Weights', icon: 'weight' },
-  { to: '/stretch', label: 'Stretch', icon: 'stretch' },
+  { to: '/train', label: 'Train', icon: 'weight' },
   { to: '/progress', label: 'Progress', icon: 'progress' },
   { to: '/coach', label: 'Coach Max', icon: 'bot' },
 ];
+/** Weights, calisthenics, cardio and stretching open from Train, so Train stays lit while someone is in one of them. */
+const inTrain = (route: string) => route === '/train' || SECTIONS.some(s => route.startsWith(s.to));
 // Profile opens from the icon at the top of every screen.
 
 /** Shown only when the server confirms the signed-in account is the admin. */
@@ -39,9 +39,9 @@ const ADMIN = { to: '/admin', label: 'Admin', icon: 'chart' };
 function TabBar({ route }: { route: string }) {
   const admin = useIsAdmin();
   return (
-    <nav className={`tabbar ${admin ? 'eight' : 'seven'}`} aria-label="Main">
+    <nav className={`tabbar ${admin ? 'five' : 'four'}`} aria-label="Main">
       {(admin ? [...TABS, ADMIN] : TABS).map(t => {
-        const on = t.to === '/' ? route === '/' : route.startsWith(t.to);
+        const on = t.to === '/' ? route === '/' : t.to === '/train' ? inTrain(route) : route.startsWith(t.to);
         return <a key={t.to} href={`#${t.to}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><Icon n={t.icon} /><span>{t.label}</span></a>;
       })}
     </nav>
@@ -58,6 +58,7 @@ function Screen({ route }: { route: string }) {
   if (route.startsWith('/build/')) return <Build key={route} id={tail(route.slice(7))} />;
   if (route === '/stretch') return <StretchHome />;
   if (route.startsWith('/stretch/')) return <StretchRun key={route} id={tail(route.slice(9))} />;
+  if (route === '/train') return <Train />;
   if (route === '/skills') return <Skills />;
   if (route.startsWith('/skills/in/')) return <SkillCategory key={route} id={tail(route.slice(11))} />;
   if (route.startsWith('/skills/')) return <SkillTree id={tail(route.slice(8))} />;

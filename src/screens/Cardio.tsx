@@ -183,7 +183,7 @@ export default function CardioScreen() {
   const noun = type === 'all' ? 'sessions' : `${CARDIO.find(c => c.id === type)!.n.toLowerCase()} sessions`;
   return (
     <main className="screen acc-cardio">
-      <Header title="Cardio" sub="Runs, rides, swims and anything else." />
+      <Header section title="Cardio" sub="Runs, rides, swims and anything else." />
       {!running && <h2>Start a live session</h2>}
       {!running && <div className="acts" role="group" aria-label="Start a live session">
         {TILES.map(activity).map(c => <button key={c.id} type="button" className={`act ${c.id}`} aria-label={`Set up a live ${c.n.toLowerCase()}`} onClick={() => { setPick(c.id); setLiveOpen(true); }}><i aria-hidden="true">{EMOJI[c.id]}</i>{c.n}</button>)}

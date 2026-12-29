@@ -117,6 +117,11 @@ class T:
     def fill(self, label, v): self.p.get_by_label(re.compile('^' + re.escape(label))).first.fill(v)
     def sheet(self): return self.p.get_by_role('dialog')
     def close_sheet(self): self.sheet().get_by_role('button', name='Close').click(); expect(self.sheet()).to_have_count(0)
+    def section(self, name):
+        """Weights, Skills (calisthenics), Cardio and Stretch open from the Train tab; anything else is a tab or the profile icon."""
+        if name in ('Weights', 'Skills', 'Cardio', 'Stretch'):
+            self.p.get_by_role('link', name='Train', exact=True).click(); self.p.locator(f'a.traincard[href="#/{name.lower()}"]').click()
+        else: self.p.get_by_role('link', name=name, exact=True).click()
     def guest(self):
         self.open(); self.click('Try as a guest'); self.see('Start workout')
     def seed(self):
@@ -140,16 +145,24 @@ def test(name, nets=('fast',), sw=False):
 
 @test('coach: own section, says it is not available yet, no chat box')
 def _(t):
-    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(7); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not available yet'); t.see('What Coach Max will do')
+    t.guest(); expect(t.p.locator('.tabbar a')).to_have_count(4); t.p.get_by_role('link', name='Coach Max').click(); t.see('Not available yet'); t.see('What Coach Max will do')
     t.p.get_by_role('link', name='Home').click(); t.see('This week'); t.p.get_by_role('link', name='Coach Max').click()
     expect(t.p.locator('main.coach input, main.coach textarea')).to_have_count(0); assert not t.overflow()
     t.p.screenshot(path='/tmp/coach-phone.png')
     t.p.set_viewport_size({'width': 1280, 'height': 800}); t.p.screenshot(path='/tmp/coach-desk.png')
     t.done()
 
+@test('train: the four sections open from one tab, Train stays lit, and the back arrow returns')
+def _(t):
+    t.guest(); train = t.p.get_by_role('link', name='Train', exact=True); train.click(); expect(t.p.locator('a.traincard b')).to_have_text(['Weights', 'Calisthenics', 'Cardio', 'Stretching'])
+    assert not t.overflow(); t.p.wait_for_timeout(400); assert t.p.evaluate("[...document.querySelectorAll('.traincard img')].every(i => i.complete && i.naturalWidth > 0)"), 'a picture is missing'; t.p.screenshot(path='/tmp/train.png')
+    for name in ['Weights', 'Calisthenics', 'Cardio', 'Stretching']:
+        t.p.locator('a.traincard', has_text=name).first.click(); expect(t.p.get_by_role('heading', level=1)).to_have_text(name); expect(train).to_have_attribute('aria-current', 'page'); expect(t.p.get_by_role('link', name='Profile')).to_be_visible()
+        t.click('Back', True); expect(t.p.get_by_role('heading', level=1)).to_have_text('Train')
+
 @test('cardio: every activity that is one movement shows its own moving figure')
 def _(t):
-    t.guest(); t.p.get_by_role('link', name='Cardio').click(); t.b('Set up a live run', True).click(); sheet = t.sheet()
+    t.guest(); t.section('Cardio'); t.b('Set up a live run', True).click(); sheet = t.sheet()
     for name, fig in [('Run', 'c_run'), ('Walk', 'c_walk'), ('Cycle', 'c_bike'), ('Swim', 'c_swim'), ('Hike', 'c_hike'), ('Row', 'c_row'), ('Elliptical', 'c_elliptical'), ('Stairs', 'c_stairs'), ('Jump rope', 'c_rope')]:
         sheet.get_by_role('radio', name=name, exact=True).click()
         expect(sheet.locator(f'figure.demo[data-demo={fig}][data-state=on]')).to_be_visible(timeout=30000)
@@ -160,7 +173,7 @@ def _(t):
 @test('weights: library, own workout, rest timer, last time, missing lift, no near-match video')
 def _(t):
     t.guest(); p = t.p; B = lambda n, **k: p.get_by_role('button', name=n, **k); row = lambda n: p.locator('.liftpick', has_text=n).first
-    p.get_by_role('link', name='Weights').click(); t.see('Exercise library'); B('Browse the library').click()
+    t.section('Weights'); t.see('Exercise library'); B('Browse the library').click()
     p.get_by_label('Find an exercise').fill('squat'); row('Barbell back squat').click()
     expect(p.locator('figure.demo[data-state=on]')).to_be_visible(timeout=20000); t.see('How to do it'); assert not t.overflow(), 'lift page scrolls sideways'
     B('Close').last.click(); p.get_by_label('Find an exercise').fill('machine bench'); row('Machine Bench Press').click(); expect(p.locator('.sheet figure.demo')).to_have_attribute('data-demo', 'w_machine_bench_press'); t.gone('No video yet.')
@@ -176,7 +189,7 @@ def _(t):
 @test('weights signed in: workout, request to admin, sync, reload, draft kept, second device', nets=('fast', 'slow'))
 def _(t):
     t.signin(); t.see('Hi, Jordan'); p = t.p; B = lambda n, **k: p.get_by_role('button', name=n, **k); row = lambda n: p.locator('.liftpick', has_text=n).first
-    p.get_by_role('link', name='Weights').click(); B('Build a workout').click(); p.get_by_label('Find an exercise').fill('bench press'); row('Barbell bench press').click()
+    t.section('Weights'); B('Build a workout').click(); p.get_by_label('Find an exercise').fill('bench press'); row('Barbell bench press').click()
     B('Add a lift').click(); p.get_by_label('Find an exercise').fill('viking press'); t.see('We don’t have “viking press” yet.'); B('Add “viking press” and send it').click(); t.see('We’ve been sent it')
     assert t.fake.requests and t.fake.requests[-1]['name'] == 'viking press' and t.fake.requests[-1]['kind'] == 'weights', t.fake.requests
     p.get_by_label('Workout name').fill('Push day'); B('Save workout').click(); B('Start Push day').click()
@@ -194,7 +207,7 @@ def _(t):
     # a second device gets everything from the account
     expect(p.locator('.pill').first).to_contain_text('Saved', timeout=30000); p.evaluate('localStorage.clear()'); t.open()
     t.fill('Email', 'jordan@test.dev'); p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Hi, Jordan')
-    p.get_by_role('link', name='Weights').click(); t.see('Push day'); t.see('2 sessions'); B('Start Push day').click(); expect(p.get_by_label('Barbell bench press set 1 reps')).to_have_attribute('placeholder', '8')
+    t.section('Weights'); t.see('Push day'); t.see('2 sessions'); B('Start Push day').click(); expect(p.get_by_label('Barbell bench press set 1 reps')).to_have_attribute('placeholder', '8')
     expect(p.get_by_label('Rest after each set of Barbell bench press')).to_have_value('60'); B('Discard').click(); expect(t.sheet()).to_have_count(0)
 @test('auth: validation, modes, eye toggle', nets=('fast', 'slow'))
 def _(t):
@@ -329,7 +342,7 @@ def _(t):
 
 @test('stretch: every control, finish, streak, exit early', nets=('fast', 'slow'))
 def _(t):
-    t.guest(); assert not t.p.get_by_text('Daily stretch').count(); t.p.get_by_role('link', name='Stretch').click(); assert not t.p.get_by_text('Daily stretch').count()
+    t.guest(); assert not t.p.get_by_text('Daily stretch').count(); t.section('Stretch'); assert not t.p.get_by_text('Daily stretch').count()
     for name, n in [('Upper body', 8), ('Lower body', 8), ('Full body', 11)]:
         t.click(name, True); expect(t.p.locator('.stretchlist li')).to_have_count(n)
     t.click('Glutes', True); expect(t.b('Full body', True)).to_have_attribute('aria-pressed', 'false'); expect(t.p.locator('.stretchlist li')).to_have_count(4)
@@ -342,14 +355,14 @@ def _(t):
     t.click('Next', True); t.see('Left arm'); t.click('Next', True); t.see('Right arm')
     t.p.locator('.runner-top .iconbtn').click(); t.p.locator('.runner-top .iconbtn').click()
     while not t.b('Finish', True).count(): t.click('Next', True)
-    t.click('Finish'); t.see('Nice and loose'); t.click('Back to Home'); t.p.get_by_role('link', name='Stretch').click(); t.see('Done for today')
+    t.click('Finish'); t.see('Nice and loose'); t.click('Back to Home'); t.section('Stretch'); t.see('Done for today')
     t.click('Stretch calendar'); t.see('1 stretch day'); t.see('Stretched'); t.see('Neck circles:'); t.close_sheet()
     assert not t.overflow()
 
 @test('stretch: timer moves on by itself; early exit after half counts')
 def _(t):
     t.ctx.route('**/figure.js*', lambda r: r.abort())  # fast-forwarding the clock would draw thousands of 3D frames
-    t.guest(); t.p.clock.install(time=FIXED); t.p.reload(); t.p.get_by_role('link', name='Stretch').click()
+    t.guest(); t.p.clock.install(time=FIXED); t.p.reload(); t.section('Stretch')
     t.click('Upper body', True); t.click('Start · about'); t.see('Neck circles')
     t.p.clock.pause_at(t.p.evaluate('Date.now()') / 1000 + 2)  # from here time moves only when told to, however slow this machine is
     t.p.clock.run_for(31000); t.see('Arm circles'); t.p.clock.run_for(31000); t.see('Left arm'); t.p.clock.run_for(31000); t.see('Right arm')
@@ -358,7 +371,7 @@ def _(t):
 
 @test('stretch: your own stretches in your own routine', nets=('fast', 'slow'))
 def _(t):
-    t.guest(); t.p.get_by_role('link', name='Stretch').click(); t.see('My routines'); t.click('New routine')
+    t.guest(); t.section('Stretch'); t.see('My routines'); t.click('New routine')
     t.click('Save routine'); t.see('Add at least one stretch.')
     t.fill('Routine name', 'Shoulder rehab'); t.click('Add your own stretch'); t.click('Add to routine'); t.see('Give the stretch a name.')
     t.fill('Stretch name', 'Sleeper stretch'); t.fill('Seconds', '2'); t.click('Add to routine'); t.see('Hold must be 5 to 600 seconds.')
@@ -370,7 +383,7 @@ def _(t):
     t.click('Next', True); t.see('Cat-cow'); t.click('Next', True); t.see('10 reps'); t.see('Set 1 of 2'); expect(t.b('Pause', True)).to_have_count(0)
     t.click('Start timer'); t.p.wait_for_timeout(1300); t.click('Stop', True); assert t.p.get_by_role('timer').inner_text() != '0:00', 'stopwatch did not run'; t.fill('Reps done', '7')
     t.click('Next', True); t.see('Set 2 of 2'); t.click('Finish'); t.see('+50 XP'); t.click('Back to Home'); t.see('This week')
-    t.p.get_by_role('link', name='Stretch').click(); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); expect(t.b('Save routine')).to_be_visible(timeout=90000); t.click('Save routine'); expect(t.p.get_by_role('region', name='Shoulder rehab')).to_contain_text('Sleeper hold', timeout=30000)
+    t.section('Stretch'); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); expect(t.b('Save routine')).to_be_visible(timeout=90000); t.click('Save routine'); expect(t.p.get_by_role('region', name='Shoulder rehab')).to_contain_text('Sleeper hold', timeout=30000)
     t.click('Delete Shoulder rehab'); t.see('Routine deleted.'); t.click('Undo'); t.see('Shoulder rehab'); assert not t.overflow()
     head = t.p.get_by_role('region', name='Shoulder rehab').locator('.routine-head'); expect(t.p.get_by_role('region', name='Shoulder rehab').locator('.stretchlist')).to_be_hidden()
     head.click(); t.p.get_by_role('region', name='Shoulder rehab').locator('.stretchrow').first.click(); t.see('History'); t.see('No video yet.')
@@ -391,7 +404,7 @@ def _(t):
 # ---------- Skills ----------
 @test('skills: custom skill, tree nodes, path actions', nets=('fast', 'slow'))
 def _(t):
-    t.guest(); t.p.get_by_role('link', name='Skills').click(); t.see('My paths')
+    t.guest(); t.section('Skills'); t.see('My paths')
     t.click('New skill'); t.click('Add skill'); t.see('Type the name of a skill.')
     t.fill('Skill name', 'dragon fly'); t.see('Steps to Dragon flag'); expect(t.p.locator('.steplist li')).to_have_count(5); expect(t.p.locator('.steplist .thumb')).to_have_count(5)
     t.fill('Skill name', 'Zorblax'); t.see('What kind of move is it?'); t.click('Add skill'); t.see('Pick what kind of move it is.')
@@ -407,14 +420,14 @@ def _(t):
     t.click('Pause this path'); t.click('Resume this path')
     t.click('Edit this skill'); t.fill('Skill name', 'Stool sit holds'); t.click('Save changes'); t.see('Stool sit holds')
     t.click('Make this my main goal'); t.click('Remove from my paths'); t.see('removed from your paths'); t.click('Undo')
-    t.p.get_by_role('link', name='Skills').click(); expect(t.p.locator('.pathcard').first).to_contain_text('Stool sit holds'); t.p.locator('.pathcard').first.click()
+    t.section('Skills'); expect(t.p.locator('.pathcard').first).to_contain_text('Stool sit holds'); t.p.locator('.pathcard').first.click()
     t.click('Delete this skill'); t.see('deleted')
     expect(t.p.locator('.catgrid button')).to_have_count(8); t.gone('Flexibility')
     assert not t.overflow()
 
 @test('skills: browse by category, type and level, and search', nets=('fast', 'slow'))
 def _(t):
-    t.guest(); t.p.get_by_role('link', name='Skills').click(); t.see('Find a skill'); total = 0
+    t.guest(); t.section('Skills'); t.see('Find a skill'); total = 0
     for name, sub in [('Push', 'Dips'), ('Pull', 'Levers'), ('Abs & core', 'Hanging abs'), ('Legs', 'Single leg'), ('Handstands', 'Arm balances'), ('Flips & tricks', 'Bar tricks'), ('Plyometrics', 'Box'), ('Rings', 'Pulls & rows')]:
         t.p.locator('.catgrid button').filter(has=t.p.get_by_text(name, exact=True)).click(); expect(t.p.locator('h1')).to_have_text(name)
         n = t.p.locator('.skillcard').count(); total += n; assert n == t.p.locator('.skillcard .thumb').count() and n > 5, (name, n)
@@ -450,7 +463,7 @@ def _(t):
     t.click('Edit Day 1'); expect(t.p.locator('h1')).to_have_text('Edit workout'); expect(t.p.locator('.buildrow')).to_have_count(3); t.b('Sunday', True).click(); t.fill('Workout name', 'Jump day'); t.click('Save changes'); t.see('Workout saved.')
     expect(t.p.locator('.hero h2')).not_to_have_text('Jump day'); t.see('Jump day'); t.click('Start Jump day'); t.see('Set 1 of 4'); t.click('Exit')
     # an exercise can also be sent to a workout from its skill step
-    t.p.get_by_role('link', name='Skills').click(); t.p.locator('.catgrid button').filter(has=t.p.get_by_text('Rings', exact=True)).click(); t.p.locator('.skillcard').filter(has_text='Ring support hold').click()
+    t.section('Skills'); t.p.locator('.catgrid button').filter(has=t.p.get_by_text('Rings', exact=True)).click(); t.p.locator('.skillcard').filter(has_text='Ring support hold').click()
     t.p.locator('.tree .node > button').last.click(); t.click('Add to one of my workouts'); t.click('Jump day', True); t.see('added to Jump day'); t.close_sheet()
     t.p.get_by_role('link', name='Home').click(); t.see('4 exercises'); t.click('Edit Jump day'); t.click('Delete this workout'); t.see('Jump day deleted.'); t.gone('Edit Jump day'); t.click('Undo'); t.see('4 exercises')
 
@@ -469,7 +482,7 @@ def _(t):
 # ---------- Cardio ----------
 @test('cardio: live session, log, edit, delete, goals, charts', nets=('fast', 'slow'))
 def _(t):
-    t.guest(); t.p.get_by_role('link', name='Cardio').click()
+    t.guest(); t.section('Cardio')
     t.click('More'); t.sheet().get_by_role('radio', name='Walk').click()
     t.sheet().get_by_text('Track distance with GPS').click(); t.sheet().get_by_text('Track distance with GPS').click()
     t.click('Start', True); t.see('Session in progress'); t.p.wait_for_timeout(1200)
@@ -577,14 +590,14 @@ def _(t):
 
 @test('cardio: fill any two, other activities, calories, miles')
 def _(t):
-    t.guest(); t.p.get_by_role('link', name='Cardio').click(); t.click('Log a past session'); L = lambda n: t.sheet().get_by_label(re.compile('^' + re.escape(n)))
+    t.guest(); t.section('Cardio'); t.click('Log a past session'); L = lambda n: t.sheet().get_by_label(re.compile('^' + re.escape(n)))
     L('Distance').fill('5'); L('Time').fill('27:30'); expect(L('Pace')).to_have_value('5:30')
     L('Pace').fill('6:00'); expect(L('Distance')).to_have_value('4.58'); expect(L('Time')).to_have_value('27:30')
     L('Distance').fill('10'); expect(L('Time')).to_have_value('1:00:00'); t.see('kcal')
     t.sheet().get_by_role('radio', name='Cycle').click(); L('Distance').fill('20'); L('Speed').fill('24'); expect(L('Time')).to_have_value('50:00'); t.click('Save session'); t.see('24 km/h')
     t.click('Log a past session'); t.sheet().get_by_role('radio', name='Jump rope').click(); expect(L('Distance')).to_have_count(0); L('Time').fill('15:00'); t.sheet().get_by_role('radio', name='Hard').click(); t.click('Save session'); t.see('Jump rope')
     t.click('Log a past session'); t.sheet().get_by_role('radio', name='Other').click(); L('Time').fill('60:00'); t.click('Save session'); t.see('Give it a name'); L('What did you do').fill('Tennis'); t.click('Save session'); t.see('Tennis')
-    t.p.get_by_role('link', name='Profile').click(); t.p.get_by_role('radiogroup', name='Distance unit').get_by_text('miles').click(); t.p.get_by_role('link', name='Cardio').click(); t.see('12.43 mi'); t.see('mph')
+    t.p.get_by_role('link', name='Profile').click(); t.p.get_by_role('radiogroup', name='Distance unit').get_by_text('miles').click(); t.section('Cardio'); t.see('12.43 mi'); t.see('mph')
     t.p.get_by_text('Calories', exact=True).first.click(); assert not t.overflow()
 
 @test('account: sync, offline edits, reconnect, sign out', nets=('fast', 'slow'))
@@ -688,17 +701,17 @@ def _(t):
     days = [(dt.date(2026, 12, 27) - dt.timedelta(i)).isoformat() for i in range(75)]
     _account(t, weights=[_gym(i, d) for i, d in enumerate(days)], running={'runs': [{'id': f'r{i}', 'date': d, 'km': 5, 'sec': 1500, 'act': 'run'} for i, d in enumerate(days)]})
     for tab in ('Cardio', 'Weights'):
-        t.p.get_by_role('link', name=tab, exact=True).click(); rows = t.p.locator('h2:has-text("History") + ul.list > li'); expect(rows).to_have_count(30)
+        t.section(tab); rows = t.p.locator('h2:has-text("History") + ul.list > li'); expect(rows).to_have_count(30)
         expect(rows.first).to_contain_text('Dec 27'); t.click('Show 30 more'); expect(rows).to_have_count(60); t.click('Show 15 more'); expect(rows).to_have_count(75)
         expect(t.b('Show', False).filter(has_text='more')).to_have_count(0); assert not t.overflow()
     # a chart of 75 sessions draws the latest 60 and says so
-    t.p.get_by_role('link', name='Cardio', exact=True).click(); expect(t.p.locator('.chart .dot')).to_have_count(60); expect(t.p.locator('.chart figcaption')).to_contain_text('75 sessions'); expect(t.p.locator('.chart figcaption')).to_contain_text('latest 60')
+    t.section('Cardio'); expect(t.p.locator('.chart .dot')).to_have_count(60); expect(t.p.locator('.chart figcaption')).to_contain_text('75 sessions'); expect(t.p.locator('.chart figcaption')).to_contain_text('latest 60')
 
 @test('cardio: with running switched off the page does not ask for running goals')
 def _(t):
-    _account(t, runOn=False); t.p.get_by_role('link', name='Cardio', exact=True).click(); t.see('Start a live session'); t.gone('Set a running goal to see your progress toward it here.')
+    _account(t, runOn=False); t.section('Cardio'); t.see('Start a live session'); t.gone('Set a running goal to see your progress toward it here.')
     t.p.get_by_role('link', name='Profile').click(); t.see('Running off'); t.p.get_by_text('Goals', exact=True).click(); t.p.get_by_role('switch', name='Add running').click(); t.sheet().get_by_role('button', name='Save', exact=True).click(); expect(t.sheet()).to_have_count(0)
-    t.p.get_by_role('link', name='Cardio', exact=True).click(); t.see('Set a running goal to see your progress toward it here.')
+    t.section('Cardio'); t.see('Set a running goal to see your progress toward it here.')
 
 @test('admin: tab and charts for the admin only')
 def _(t):
@@ -793,7 +806,7 @@ def _(t):
     save = {'profile': {'name': x, 'weightKg': 70}, 'bw': [{'date': '2026-12-20', 'kg': 70}], 'logs': [{'id': 'a', 'date': '2026-12-20', 'title': x, 'kind': x, 'entries': [{'exId': x, 'sets': [{'done': True, 'reps': 5}]}]}],
         'running': {'runs': [{'id': 'r', 'date': '2026-12-20', 'km': 3, 'sec': 900, 'act': x, 'note': x}]}, 'customSkills': [{'id': 'evil', 'n': x, 'levels': [{'n': x, 'note': x}]}], 'skillOrder': ['evil', '__proto__', 'constructor'], 'skills': {'evil': {}}}
     t.p.locator('input[type=file]').set_input_files({'name': 'x.json', 'mimeType': 'application/json', 'buffer': json.dumps(save).encode()}); t.see('Data imported.')
-    for tab in ['Home', 'Skills', 'Cardio', 'Progress', 'Profile']: t.p.get_by_role('link', name=tab).click(); t.p.wait_for_timeout(250); expect(t.p.locator('main')).to_be_visible(); assert not t.overflow(), tab + ' scrolls sideways'
+    for tab in ['Home', 'Skills', 'Cardio', 'Progress', 'Profile']: t.section(tab); t.p.wait_for_timeout(250); expect(t.p.locator('main')).to_be_visible(); assert not t.overflow(), tab + ' scrolls sideways'
     t.open('/skills/evil'); expect(t.p.locator('ol.tree')).to_be_visible()
     assert t.p.evaluate('window.pwned') is None, 'injected script ran'
 
@@ -824,7 +837,7 @@ def _(t):
     logs = [{'id': f'l{i}', 'date': str(d0 + datetime.timedelta(i)), 'kind': 'A', 'title': 'Session', 'durSec': 700, 'entries': [{'exId': e, 'sets': sets} for e in ('dead_hang', 'strict_pullup', 'hollow_hold')]} for i in range(3600)]
     t.fake.rows['u-jordan'] = {**base, 'updatedAt': 99, 'logs': logs}; t.p.reload(); t.see('Hi, Jordan')
     t0 = time.time()
-    for tab in ['Skills', 'Cardio', 'Progress', 'Profile']: t.p.get_by_role('link', name=tab).click(); expect(t.p.locator('h1')).to_be_visible(); t.p.wait_for_timeout(50)
+    for tab in ['Skills', 'Cardio', 'Progress', 'Profile']: t.section(tab); expect(t.p.locator('h1')).to_be_visible(); t.p.wait_for_timeout(50)
     assert time.time() - t0 < 8, 'too slow with ten years of data'
     puts = len([c for c in t.fake.calls if c == ('POST', '/rest/v1/user_state')])
     t.p.locator('input[type=file]').set_input_files({'name': 'big.json', 'mimeType': 'application/json', 'buffer': json.dumps({**base, 'logs': [{**l, 'title': 'x' * 200} for l in logs]}).encode()})
@@ -836,15 +849,15 @@ def _(t):
     t.signin(); t.see('Hi, Jordan'); expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=20000)
     t.p.evaluate("localStorage.setItem('calicoach-legacy-backup', JSON.stringify({ logs: [] }))")
     # a gym session that was only opened, with nothing ticked or typed, is not unsaved work and goes on sign-out
-    t.p.get_by_role('link', name='Weights', exact=True).click(); t.click('Chest & Back'); t.see('Gym session'); t.close_sheet()
-    t.p.get_by_role('link', name='Cardio', exact=True).click(); t.p.get_by_role('button', name='Set up a live run').click(); t.click('Start', True); t.see('Session in progress'); t.close_sheet(); t.see('In progress')
+    t.section('Weights'); t.click('Chest & Back'); t.see('Gym session'); t.close_sheet()
+    t.section('Cardio'); t.p.get_by_role('button', name='Set up a live run').click(); t.click('Start', True); t.see('Session in progress'); t.close_sheet(); t.see('In progress')
     assert t.p.evaluate("JSON.parse(localStorage.getItem('calicoach-live-v1')).who") == 'u-jordan'
     t.p.get_by_role('link', name='Profile').click(); t.click('Sign out'); t.see('Master your'); t.p.wait_for_timeout(500); assert keys() == [], keys()
     # someone else signs in on the same device: no session in progress, and nothing of the first account
     t.fill('Email', 'admin@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Hi, Jordan')
-    t.p.get_by_role('link', name='Cardio', exact=True).click(); t.see('Start a live session'); t.gone('In progress')
+    t.section('Cardio'); t.see('Start a live session'); t.gone('In progress')
     # an unfinished gym session counts as unsaved on sign-out, and goes with the account when it is deleted
-    t.p.get_by_role('link', name='Weights', exact=True).click(); t.click('Chest & Back'); t.see('Gym session'); t.close_sheet()
+    t.section('Weights'); t.click('Chest & Back'); t.see('Gym session'); t.close_sheet()
     assert any('wdraft-u-admin' in k for k in t.p.evaluate('Object.keys(localStorage)'))
     t.p.get_by_role('link', name='Profile').click(); t.click('Delete account'); t.fill('Type DELETE to confirm', 'DELETE'); t.click('Delete my account'); t.see('Master your'); t.p.wait_for_timeout(500)
     left = t.p.evaluate("Object.keys(localStorage).filter(k => /live|wdraft|legacy|u-admin|u-jordan/.test(k))"); assert left == [], left
@@ -968,7 +981,7 @@ def _(t):
         seen.append((route, opener, n)); assert not [c for c in t.fake.calls[before:] if 'admin' in c[1] and not c[1].endswith('/admin_overview')], (route, t.fake.calls[before:])
     # what was typed may have been saved: every screen still opens after a reload
     t.p.reload(); t.p.wait_for_selector('nav.tabbar')
-    for tab in ['Home', 'Skills', 'Weights', 'Cardio', 'Stretch', 'Progress', 'Profile']: t.p.get_by_role('link', name=tab, exact=True).click(); t.p.wait_for_timeout(200); assert t.p.get_by_text('This screen hit a problem').count() == 0, tab; assert not t.overflow(), tab + ' scrolls sideways'
+    for tab in ['Home', 'Skills', 'Weights', 'Cardio', 'Stretch', 'Progress', 'Profile']: t.section(tab); t.p.wait_for_timeout(200); assert t.p.get_by_text('This screen hit a problem').count() == 0, tab; assert not t.overflow(), tab + ' scrolls sideways'
     # whether an account is the admin is asked once, not on every screen (once more after the reload)
     n = len([c for c in t.fake.calls if c[1].endswith('/admin_overview')]); assert n <= 4, n
     print('  boxes', seen)
@@ -1029,7 +1042,7 @@ def _(t):
     t.guest(); t.p.wait_for_timeout(1500); t.p.reload(); t.p.wait_for_timeout(1500)
     t.ctx.set_offline(True); t.fake.down = True
     t.p.reload(); t.see('Start workout')
-    for tab in ['Skills', 'Cardio', 'Progress', 'Profile', 'Home']: t.p.get_by_role('link', name=tab).click(); t.p.wait_for_timeout(200)
+    for tab in ['Skills', 'Cardio', 'Progress', 'Profile', 'Home']: t.section(tab); t.p.wait_for_timeout(200)
     t.click('Start workout'); t.click('Done set'); t.see('Rest')
 
 @test('offline: sign in with no connection')

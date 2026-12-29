@@ -126,7 +126,7 @@ export default function StretchHome() {
   const remove = (id: string) => { const prev = update(s => { s.myRoutines = s.myRoutines.filter(r => r.id !== id); }); toast('Routine deleted.', { undo: () => restore(prev) }); };
   return (
     <main className="screen stretch">
-      <Header title="Stretch" sub={done ? `Done for today${streak > 1 ? `. ${streak} days in a row.` : '.'}` : streak ? `${streak}-day streak. Keep it going.` : 'Loosen up, or follow the plan you were given.'} />
+      <Header section title="Stretching" sub={done ? `Done for today${streak > 1 ? `. ${streak} days in a row.` : '.'}` : streak ? `${streak}-day streak. Keep it going.` : 'Loosen up, or follow the plan you were given.'} />
       <Btn block onClick={() => setCalendar(true)}><Icon n="chart" size={16} />Stretch calendar</Btn>
       {calendar && <HistorySheet open only="stretch" onClose={() => setCalendar(false)} />}
       <h2>Stretch a muscle</h2>

@@ -449,7 +449,7 @@ export default function WeightsScreen() {
 
   return (
     <main className="screen acc-weights">
-      <Header title="Weights" sub="Gym sessions with rest timers, your own workouts and last time’s numbers." />
+      <Header section title="Weights" sub="Gym sessions with rest timers, your own workouts and last time’s numbers." />
       {d && !open && <section className="card">
         <h2>{d.editId ? 'You were editing a session' : 'Session in progress'}</h2>
         <p className="small muted">{d.title || 'Gym session'} · {d.rows.length} {d.rows.length === 1 ? 'lift' : 'lifts'} · {doneSets} {doneSets === 1 ? 'set' : 'sets'} done</p>

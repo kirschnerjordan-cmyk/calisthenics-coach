@@ -14,7 +14,7 @@ export const go = (p: string) => { location.hash = p; };
 
 // ---------- icons: one family, 24 px grid, 2 px stroke ----------
 const ICONS: Record<string, ReactNode> = {
-  home: <path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" />,
+  home: <path d="M4 11.2 12 4.5l8 6.7M6.2 9.6V19h11.6V9.6M10 19v-5h4v5" />,
   weight: <><path d="M2 9.5v5M5 7v10M19 7v10M22 9.5v5" /><path d="M5 12h14" /></>,
   tree: <><circle cx="12" cy="5" r="2.2" /><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="18" r="2.2" /><path d="M12 7.2v4M12 11.2l-5 4.8M12 11.2l5 4.8" /></>,
   cardio: <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />,
@@ -140,12 +140,14 @@ export function SyncPill() {
   return <span className={`pill ${st === 'offline' ? 'warn' : ''}`} role="status"><Icon n={icon} size={16} />{signedIn ? SYNC_TEXT[st] : 'Guest · not saved'}</span>;
 }
 
-export function Header({ title, sub, back }: { title: string; sub?: string; back?: () => void }) {
+/** `section`: one of the four parts of Train. It has a way back to Train and still shows the profile icon. */
+export function Header({ title, sub, back, section }: { title: string; sub?: string; back?: () => void; section?: boolean }) {
+  if (section) back = () => go('/train');
   return (
     <header className="hdr">
       <div className="hdr-top">
         {back ? <IconBtn n="back" label="Back" onClick={back} /> : <span className="brand"><Logo size={40} mark label="" /><b aria-label="FlexIQ">FLEX<em>IQ</em></b></span>}
-        <span className="hdr-end"><SyncPill />{!back && !location.hash.startsWith('#/profile') && <a className="iconbtn" href="#/profile" aria-label="Profile" title="Profile"><Icon n="profile" /></a>}</span>
+        <span className="hdr-end"><SyncPill />{(!back || section) && !location.hash.startsWith('#/profile') && <a className="iconbtn" href="#/profile" aria-label="Profile" title="Profile"><Icon n="profile" /></a>}</span>
       </div>
       <h1 className="display">{title}</h1>
       {sub && <p className="sub">{sub}</p>}
