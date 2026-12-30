@@ -41,20 +41,18 @@ class FakeSupabase:
         """The private photo bucket: every account reaches only its own folder."""
         rest = path[len('/storage/v1/object'):]
         if not sub: return ok({'message': 'no'}, 401)
-        if rest.startswith('/list/'):
+        if rest == '/list/photos':
             pre = json.loads(req.post_data)['prefix'] + '/'
             if not pre.startswith(sub + '/'): return ok([])
             seen = {}
             for k in sorted(self.photos):
-                if k.startswith(pre) and k.endswith(('.mp4', '.mov', '.webm')) == (rest == '/list/videos'): head, _, tail = k[len(pre):].partition('/'); seen[head] = {'name': head, 'id': None if tail else head}
+                if k.startswith(pre): head, _, tail = k[len(pre):].partition('/'); seen[head] = {'name': head, 'id': None if tail else head}
             return ok(list(seen.values()))
         if m == 'DELETE':
             for k in json.loads(req.post_data)['prefixes']:
                 if k.startswith(sub + '/'): self.photos.pop(k, None)
             return ok([])
-        key = rest.split('/', 3)[3] if rest.startswith('/authenticated/') else rest.split('/', 2)[2]
-        bucket = 'videos' if key.endswith(('.mp4', '.mov', '.webm')) else 'photos'
-        assert rest in (f'/{bucket}/{key}', f'/authenticated/{bucket}/{key}'), rest
+        key = rest.split('/photos/', 1)[1]
         if not key.startswith(sub + '/'): return ok({'message': 'no'}, 403)
         if m == 'POST': self.photos[key] = req.post_data_buffer; return ok({'Key': key})
         return route.fulfill(status=200, content_type='image/jpeg', body=self.photos[key]) if key in self.photos else ok({'message': 'gone'}, 404)
@@ -1112,22 +1110,23 @@ def png(colour, size=(1600, 2400)):
     b = io.BytesIO(); Image.new('RGB', size, colour).save(b, 'PNG'); return {'name': 'me.png', 'mimeType': 'image/png', 'buffer': b.getvalue()}
 
 def add_photo(t, colour, day):
-    t.click('Add photo or video'); t.sheet().locator('input[type=file]').set_input_files(png(colour)); t.fill('Date taken', day); t.click('Save'); expect(t.sheet()).to_have_count(0, timeout=15000)
+    t.click('Add photo'); t.sheet().locator('input[type=file]').set_input_files(png(colour)); t.fill('Date taken', day); t.click('Save photo'); expect(t.sheet()).to_have_count(0, timeout=15000)
 
-@test('photos: start and now on progress and on a skill tree, then delete')
+@test('photos: a timeline on progress and on a skill tree, then delete')
 def _(t):
-    t.signin(); t.section('Progress'); t.see('Nothing yet')
-    add_photo(t, 'red', '2026-10-01'); t.see('Add a newer one')
+    t.signin(); t.section('Progress'); t.see('No photos yet')
+    add_photo(t, 'red', '2026-10-01'); t.see('Add newer ones')
     add_photo(t, 'blue', '2026-12-20'); expect(t.b('Start: photo from')).to_be_visible(); expect(t.b('Now: photo from')).to_be_visible()
-    assert len(t.fake.photos) == 2 and all(k.startswith('u-jordan/body/') and len(v) <= 400_000 and v[:2] == b'\xff\xd8' for k, v in t.fake.photos.items()), list(t.fake.photos)
+    add_photo(t, 'white', '2026-11-10'); expect(t.p.locator('.ph-line li')).to_have_count(3); expect(t.p.locator('.ph-line li').nth(1)).to_contain_text('Nov 10'); expect(t.p.locator('.ph-line li').last).to_contain_text('Now')
+    assert len(t.fake.photos) == 3 and all(k.startswith('u-jordan/body/') and len(v) <= 400_000 and v[:2] == b'\xff\xd8' for k, v in t.fake.photos.items()), list(t.fake.photos)
     assert not t.overflow()
-    t.p.goto(BASE + '#/skills/pullup'); t.see('Your progress photos and videos'); t.see('Nothing yet'); add_photo(t, 'green', '2026-12-01')
+    t.p.goto(BASE + '#/skills/pullup'); t.see('Your progress photos'); t.see('No photos yet'); add_photo(t, 'green', '2026-12-01')
     assert sum(k.startswith('u-jordan/skill-pullup/') for k in t.fake.photos) == 1
-    t.p.goto(BASE + '#/progress'); t.click('Now: photo from'); t.click('Delete'); t.click('Yes, delete it for good'); t.see('Add a newer one'); assert len(t.fake.photos) == 2
+    t.p.goto(BASE + '#/progress'); t.click('Now: photo from'); t.click('Delete photo'); t.click('Yes, delete it for good'); expect(t.p.locator('.ph-line li')).to_have_count(2); assert len(t.fake.photos) == 3
 
 @test('photos: a guest is asked for an account, and nothing is sent')
 def _(t):
-    t.guest(); t.section('Progress'); t.see('Photos and videos are saved'); t.gone('Add photo or video')
+    t.guest(); t.section('Progress'); t.see('Photos are saved to your account'); t.gone('Add photo')
     assert not any('/storage/' in c[1] for c in t.fake.calls)
 
 @test('photos: clear all data and delete account remove the pictures')
@@ -1139,15 +1138,6 @@ def _(t):
     while t.b('Skip for now').count(): t.click('Skip for now')
     if t.b('Go to Home').count(): t.click('Go to Home')
     t.p.goto(BASE + '#/profile'); t.click('Delete account'); t.fill('Type DELETE to confirm', 'DELETE'); t.click('Delete my account'); t.see('Master your'); assert list(t.fake.photos) == ['u-admin/body/2026-01-01-abcd.jpg']
-
-@test('photos: a short video is added, opened and deleted, and a big one is refused')
-def _(t):
-    t.signin(); t.section('Progress')
-    clip = {'name': 'a.mp4', 'mimeType': 'video/mp4', 'buffer': b'\x00\x00\x00\x10ftypisom\x00\x00\x02\x00' + b'\x00\x00\x00\x10moov\x00\x00\x00\x08udta'}
-    t.click('Add photo or video'); t.sheet().locator('input[type=file]').set_input_files({**clip, 'buffer': b'\0' * (11 * 1024 * 1024)}); t.click('Save'); t.see('over 10 MB'); t.close_sheet()
-    t.click('Add photo or video'); t.sheet().locator('input[type=file]').set_input_files(clip); t.click('Save'); expect(t.sheet()).to_have_count(0, timeout=15000)
-    (key, sent), = t.fake.photos.items(); assert key.endswith('.mp4') and b'udta' not in sent, key
-    t.click('Start: video from'); expect(t.sheet().locator('video')).to_be_attached(); t.click('Delete'); t.click('Yes, delete it for good'); t.see('Nothing yet'); assert not t.fake.photos
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])

@@ -22,7 +22,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
         <li><b>With an account:</b> your email address, a scrambled (hashed) form of your password, when you signed up and signed in, and your agreement to these terms.</li>
         <li><b>Your training data, with an account:</b> the name you enter, height, body weight, goals, schedule, workouts, stretches, cardio sessions, skill progress, notes and app settings.</li>
         <li><b>Moves you show us, with an account:</b> when the app doesn’t have a move or stretch, you can request a video of it, with a YouTube link or a screenshot if you like. We keep the move’s name and any link and small copy of a screenshot you add, tied to your account, only to build a picture and steps for that move. Sending one is optional. Don’t send pictures of other people without their permission. They are deleted with your account, and you can ask us to remove one sooner.</li>
-        <li><b>Progress photos and videos, with an account:</b> pictures and short videos, with any sound in them, that you choose to add of yourself or your training, with the date you give each one. Photos are made smaller on your device first, which removes the location and camera details stored in the file. Those details are also removed from MP4 and MOV videos before they are sent. Only your account can open them in the app. They are never shared or shown in our admin totals. Adding them is optional. Don’t add pictures or videos of other people, or nude or sexual ones.</li>
+        <li><b>Progress photos, with an account:</b> pictures you choose to add of yourself or your training, with the date you give each one. They are made smaller on your device first, which also removes the location and camera details stored in the file. Only your account can open them in the app. They are never shared or shown in our admin totals. Adding them is optional. Don’t add pictures of other people, or nude or sexual pictures.</li>
         <li><b>Location:</b> only if you turn on GPS for a live cardio session. It is used on your device to measure distance. Your latest position is kept on the device while the session runs and removed when it ends. Only the total distance is saved.</li>
         <li><b>Technical data:</b> the companies that host the app see your IP address and browser type when you connect, as every website does, and keep short-term logs for security.</li>
       </ul>
@@ -37,10 +37,10 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>Storage in your browser</h2>
       <p>The app uses your browser’s storage to keep your data, your sign-in and your settings, and to work offline. It sets no advertising or tracking cookies.</p>
       <h2>How long it is kept</h2>
-      <p>Until you delete it. A guest device ID is removed when you turn counting off, or after 13 months without a visit. Each photo or video stays until you delete it, or use Clear all data. Deleting your account in Profile removes your account, photos, videos and synced data from the live database right away. Copies in our providers’ backups and logs, if any, expire on their own schedule.</p>
+      <p>Until you delete it. A guest device ID is removed when you turn counting off, or after 13 months without a visit. Each photo stays until you delete it, or use Clear all data. Deleting your account in Profile removes your account, photos and synced data from the live database right away. Copies in our providers’ backups and logs, if any, expire on their own schedule.</p>
       <h2>Your choices</h2>
       <ul>
-        <li><b>See or take your data:</b> Profile, then Export my data. Photos and videos are saved one at a time: open one, then Save to this device.</li>
+        <li><b>See or take your data:</b> Profile, then Export my data. Photos are saved one at a time: open a photo, then Save to this device.</li>
         <li><b>Correct it:</b> edit it in the app.</li>
         <li><b>Delete it or withdraw consent:</b> Profile, then Clear all data or Delete account.</li>
         <li><b>Ask us or object:</b> contact us as below. We won’t treat you differently for using these rights. If you are in the EEA or UK you can also complain to your data protection authority.</li>
@@ -60,14 +60,14 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
     body: <>
       <p>Some laws, including Washington’s My Health My Data Act, give extra protection to data about your body and health. This page covers that data and adds to the <a href="#/privacy">privacy policy</a>.</p>
       <h2>What we collect, and from where</h2>
-      <p>Body weight, height, workouts, stretches, cardio sessions, skill progress, progress photos and videos, training goals and any notes you write. It all comes from what you enter, or from your device’s GPS if you turn that on, in which case only the distance is saved.</p>
+      <p>Body weight, height, workouts, stretches, cardio sessions, skill progress, progress photos, training goals and any notes you write. It all comes from what you enter, or from your device’s GPS if you turn that on, in which case only the distance is saved.</p>
       <h2>Why</h2>
       <p>To show your progress, plan your sessions and sync them between your devices. We also add up combined totals from accounts, such as workouts logged and skill steps reached, to see how the app is used. We ask for your consent before you create an account. What guests log is not saved or sent to us.</p>
       <h2>Who receives it</h2>
       <p>Supabase, which stores all of the data listed above for us. We share it with no one else, have no affiliates, and never sell it.</p>
       <h2>Your rights</h2>
       <ul>
-        <li><b>Confirm and see it:</b> it is all in the app, and Profile, then Export my data gives you a copy of everything except photos and videos, which you save one at a time.</li>
+        <li><b>Confirm and see it:</b> it is all in the app, and Profile, then Export my data gives you a copy of everything except photos, which you save one at a time from the photo itself.</li>
         <li><b>Withdraw consent and delete it:</b> Profile, then Delete account.</li>
         <li><b>Ask or appeal:</b> contact us through <Contact />. If we turn down a request you can appeal the same way. If the appeal is turned down, you can complain to your state’s attorney general. In Washington that is at <a href="https://www.atg.wa.gov/file-complaint" target="_blank" rel="noopener noreferrer">atg.wa.gov/file-complaint</a>.</li>
       </ul>

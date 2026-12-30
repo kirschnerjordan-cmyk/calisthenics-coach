@@ -211,7 +211,7 @@ export function SkillTree({ id }: { id: string }) {
         : cur.exId
           ? <Btn kind="pri" block onClick={() => { startNode(id, cur.exId!); go('/workout'); }}>Log it now</Btn>
           : <Btn kind="pri" block onClick={() => setOpen(cur.i)}>Mark done</Btn>) : undefined} />)}</ol>
-      <h2>Your progress photos and videos</h2>
+      <h2>Your progress photos</h2>
       <Photos key={id} group={`skill-${id}`} end={cur ? 'Now' : 'Finished'} />
       <div className="actions col">
         {on && cur && !tree.paused && <Btn block onClick={() => update(s => setPaused(s, id, true))}>Pause this path</Btn>}
