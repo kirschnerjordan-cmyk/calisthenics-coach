@@ -8,7 +8,7 @@
   [headers.values]
     X-Frame-Options = "DENY"
     # The same policy as in the page itself (vite.config.ts), plus frame-ancestors, which only works as a header. Change both together.
-    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://bucbkcqgsazuvujamvga.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src blob:; font-src 'self'; connect-src 'self' https://bucbkcqgsazuvujamvga.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     Strict-Transport-Security = "max-age=31536000"
     Permissions-Policy = "geolocation=(self), screen-wake-lock=(self), camera=(), microphone=(), payment=(), usb=(), midi=(), display-capture=()"
     Cross-Origin-Opener-Policy = "same-origin"

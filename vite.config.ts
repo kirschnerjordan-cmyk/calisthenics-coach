@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 
 // The browser only runs this site's own code and only talks to its own database, even if something hostile got into the page.
 const CSP = [
-  "default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:", "font-src 'self'",
+  "default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:", "media-src blob:", "font-src 'self'",
   "connect-src 'self' https://bucbkcqgsazuvujamvga.supabase.co", "manifest-src 'self'", "worker-src 'self'", "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 
