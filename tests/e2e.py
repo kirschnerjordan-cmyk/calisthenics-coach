@@ -36,7 +36,26 @@ class FakeSupabase:
     """Answers the app's Supabase calls. delay: seconds; down: network failure; error500: server error."""
     def __init__(self):
         self.users = {'jordan@test.dev': ('password123', 'u-jordan'), 'admin@test.dev': ('password123', 'u-admin')}
-        self.rows = {}; self.guests = set(); self.requests = []; self.waiting = [{'id': 'm1', 'name': 'Typhoon pull-up', 'kind': 'pull', 'link': 'https://youtu.be/dQw4w9WgXcQ', 'image': None, 'created_at': '2026-12-20T10:00:00Z'}, {'id': 'm2', 'name': 'Blizzard press', 'kind': None, 'link': None, 'image': None, 'created_at': '2026-12-21T10:00:00Z'}]; self.decided = []; self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
+        self.rows = {}; self.photos = {}; self.guests = set(); self.requests = []; self.waiting = [{'id': 'm1', 'name': 'Typhoon pull-up', 'kind': 'pull', 'link': 'https://youtu.be/dQw4w9WgXcQ', 'image': None, 'created_at': '2026-12-20T10:00:00Z'}, {'id': 'm2', 'name': 'Blizzard press', 'kind': None, 'link': None, 'image': None, 'created_at': '2026-12-21T10:00:00Z'}]; self.decided = []; self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
+    def storage(self, route, req, path, m, sub, ok):
+        """The private photo bucket: every account reaches only its own folder."""
+        rest = path[len('/storage/v1/object'):]
+        if not sub: return ok({'message': 'no'}, 401)
+        if rest == '/list/photos':
+            pre = json.loads(req.post_data)['prefix'] + '/'
+            if not pre.startswith(sub + '/'): return ok([])
+            seen = {}
+            for k in sorted(self.photos):
+                if k.startswith(pre): head, _, tail = k[len(pre):].partition('/'); seen[head] = {'name': head, 'id': None if tail else head}
+            return ok(list(seen.values()))
+        if m == 'DELETE':
+            for k in json.loads(req.post_data)['prefixes']:
+                if k.startswith(sub + '/'): self.photos.pop(k, None)
+            return ok([])
+        key = rest.split('/photos/', 1)[1]
+        if not key.startswith(sub + '/'): return ok({'message': 'no'}, 403)
+        if m == 'POST': self.photos[key] = req.post_data_buffer; return ok({'Key': key})
+        return route.fulfill(status=200, content_type='image/jpeg', body=self.photos[key]) if key in self.photos else ok({'message': 'gone'}, 404)
     def handle(self, route):
         req = route.request; path = req.url[len(API):]; m = req.method
         self.calls.append((m, path.split('?')[0]))
@@ -44,7 +63,7 @@ class FakeSupabase:
         if self.delay: time.sleep(self.delay)
         if self.down: return route.abort('internetdisconnected')
         if self.error500: return route.fulfill(status=500, body='{"message":"boom"}')
-        body = json.loads(req.post_data) if req.post_data else {}
+        body = {} if path.startswith('/storage/') or not req.post_data else json.loads(req.post_data)
         sub = None
         auth = req.headers.get('authorization', '')
         if auth.startswith('Bearer '):
@@ -62,6 +81,7 @@ class FakeSupabase:
             if body.get('email', '').startswith('broken'): return ok({'error_code': 'unexpected_failure', 'msg': 'Database error saving new user'}, 500)
             uid = 'u-' + body['email'].split('@')[0]; self.users[body['email']] = (body['password'], uid)
             return ok({'access_token': jwt(uid), 'refresh_token': 'r', 'expires_in': 3600, 'user': {'email': body['email']}})
+        if path.startswith('/storage/v1/object'): return self.storage(route, req, path, m, sub, ok)
         if path.startswith('/auth/v1/recover'): return ok({})
         if path.startswith('/auth/v1/logout'): return route.fulfill(status=204, body='')
         if path.startswith('/auth/v1/user'): return ok({'email': 'jordan@test.dev'})
@@ -1083,6 +1103,40 @@ def _(t):
             if t.overflow(): problems.append(f'{route} "{label}": sideways scroll')
             settle()
     assert not problems, '; '.join(problems[:8])
+
+def png(colour, size=(1600, 2400)):
+    from PIL import Image
+    import io
+    b = io.BytesIO(); Image.new('RGB', size, colour).save(b, 'PNG'); return {'name': 'me.png', 'mimeType': 'image/png', 'buffer': b.getvalue()}
+
+def add_photo(t, colour, day):
+    t.click('Add photo'); t.sheet().locator('input[type=file]').set_input_files(png(colour)); t.fill('Date taken', day); t.click('Save photo'); expect(t.sheet()).to_have_count(0, timeout=15000)
+
+@test('photos: start and now on progress and on a skill tree, then delete')
+def _(t):
+    t.signin(); t.section('Progress'); t.see('No photos yet')
+    add_photo(t, 'red', '2026-10-01'); t.see('Add a newer photo')
+    add_photo(t, 'blue', '2026-12-20'); expect(t.b('Start: photo from')).to_be_visible(); expect(t.b('Now: photo from')).to_be_visible()
+    assert len(t.fake.photos) == 2 and all(k.startswith('u-jordan/body/') and len(v) <= 400_000 and v[:2] == b'\xff\xd8' for k, v in t.fake.photos.items()), list(t.fake.photos)
+    assert not t.overflow()
+    t.p.goto(BASE + '#/skills/pullup'); t.see('Your progress photos'); t.see('No photos yet'); add_photo(t, 'green', '2026-12-01')
+    assert sum(k.startswith('u-jordan/skill-pullup/') for k in t.fake.photos) == 1
+    t.p.goto(BASE + '#/progress'); t.click('Now: photo from'); t.click('Delete photo'); t.click('Yes, delete it for good'); t.see('Add a newer photo'); assert len(t.fake.photos) == 2
+
+@test('photos: a guest is asked for an account, and nothing is sent')
+def _(t):
+    t.guest(); t.section('Progress'); t.see('Photos are saved to your account'); t.gone('Add photo')
+    assert not any('/storage/' in c[1] for c in t.fake.calls)
+
+@test('photos: clear all data and delete account remove the pictures')
+def _(t):
+    t.signin(); t.section('Progress'); add_photo(t, 'red', '2026-10-01')
+    t.fake.photos['u-admin/body/2026-01-01-abcd.jpg'] = b'x'
+    t.p.goto(BASE + '#/profile'); t.click('Clear all data'); t.click('Clear everything'); t.see('All data cleared.'); assert list(t.fake.photos) == ['u-admin/body/2026-01-01-abcd.jpg']
+    t.fake.photos['u-jordan/skill-pullup/2026-01-01-abcd.jpg'] = b'x'
+    while t.b('Skip for now').count(): t.click('Skip for now')
+    if t.b('Go to Home').count(): t.click('Go to Home')
+    t.p.goto(BASE + '#/profile'); t.click('Delete account'); t.fill('Type DELETE to confirm', 'DELETE'); t.click('Delete my account'); t.see('Master your'); assert list(t.fake.photos) == ['u-admin/body/2026-01-01-abcd.jpg']
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])

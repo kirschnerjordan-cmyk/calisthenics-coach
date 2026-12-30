@@ -17,6 +17,7 @@ import { NO_REFERENCE, sendMoveRequest, youtubeLink } from '../cloud/requests';
 import { Btn, Choice, Empty, Field, Header, Icon, Sheet, go } from '../ui/kit';
 import { DemoPlayer, HowToText, NoVideo, Thumb } from '../ui/Demo';
 import { AddToWorkout } from './Build';
+import { Photos } from '../ui/Photos';
 import { HistorySheet } from '../ui/History';
 import type { Skill, SkillLevel, State } from '../engine/types';
 
@@ -210,6 +211,8 @@ export function SkillTree({ id }: { id: string }) {
         : cur.exId
           ? <Btn kind="pri" block onClick={() => { startNode(id, cur.exId!); go('/workout'); }}>Log it now</Btn>
           : <Btn kind="pri" block onClick={() => setOpen(cur.i)}>Mark done</Btn>) : undefined} />)}</ol>
+      <h2>Your progress photos</h2>
+      <Photos key={id} group={`skill-${id}`} end={cur ? 'Now' : 'Finished'} />
       <div className="actions col">
         {on && cur && !tree.paused && <Btn block onClick={() => update(s => setPaused(s, id, true))}>Pause this path</Btn>}
         {on && mine[0] !== id && <Btn block onClick={() => update(s => { s.skillOrder = [id, ...pathSkills(s).filter(k => k !== id)]; })}>Make this my main goal</Btn>}

@@ -8,6 +8,7 @@ import { check, num } from '../engine/validate';
 import { fmtW, wIn, wOut } from '../engine/units';
 import { toast } from '../ui/toast';
 import { HowToSheet, Thumb } from '../ui/Demo';
+import { Photos } from '../ui/Photos';
 import { Btn, Chart, Empty, Field, Header, Icon, IconBtn, Sheet, go } from '../ui/kit';
 
 function WeighIn({ onClose }: { onClose: () => void }) {
@@ -78,6 +79,8 @@ export default function Progress() {
           ))}
         </> : <Empty text="No weigh-ins yet. Add one to start your trend." action="Add weigh-in" onAction={() => setWeigh(true)} />}
       </section>
+      <h2>Physique photos</h2>
+      <Photos group="body" />
       {history && <HistorySheet open onClose={() => setHistory(false)} />}
       <HowToSheet id={how} onClose={() => setHow(null)} />
       {weigh && <WeighIn onClose={() => setWeigh(false)} />}

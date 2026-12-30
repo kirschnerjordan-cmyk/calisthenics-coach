@@ -7,6 +7,7 @@ import { LegalLinks } from './Legal';
 import { createStore, readJSON } from '../engine/tiny';
 import { fmtShort } from '../engine/dates';
 import { auth, deleteAccount, signOut } from '../cloud/auth';
+import { deleteAllPhotos } from '../cloud/photos';
 import { flushSync, forgetSync, sync } from '../cloud/sync';
 import { toast } from '../ui/toast';
 import { Btn, Field, Header, Icon, Seg, Sheet, Toggle, dayList, go } from '../ui/kit';
@@ -32,6 +33,9 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
   const run = async () => {
     const id = auth.get().id!;
     setBusy(true);
+    // The pictures go first: once the account is gone, nothing could reach them.
+    const gone = await deleteAllPhotos();
+    if (!gone.ok) { setErr(gone.error); setBusy(false); return; }
     const r = await deleteAccount();
     if (r.ok) { wipeAccount(id); forgetSync(id); toast('Your account and its data were deleted.'); }
     else { setErr(r.error); setBusy(false); }
@@ -137,7 +141,7 @@ export default function Profile() {
         </div>
         <details>
           <summary>What is stored, and where</summary>
-          <p className="small muted">Your profile, schedule, workouts, cardio sessions, skill progress and weigh-ins are saved only when you have an account: in this browser, and in one private row of a Supabase database that only your account can read, so it follows you between devices. What you log as a guest is not saved and is gone when you close or reload the app; only a random ID is sent, to count guest devices, and you can turn that off above. There are no ads and no third-party analytics or trackers. The <a href="#/privacy">privacy policy</a> has the details.</p>
+          <p className="small muted">Your profile, schedule, workouts, cardio sessions, skill progress and weigh-ins are saved only when you have an account: in this browser, and in one private row of a Supabase database that only your account can read, so it follows you between devices. Progress photos you add are stored online in a private folder that only your account can open. What you log as a guest is not saved and is gone when you close or reload the app; only a random ID is sent, to count guest devices, and you can turn that off above. There are no ads and no third-party analytics or trackers. The <a href="#/privacy">privacy policy</a> has the details.</p>
         </details>
       </section>
 
@@ -148,9 +152,9 @@ export default function Profile() {
       <Sheet open={sheet === 'goals'} onClose={close} title="Goals"><GoalsForm submit="Save" onDone={close} /></Sheet>
       <Sheet open={sheet === 'schedule'} onClose={close} title="Schedule"><ScheduleForm submit="Save" onDone={close} /></Sheet>
       <Sheet open={sheet === 'clear'} onClose={close} title="Clear all data?">
-        <p className="muted">This removes every workout, cardio session, weigh-in and setting{id ? ' from this device and your account' : ' from this device'}. It can’t be undone.</p>
+        <p className="muted">This removes every workout, cardio session, weigh-in, photo and setting{id ? ' from this device and your account' : ' from this device'}. It can’t be undone.</p>
         <div className="actions col">
-          <Btn kind="danger" block onClick={() => { resetAll(); clearGymDraft(); close(); toast('All data cleared.'); }}>Clear everything</Btn>
+          <Btn kind="danger" block onClick={async () => { if (id) { const gone = await deleteAllPhotos(); if (!gone.ok) { toast(gone.error, { error: true }); return; } } resetAll(); clearGymDraft(); close(); toast('All data cleared.'); }}>Clear everything</Btn>
           <Btn kind="ghost" block onClick={close}>Keep my data</Btn>
         </div>
       </Sheet>

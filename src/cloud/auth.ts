@@ -2,12 +2,12 @@ import { createStore, readJSON, writeJSON } from '../engine/tiny';
 
 // Accounts on Supabase, called over plain HTTPS. The publishable key is safe to ship:
 // the database is protected by row-level security, and every account's sign-ins are logged on the server.
-const API = 'https://bucbkcqgsazuvujamvga.supabase.co';
-const KEY = 'sb_publishable_NkVIKi-ITHr3LbM61byd1w_idOFBYas';
+export const API = 'https://bucbkcqgsazuvujamvga.supabase.co';
+export const KEY = 'sb_publishable_NkVIKi-ITHr3LbM61byd1w_idOFBYas';
 const SESSION_KEY = 'calicoach-session-v1';
 
 /** Version of the Terms and Privacy Policy that a new account agrees to. Change it together with the text in Legal.tsx. */
-export const LEGAL_VERSION = '2026-12-27';
+export const LEGAL_VERSION = '2026-12-30';
 
 interface Tokens { access_token: string; refresh_token: string; expires_at: number; email: string | null; recovery?: boolean }
 export interface Auth { status: 'boot' | 'out' | 'in'; id: string | null; email: string | null; recovery: boolean; notice: string }
