@@ -79,8 +79,7 @@ export default function Progress() {
           ))}
         </> : <Empty text="No weigh-ins yet. Add one to start your trend." action="Add weigh-in" onAction={() => setWeigh(true)} />}
       </section>
-      <h2>Physique photos</h2>
-      <Photos group="body" />
+      <Photos title="Physique photos" group="body" />
       {history && <HistorySheet open onClose={() => setHistory(false)} />}
       <HowToSheet id={how} onClose={() => setHow(null)} />
       {weigh && <WeighIn onClose={() => setWeigh(false)} />}

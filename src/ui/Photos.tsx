@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { auth } from '../cloud/auth';
 import { addPhoto, deletePhoto, listPhotos, loadPhoto, type Photo } from '../cloud/photos';
 import { fmtShort, isDate, todayStr } from '../engine/dates';
+import { WAIVERS, agreed, hasAgreed } from '../engine/waivers';
+import { WaiverCard } from './Waiver';
 import { toast } from './toast';
-import { Btn, Field, Sheet, go } from './kit';
+import { Btn, Field, Sheet } from './kit';
 
 /** One picture, loaded with the account's own key. */
 function Pic({ photo, alt }: { photo: Photo; alt: string }) {
@@ -78,8 +80,14 @@ function ViewSheet({ photo, onClose, onDeleted }: { photo: Photo; onClose: () =>
   );
 }
 
-/** Every picture in one group, in order from where you started to where you are now. */
-export function Photos({ group, end = 'Now' }: { group: string; end?: string }) {
+/**
+ * Every picture in one group, in order from where you started to where you are now.
+ * For adults only: there is no way to add one before the person has confirmed that. The whole section stays hidden until the
+ * database can save that answer, except for photos someone already has, which can always be looked at and deleted.
+ */
+export function Photos({ group, title, end = 'Now' }: { group: string; title: string; end?: string }) {
+  const said = agreed.use(), open = said.photos, adult = hasAgreed('photos18', said);
+  const [confirm, setConfirm] = useState(false);
   const signedIn = auth.use().status === 'in';
   const [list, setList] = useState<Photo[] | null>(null);
   const [err, setErr] = useState('');
@@ -97,22 +105,24 @@ export function Photos({ group, end = 'Now' }: { group: string; end?: string }) 
       <span>{label && <b>{label}</b>}<span className="small muted">{fmtShort(p.date)}</span></span>
     </button>
   );
-  if (!signedIn) return <section className="card"><p className="muted small">Photos are saved to your account. Create a free account to add them.</p><Btn small onClick={() => go('/profile')}>Create an account</Btn></section>;
-  return (
+  if (!signedIn || (!open && !list?.length)) return null;
+  return (<>
+    <h2>{title}</h2>
     <section className="card">
       {err ? <><p className="muted small" role="alert">{err}</p><Btn small onClick={() => void load()}>Try again</Btn></>
         : !list ? <p className="muted small">Loading your photos…</p>
           : <>
-            {!list.length && <p className="muted small">No photos yet. Add one now as your starting point.</p>}
-            {list.length === 1 && <p className="small muted">Add newer ones as you go to see your progress.</p>}
+            {!list.length && <p className="muted small">No photos yet.{adult ? ' Add one now as your starting point.' : ''}</p>}
+            {list.length === 1 && open && adult && <p className="small muted">Add newer ones as you go to see your progress.</p>}
             {list.length > 0 && <ol className="ph-line">{list.map((p, i) => (all || i === 0 || i >= list.length - 8) && <li key={p.path}>{slot(p, i === 0 ? 'Start' : i === list.length - 1 ? end : '')}</li>)}</ol>}
             <div className="row between">
-              <Btn small onClick={() => setAdding(true)}>Add photo</Btn>
+              {open && (adult ? <Btn small onClick={() => setAdding(true)}>Add photo</Btn> : <Btn small onClick={() => setConfirm(true)}>Set up progress photos</Btn>)}
               {list.length > 9 && <Btn small onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length}`}</Btn>}
             </div>
           </>}
+      {confirm && <Sheet open onClose={() => setConfirm(false)} title={WAIVERS.photos18.title}><WaiverCard kind="photos18" onBack={() => setConfirm(false)} onAgreed={() => setConfirm(false)} /></Sheet>}
       {adding && <AddSheet group={group} onClose={() => setAdding(false)} onAdded={() => void load()} />}
       {view && <ViewSheet photo={view} onClose={() => setView(null)} onDeleted={() => void load()} />}
     </section>
-  );
+  </>);
 }

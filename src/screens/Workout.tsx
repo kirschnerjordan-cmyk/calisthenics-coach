@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { data, discardWorkout, elapsedSec, finishWorkout, patchActive, update, useS, waiting, type Active, type Summary } from '../engine/store';
+import { data, discardWorkout, elapsedSec, finishWorkout, held, patchActive, riskOfActive, update, useS, waiting, type Active, type Summary } from '../engine/store';
 import { exOf } from '../engine/library';
 import { doneSets, rxText } from '../engine/training';
 import { check, num } from '../engine/validate';
@@ -11,7 +11,9 @@ import { UpNext } from '../ui/UpNext';
 import { Stopwatch } from '../ui/Stopwatch';
 import { xpOf } from '../engine/xp';
 import { confetti } from '../ui/confetti';
-import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
+import { RiskGate } from '../ui/Waiver';
+import { agreed, missing } from '../engine/waivers';
+import { Bar, Btn, Empty, Header, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
 import type { State } from '../engine/types';
 
 export function Stepper({ label, value, onChange, step, min = 0, error }: { label: string; value: string; onChange: (v: string) => void; step: number; min?: number; error: string | null }) {
@@ -155,11 +157,26 @@ export default function Workout() {
   const { active: a } = data.use();
   const [sum, setSum] = useState<(Summary & { xp: number }) | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const other = waiting.use();
+  const other = waiting.use(), hold = held.use(), said = agreed.use();
+  // Leaving the page drops a workout that still waits for an answer.
+  useEffect(() => () => { if (!location.hash.startsWith('#/workout')) held.set(null); }, []);
+  // Agreeing starts the workout that was waiting for it.
+  const ready = !!hold && !missing(hold.kinds, said).length;
+  useEffect(() => { if (ready) held.get()?.start(); }, [ready]);
+  const kinds = hold?.kinds || (a ? riskOfActive(S, a) : []), blocked = !other && missing(kinds, said).length > 0;
   const paused = !!a?.pausedAt;
-  useAwake(!!a && !paused && !sum);
+  useAwake(!!a && !paused && !sum && !blocked);
   const now = useNow(!!a && !paused, 1000);
   if (sum) return <Done sum={sum} />;
+  if (hold || blocked) return (
+    <main className="screen">
+      <Header title="Workout" back={() => go('/')} />
+      <section className="card">
+        {!hold && <p className="small muted">Your workout in progress is kept.</p>}
+        <RiskGate kinds={kinds} onBack={() => go('/')}><p className="muted" role="status">One moment…</p></RiskGate>
+      </section>
+    </main>
+  );
   if (!a) return <main className="screen runner"><Empty text="No workout is in progress." action="Back to Home" onAction={() => go('/')} /></main>;
 
   const total = a.entries.reduce((n, e) => n + e.sets.length, 0), done = a.entries.reduce((n, e) => n + doneSets(e).length, 0);

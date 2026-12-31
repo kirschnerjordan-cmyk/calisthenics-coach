@@ -36,7 +36,7 @@ class FakeSupabase:
     """Answers the app's Supabase calls. delay: seconds; down: network failure; error500: server error."""
     def __init__(self):
         self.users = {'jordan@test.dev': ('password123', 'u-jordan'), 'admin@test.dev': ('password123', 'u-admin')}
-        self.rows = {}; self.photos = {}; self.guests = set(); self.requests = []; self.waiting = [{'id': 'm1', 'name': 'Typhoon pull-up', 'kind': 'pull', 'link': 'https://youtu.be/dQw4w9WgXcQ', 'image': None, 'created_at': '2026-12-20T10:00:00Z'}, {'id': 'm2', 'name': 'Blizzard press', 'kind': None, 'link': None, 'image': None, 'created_at': '2026-12-21T10:00:00Z'}]; self.decided = []; self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
+        self.said = {}; self.sql021 = True; self.said_down = False; self.rows = {}; self.photos = {}; self.guests = set(); self.requests = []; self.waiting = [{'id': 'm1', 'name': 'Typhoon pull-up', 'kind': 'pull', 'link': 'https://youtu.be/dQw4w9WgXcQ', 'image': None, 'created_at': '2026-12-20T10:00:00Z'}, {'id': 'm2', 'name': 'Blizzard press', 'kind': None, 'link': None, 'image': None, 'created_at': '2026-12-21T10:00:00Z'}]; self.decided = []; self.calls = []; self.stats = STATS; self.delay = 0; self.hang = False; self.down = False; self.error500 = False
     def storage(self, route, req, path, m, sub, ok):
         """The private photo bucket: every account reaches only its own folder."""
         rest = path[len('/storage/v1/object'):]
@@ -54,6 +54,7 @@ class FakeSupabase:
             return ok([])
         key = rest.split('/photos/', 1)[1]
         if not key.startswith(sub + '/'): return ok({'message': 'no'}, 403)
+        if m == 'POST' and ('photos18', '1') not in self.said.get(sub, []): return ok({'message': 'new row violates row-level security policy'}, 403)
         if m == 'POST': self.photos[key] = req.post_data_buffer; return ok({'Key': key})
         return route.fulfill(status=200, content_type='image/jpeg', body=self.photos[key]) if key in self.photos else ok({'message': 'gone'}, 404)
     def handle(self, route):
@@ -94,6 +95,12 @@ class FakeSupabase:
                 if sub not in self.rows or want != stamp(): return ok([])
             elif sub in self.rows: return ok([], 200)
             self.rows[sub] = body['data']; return ok([{'user_id': sub}], 200 if m == 'PATCH' else 201)
+        if path.startswith('/rest/v1/confirmations'):  # supabase/021: only kind and version can be sent, and only the wording in force
+            if not self.sql021: return ok({'code': 'PGRST205', 'message': "Could not find the table 'public.confirmations' in the schema cache"}, 404)
+            if m == 'GET': return ok([{'kind': k, 'version': v} for k, v in sorted(self.said.get(sub, []))])
+            if self.said_down: return ok({'message': 'boom'}, 500)
+            assert m == 'POST' and set(body) == {'kind', 'version'} and body['version'] == '1', body
+            self.said.setdefault(sub, set()).add((body['kind'], body['version'])); return route.fulfill(status=201, body='')
         if path.startswith('/rest/v1/move_requests'): self.requests.append(body); return route.fulfill(status=201, body='')
         if path.startswith('/rest/v1/rpc/admin_list_move_requests'): return ok(self.waiting) if sub == 'u-admin' else route.fulfill(status=403, json={'code': '42501', 'message': 'not allowed'})
         if path.startswith('/rest/v1/rpc/admin_set_move_request'):
@@ -147,6 +154,13 @@ class T:
         if name in ('Weights', 'Skills', 'Cardio', 'Stretch'):
             self.p.get_by_role('link', name='Train', exact=True).click(); self.p.locator(f'a.traincard[href="#/{name.lower()}"]').click()
         else: self.p.get_by_role('link', name=name, exact=True).click()
+    def agree(self, p=None):
+        """Ticks the box of the safety question on screen and agrees."""
+        p = p or self.p; box = p.locator('.waiver .check input').last; expect(box).not_to_be_checked(); b = p.get_by_role('button', name='I agree'); expect(b).to_be_disabled(); box.check(); b.click(); expect(p.locator('.waiver')).to_have_count(0)
+    def agree_if_asked(self):
+        """For tests that go through many moves, where only some ask the safety question."""
+        self.p.wait_for_timeout(300)
+        if self.p.locator('.waiver').count(): self.agree()
     def as_guest(self): self.p.locator('.auth-guest .check input').check(); self.click('Try as a guest')
     def guest(self):
         self.open(); self.as_guest(); self.see('Start workout')
@@ -202,7 +216,7 @@ def _(t):
 def _(t):
     t.guest(); p = t.p; B = lambda n, **k: p.get_by_role('button', name=n, **k); row = lambda n: p.locator('.liftpick', has_text=n).first
     t.section('Weights'); t.see('Exercise library'); B('Browse the library').click()
-    p.get_by_label('Find an exercise').fill('squat'); row('Barbell back squat').click()
+    p.get_by_label('Find an exercise').fill('squat'); row('Barbell back squat').click(); t.agree()
     expect(p.locator('figure.demo[data-state=on]')).to_be_visible(timeout=20000); t.see('How to do it'); assert not t.overflow(), 'lift page scrolls sideways'
     B('Close').last.click(); p.get_by_label('Find an exercise').fill('machine bench'); row('Machine Bench Press').click(); expect(p.locator('.sheet figure.demo')).to_have_attribute('data-demo', 'w_machine_bench_press'); t.gone('No video yet.')
     B('Close').last.click(); p.get_by_label('Find an exercise').fill(''); B('Equipment and type').click(); B('Medicine ball', exact=True).click(); t.see('17 exercises')
@@ -217,7 +231,7 @@ def _(t):
 @test('weights signed in: workout, request to admin, sync, reload, draft kept, second device', nets=('fast', 'slow'))
 def _(t):
     t.signin(); t.see('Hi, Jordan'); p = t.p; B = lambda n, **k: p.get_by_role('button', name=n, **k); row = lambda n: p.locator('.liftpick', has_text=n).first
-    t.section('Weights'); B('Build a workout').click(); p.get_by_label('Find an exercise').fill('bench press'); row('Barbell bench press').click()
+    t.section('Weights'); B('Build a workout').click(); p.get_by_label('Find an exercise').fill('bench press'); row('Barbell bench press').click(); t.agree()
     B('Add a lift').click(); p.get_by_label('Find an exercise').fill('viking press'); t.see('We don’t have “viking press” yet.'); B('Add “viking press” and send it').click(); t.see('We’ve been sent it')
     assert t.fake.requests and t.fake.requests[-1]['name'] == 'viking press' and t.fake.requests[-1]['kind'] == 'weights', t.fake.requests
     p.get_by_label('Workout name').fill('Push day'); B('Save workout').click(); B('Start Push day').click()
@@ -463,7 +477,9 @@ def _(t):
         n = t.p.locator('.skillcard').count(); total += n; assert n == t.p.locator('.skillcard .thumb').count() and n > 5, (name, n)
         t.p.get_by_role('radio', name=sub, exact=True).click(); expect(t.p.locator('.skillsec')).to_have_count(1); assert 0 < t.p.locator('.skillcard').count() < n
         t.p.get_by_role('radio', name='Intermediate').click(); assert not t.overflow(), name
-        t.p.locator('.skillcard').first.click(); expect(t.p.locator('ol.tree')).to_be_visible(); assert t.p.locator('.node').count() == t.p.locator('.node .thumb').count(); assert not t.overflow()
+        t.p.locator('.skillcard').first.click()
+        if name == 'Flips & tricks': t.agree()
+        expect(t.p.locator('ol.tree')).to_be_visible(); assert t.p.locator('.node').count() == t.p.locator('.node .thumb').count(); assert not t.overflow()
         t.click('Back'); expect(t.p.get_by_role('radio', name=sub, exact=True)).to_have_attribute('aria-checked', 'true')  # back to the same list
         t.click('Back')
     assert total > 140, total
@@ -501,7 +517,7 @@ def _(t):
 def _(t):
     t.guest(); ids = list(json.load(open(ROOT + '/src/data/skills2.json'))['skills'])
     for k in ids[::9]:
-        t.open('/skills/' + k); t.p.locator('.node > button').last.click(); expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); expect(t.p.locator('.sheet .demo .note')).to_have_count(0); t.see('How to do it')
+        t.open('/skills/' + k); t.agree_if_asked(); t.p.locator('.node > button').last.click(); t.agree_if_asked(); expect(t.p.locator('.sheet .demo[data-state=on]')).to_be_visible(timeout=60000); expect(t.p.locator('.sheet .demo .note')).to_have_count(0); t.see('How to do it')
 
 @test('skills: log a node from its tree')
 def _(t):
@@ -923,6 +939,7 @@ def _(t):
 
 @test('sync: two devices, one of them offline, each log a workout, and a delete meets an edit')
 def _(t):
+    t.fake.said['u-jordan'] = {('heavy', '1')}  # agreed to earlier, so neither device asks
     t.signin(); t.see('Hi, Jordan'); saved = lambda p: expect(p.locator('.pill').first).to_contain_text('Saved', timeout=20000); saved(t.p)
     ctx = t.p.context.browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); ctx.route(API + '/**', t.fake.handle)
     two = ctx.new_page(); two.clock.set_system_time(FIXED); two.goto(BASE); two.get_by_label(re.compile('^Email')).fill('jordan@test.dev'); two.locator('input[type=password]').fill('password123'); two.get_by_role('button', name='Sign in', exact=True).last.click(); expect(two.get_by_text('Hi, Jordan')).to_be_visible(); saved(two)
@@ -1012,8 +1029,10 @@ def _(t):
         t.sheet().get_by_role('button', name=re.compile('^' + name + r'\s*Tap to add')).click(); t.sheet().get_by_role('button', name=re.compile('^Done')).click(); t.click('Save and start now')
     one('side plank', 'Side plank'); t.see('Left side, then right side')
     before = t.p.get_by_label('Seconds held', exact=True).input_value()
-    t.click('Start timer'); t.p.wait_for_timeout(3300); t.click('Stop')
-    got = t.p.get_by_label('Seconds held', exact=True).input_value(); assert got != before and 2 <= int(got) <= 5, (before, got)
+    # On a slow machine the click on Stop itself can land seconds late, so the time is measured between the two clicks as the page got them.
+    t.p.evaluate("() => { window.__at = []; addEventListener('click', () => __at.push(performance.now()), true); }")
+    t.click('Start timer'); t.p.wait_for_timeout(3300); t.click('Stop'); at = t.p.evaluate('__at'); real = (at[1] - at[0]) / 1000
+    got = t.p.get_by_label('Seconds held', exact=True).input_value(); assert got != before and real >= 3 and real - 1.3 <= int(got) <= real + 0.3, (before, got, real)
     t.click('Exit'); one('pistol squat', 'Pistol squats?'); t.see('Left leg, then right leg'); expect(t.b('Start timer')).to_have_count(0)
 
 @test('display: the sign-in headline never splits a word, at any width')
@@ -1045,7 +1064,7 @@ def _(t):
 @test('weights: something that is not a number is pointed out, not dropped')
 def _(t):
     t.guest(); t.p.goto(BASE + '#/weights'); t.click('Start an empty session'); t.p.get_by_label('Find an exercise').fill('barbell bench press')
-    t.p.locator('.liftpick').first.click(); t.fill('Barbell bench press set 1 reps', '8'); t.fill('Barbell bench press set 1 weight', '60'); t.fill('Barbell bench press set 2 reps', 'eight')
+    t.p.locator('.liftpick').first.click(); t.agree(); t.fill('Barbell bench press set 1 reps', '8'); t.fill('Barbell bench press set 1 weight', '60'); t.fill('Barbell bench press set 2 reps', 'eight')
     t.click('Finish and save'); box = t.p.get_by_label('Barbell bench press set 2 reps'); err = t.sheet().locator('.liftcard .err')
     expect(err).to_have_text('Enter a number for reps.'); expect(box).to_be_focused(); expect(box).to_have_attribute('aria-invalid', 'true')
     for typed, says in [('0', 'between 1 and 500'), ('3.7', 'whole number')]:
@@ -1057,6 +1076,7 @@ def _(t):
     t.guest()
     for q, fig in [('arnold dumbbell press', 'w_arnold_dumbbell_press'), ('overhead squat', 'w_overhead_squat'), ('push press', 'w_push_press'), ('knee tuck jump', 'tuck_jump')]:
         t.p.goto(BASE + '#/weights/library'); t.p.get_by_label('Find an exercise').fill(q); t.p.locator('.liftpick').first.click()
+        if fig == 'w_overhead_squat': t.agree()  # asked once, not again for the push press
         expect(t.p.locator(f'.demo[data-demo={fig}][data-state=on]')).to_be_visible(timeout=30000); t.close_sheet()
 
 @test('skills: the workout calendar shows bodyweight days only')
@@ -1072,7 +1092,7 @@ def _(t):
 
 @test('profile: clear all data also drops an unfinished gym session')
 def _(t):
-    t.guest(); t.p.goto(BASE + '#/weights'); t.click('Start an empty session'); t.p.locator('.liftpick').first.click(); t.p.locator('.setrow input').first.fill('5')
+    t.guest(); t.p.goto(BASE + '#/weights'); t.click('Start an empty session'); t.p.locator('.liftpick').first.click(); t.agree_if_asked(); t.p.locator('.setrow input').first.fill('5')
     t.p.keyboard.press('Escape'); t.see('Session in progress'); t.p.goto(BASE + '#/profile'); t.click('Clear all data'); t.click('Clear everything'); t.p.goto(BASE + '#/weights'); t.see('Quick start'); t.gone('Session in progress')
 
 @test('sound: a ring that is long late is not played at the next tap')
@@ -1137,7 +1157,7 @@ def _(t):
 
 @test('credits: every figure names its makers, the credits page names everyone, and each link is right')
 def _(t):
-    t.guest(); t.p.evaluate("location.hash='/weights/library'"); t.p.locator('.liftpick').first.click()
+    t.guest(); t.p.evaluate("location.hash='/weights/library'"); t.p.locator('.liftpick').first.click(); t.agree_if_asked()
     credit = t.p.locator('.demo-credit').first; expect(credit).to_be_visible(timeout=15000)
     for w in ['Charleeh', 'BodyParts3D', 'Z-Anatomy', 'CC BY-SA 4.0']: expect(credit).to_contain_text(w)
     credit.get_by_role('link').click(); t.see('Gauthier Kervyn')  # only on the credits page, unlike the names in the figure's own line
@@ -1145,6 +1165,13 @@ def _(t):
     for w in ['Charleeh', '© The Database Center for Life Science licensed under CC Attribution 4.0 International', 'Gauthier Kervyn', 'MakeHuman', 'three.js', 'Archivo', 'React', 'Free Exercise DB', 'Ollie Jennings']: assert w in body, w
     assert not t.overflow()
     hrefs = t.p.eval_on_selector_all('#root a[href^="http"]', 'a => a.map(x => [x.href, x.rel])'); assert hrefs and all(h.startswith('https://') and 'noopener' in r for h, r in hrefs), hrefs
+
+@test('legal: the pages cover the two safety questions, photos for adults, and what is saved')
+def _(t):
+    t.open(); body = lambda: re.sub(r'\s+', ' ', t.p.locator('main.legal').inner_text())
+    t.p.goto(BASE + '#/terms'); t.see('Terms of use'); s = body(); assert all(x in s for x in ['paralysis or death', 'Use safety bars or a spotter', 'at my own risk', 'only if you are 18 or older', 'January 2, 2027']), s[:300]
+    t.p.goto(BASE + '#/privacy'); t.see('Your confirmations'); s = body(); assert all(x in s for x in ['the version of its wording, and the time', 'We don’t ask for or save your age or date of birth', 'for people 18 and older only', 'They are deleted with your account']), s[:300]
+    t.p.goto(BASE + '#/health-data'); t.see('Consumer health data'); s = body(); assert all(x in s for x in ['progress photos (18 and older only)', 'We also keep your confirmations']), s[:300]; assert not t.overflow()
 
 @test('legal: an account is told once when the terms change, and a guest is not asked')
 def _(t):
@@ -1213,6 +1240,7 @@ def png(colour, size=(1600, 2400)):
     b = io.BytesIO(); Image.new('RGB', size, colour).save(b, 'PNG'); return {'name': 'me.png', 'mimeType': 'image/png', 'buffer': b.getvalue()}
 
 def add_photo(t, colour, day):
+    if t.b('Set up progress photos').count(): t.click('Set up progress photos'); t.agree()
     t.click('Add photo'); t.sheet().locator('input[type=file]').set_input_files(png(colour)); t.fill('Date taken', day); t.click('Save photo'); expect(t.sheet()).to_have_count(0, timeout=15000)
 
 @test('photos: a timeline on progress and on a skill tree, then delete')
@@ -1227,10 +1255,65 @@ def _(t):
     assert sum(k.startswith('u-jordan/skill-pullup/') for k in t.fake.photos) == 1
     t.p.goto(BASE + '#/progress'); t.click('Now: photo from'); t.click('Delete photo'); t.click('Yes, delete it for good'); expect(t.p.locator('.ph-line li')).to_have_count(2); assert len(t.fake.photos) == 3
 
-@test('photos: a guest is asked for an account, and nothing is sent')
+@test('photos: a guest does not see them, and nothing is sent')
 def _(t):
-    t.guest(); t.section('Progress'); t.see('Photos are saved to your account'); t.gone('Add photo')
+    t.guest(); t.section('Progress'); t.see('Body weight'); t.gone('Physique photos'); t.gone('Add photo'); t.gone('Set up progress photos')
     assert not any('/storage/' in c[1] for c in t.fake.calls)
+
+@test('photos: adults only. No upload before the answer, and going back saves nothing')
+def _(t):
+    t.signin(); t.section('Progress'); t.see('Physique photos'); t.see('No photos yet'); t.gone('Add photo')
+    before = t.p.evaluate('JSON.stringify(localStorage)'); t.click('Set up progress photos'); t.see('Progress photos are for adults only.'); t.see('I am 18 or older, and these photos are only of me. I will not upload nude or sexual photos.')
+    expect(t.b('I agree')).to_be_disabled(); assert not t.p.locator('input[type=file]').count(); t.p.locator('.waiver .check input').check(); t.click('Go back'); expect(t.sheet()).to_have_count(0); t.gone('Add photo')
+    assert not t.fake.said and t.p.evaluate('JSON.stringify(localStorage)') == before, 'going back left something behind'
+    t.fake.said_down = True; t.click('Set up progress photos'); expect(t.p.locator('.waiver .check input')).not_to_be_checked(); t.p.locator('.waiver .check input').check(); t.click('I agree'); t.see('Your answer wasn’t saved.'); t.gone('Add photo'); t.fake.said_down = False
+    t.click('I agree'); expect(t.b('Add photo')).to_be_visible(); assert t.fake.said == {'u-jordan': {('photos18', '1')}}
+    add_photo(t, 'red', '2026-10-01'); assert len(t.fake.photos) == 1; t.p.reload(); expect(t.b('Add photo')).to_be_visible()
+
+@test('photos: hidden until the database file has been run, but photos from before stay')
+def _(t):
+    t.fake.sql021 = False; t.signin(); t.section('Progress'); t.see('Body weight'); t.p.wait_for_timeout(1000); t.gone('Physique photos'); t.gone('Set up progress photos'); t.p.goto(BASE + '#/skills/pullup'); t.see('Tap a step'); t.p.wait_for_timeout(500); t.gone('Your progress photos')
+    t.fake.photos['u-jordan/body/2026-01-01-abcd.jpg'] = b'x'; t.p.goto(BASE + '#/progress'); t.see('Physique photos'); t.gone('Add photo'); t.gone('Set up progress photos')
+    t.p.locator('.ph').first.click(); t.click('Delete photo'); t.click('Yes, delete it for good'); t.see('Photo deleted.'); assert not t.fake.photos; t.gone('Physique photos')
+
+@test('waiver: heavy lifts ask before the steps, before adding and before starting, once')
+def _(t):
+    t.guest(); p = t.p; B = lambda n, **k: p.get_by_role('button', name=n, **k); row = lambda n: p.locator('.liftpick', has_text=n).first; stored = lambda: p.evaluate("Object.keys(localStorage).filter(k => k.includes('agreed'))")
+    p.goto(BASE + '#/weights/library'); p.get_by_label('Find an exercise').fill('deadlift'); expect(row('Deadlift')).to_be_visible(); row('Deadlift').click()
+    t.see('Heavy lifting can cause serious injury or death.'); t.see('I understand these risks and choose to do this at my own risk.'); assert not p.locator('.sheet figure.demo').count() and not p.get_by_text('How to do it').count(); expect(B('I agree')).to_be_disabled(); assert not t.overflow()
+    B('Go back').click(); expect(t.sheet()).to_have_count(0)
+    p.goto(BASE + '#/weights'); B('Legs', exact=True).click(); t.see('Heavy lifting'); B('Go back').click(); expect(t.sheet()).to_have_count(0); t.gone('Session in progress')
+    B('Start an empty session').click(); p.get_by_label('Find an exercise').fill('my bench press max'); B('Add “my bench press max”').click(); t.see('Heavy lifting'); p.keyboard.press('Escape'); expect(p.locator('.waiver')).to_have_count(0); expect(p.locator('.liftcard')).to_have_count(0)
+    p.get_by_label('Find an exercise').fill('front squat'); row('Front squat').click(); t.agree(p); expect(p.locator('.liftcard')).to_have_count(1); assert not stored(), 'a guest answer was written down'
+    B('Discard').click(); B('Legs', exact=True).click(); expect(p.locator('.liftcard')).to_have_count(6); assert not p.locator('.waiver').count()
+    B('Discard').click(); p.reload(); p.goto(BASE + '#/weights'); B('Legs', exact=True).click(); t.see('Heavy lifting')
+    B('Go back').click(); B('Pull', exact=True).click(); expect(p.locator('.liftcard')).to_have_count(6)  # nothing heavy in it
+
+@test('waiver: flips ask on the skill, a direct link, goals, a new skill, Build a workout and a planned workout')
+def _(t):
+    t.guest(); p = t.p; B = lambda n, **k: p.get_by_role('button', name=n, **k); asks = lambda: t.see('paralysis or death')
+    p.goto(BASE + '#/skills/in/tricks'); expect(p.locator('.skillcard', has_text='Backflip').first).to_be_visible(); p.locator('.skillcard', has_text='Backflip').first.click(); asks(); assert not p.locator('.tree').count()
+    B('Go back').click(); expect(p.locator('.skillcard').first).to_be_visible(); p.goto(BASE + '#/skills/frontflip'); asks(); assert not p.locator('.tree').count()
+    p.goto(BASE + '#/skills'); B('New skill').click(); t.fill('Skill name', 'Backflip'); t.see('after a short safety question'); assert not p.locator('.steplist').count(); B(re.compile('^(Add skill|Open this skill)$')).click(); asks(); B('Go back').click(); t.sheet().get_by_role('button', name='Close').click()
+    p.goto(BASE + '#/build'); B('Add exercises').click(); t.sheet().get_by_label('Search exercises').fill('backflip'); p.locator('.liftrow .thumb').first.click(); asks(); B('Go back').click(); p.locator('.liftpick').first.click(); asks(); B('Go back').click(); expect(p.locator('.waiver')).to_have_count(0); expect(p.locator('.liftpick').first).to_have_attribute('aria-pressed', 'false')
+    p.goto(BASE + '#/profile'); p.get_by_role('button', name=re.compile('Goals')).first.click(); B('Show all skills').click(); p.locator('details.goalcat', has_text='Flips').locator('summary').click(); chip = t.sheet().get_by_role('button', name='Backflip', exact=True); chip.click(); asks(); B('Go back').click(); expect(chip).to_have_attribute('aria-pressed', 'false')
+    chip.click(); t.agree(); expect(chip).to_have_attribute('aria-pressed', 'true'); p.goto(BASE + '#/skills/frontflip'); expect(p.locator('.tree')).to_be_visible()
+
+@test('waiver: a saved workout and a workout in progress are kept, an account is asked once on any device, and offline is fine')
+def _(t):
+    t.seed(); r = t.fake.rows['u-jordan']; r['sessions'] = {'M1': {'n': 'Flip day', 'items': [{'exId': 'backflip', 'sets': 2, 'rest': 60}, {'exId': 'pushup', 'sets': 2, 'rest': 60}], 'mine': True}}
+    act = {'id': 'a1', 'kind': 'M1', 'title': 'Flip day', 'date': '2026-12-27', 'startedAt': 1798390000000, 'pausedAt': None, 'pausedMs': 0, 'entries': [{'exId': 'backflip', 'sets': [{'done': True, 'reps': 2}, {'done': False}]}], 'rests': [60], 'idx': 0, 'rest': None}
+    t.p.add_init_script("if (!localStorage['calicoach-active-u-jordan'] && !sessionStorage.x) { sessionStorage.x = 1; localStorage['calicoach-active-u-jordan'] = " + json.dumps(json.dumps(act)) + " }")
+    t.signin(setup_done=False); t.see('Hi, Jordan'); keep = lambda: json.loads(t.p.evaluate("localStorage['calicoach-active-u-jordan']"))['entries'][0]['sets'][0]
+    t.click('Resume workout'); t.see('paralysis or death'); t.see('Your workout in progress is kept.'); t.click('Go back'); t.see('Resume workout'); assert keep()['reps'] == 2
+    t.fake.said_down = True; t.click('Resume workout'); t.p.locator('.waiver .check input').check(); t.click('I agree'); t.see('Your answer wasn’t saved.'); assert keep()['reps'] == 2; t.fake.said_down = False; t.click('I agree'); t.see('Flip day'); expect(t.p.get_by_role('progressbar', name=re.compile('Sets done: 1 of 2'))).to_be_visible()
+    assert t.fake.said == {'u-jordan': {('tricks', '1')}}; t.click('Exit'); t.click('Save progress and exit'); t.click('Back to Home')
+    # another device: the answer comes from the account
+    ctx = t.p.context.browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); ctx.route(API + '/**', t.fake.handle); two = ctx.new_page(); two.clock.set_system_time(FIXED); two.goto(BASE); two.get_by_label(re.compile('^Email')).fill('jordan@test.dev'); two.locator('input[type=password]').fill('password123'); two.get_by_role('button', name='Sign in', exact=True).last.click()
+    expect(two.get_by_text('Hi, Jordan')).to_be_visible(timeout=20000); two.evaluate("location.hash = '/skills/backflip'"); expect(two.locator('.tree')).to_be_visible(); ctx.close()
+    # offline, on a device where they agreed; heavy lifts were never agreed to, so those can't be saved now
+    t.p.wait_for_timeout(1000); t.ctx.set_offline(True); t.p.evaluate("location.hash = '/skills/backflip'"); expect(t.p.locator('.tree')).to_be_visible(); t.p.evaluate("location.hash = '/'"); t.click('Start Flip day'); t.see('Done set')
+    t.p.evaluate("location.hash = '/weights'"); t.click('Legs'); t.p.locator('.waiver .check input').check(); t.click('I agree'); t.see('You’re offline'); expect(t.p.locator('.liftcard')).to_have_count(0); t.ctx.set_offline(False)
 
 @test('photos: clear all data and delete account remove the pictures')
 def _(t):

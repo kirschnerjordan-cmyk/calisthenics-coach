@@ -1,3 +1,4 @@
+import { hasAgreed } from '../engine/waivers';
 import { API, KEY, auth, getToken, type Result } from './auth';
 
 // Progress photos live in a private storage bucket, one folder per account. The database lets an account reach only its own folder.
@@ -75,6 +76,8 @@ export async function shrink(file: Blob): Promise<Blob | null> {
 }
 
 export async function addPhoto(group: string, date: string, file: File): Promise<Result> {
+  // The database refuses it too (supabase/021).
+  if (!hasAgreed('photos18')) return { ok: false, offline: false, error: 'Progress photos are for adults only.' };
   const id = auth.get().id;
   const small = await shrink(file);
   if (!small) return { ok: false, offline: false, error: 'That file couldn’t be read as a picture. Choose a JPG or PNG.' };

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ask, riskOfEx } from '../engine/waivers';
 import { restore, startWorkout, update, useS } from '../engine/store';
 import { CATS, exOf, type Cat } from '../engine/library';
 import { MAX_ITEMS, MAX_WORKOUTS, addToWorkout, daysOf, deleteWorkout, exercisesByCat, findExercises, myWorkouts, picksOf, saveWorkout, startPick, type Pick } from '../engine/myworkouts';
@@ -75,7 +76,7 @@ export default function Build({ id }: { id: string | null }) {
   if (id && !was) return <main className="screen"><Header title="My workout" back={() => go('/')} /><Empty text="That workout no longer exists." action="Back to Home" onAction={() => go('/')} /></main>;
   const change = (i: number, p: Partial<Pick>) => setPicks(list => list.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const move = (i: number, by: number) => setPicks(list => { const out = [...list]; [out[i], out[i + by]] = [out[i + by], out[i]]; return out; });
-  const toggle = (ex: string) => { setErr(''); setPicks(list => (list.some(p => p.exId === ex) ? list.filter(p => p.exId !== ex) : list.length >= MAX_ITEMS ? list : [...list, startPick(S, ex)])); };
+  const toggle = (ex: string) => { setErr(''); ask(picks.some(p => p.exId === ex) ? [] : riskOfEx(ex), () => setPicks(list => (list.some(p => p.exId === ex) ? list.filter(p => p.exId !== ex) : list.length >= MAX_ITEMS ? list : [...list, startPick(S, ex)]))); };
   // Days already given to another of the person's workouts.
   const taken = days.filter(d => S.myDays[String(d)] && S.myDays[String(d)] !== id).map(d => S.sessions[S.myDays[String(d)]]?.n).filter(Boolean);
   const save = (start: boolean) => {

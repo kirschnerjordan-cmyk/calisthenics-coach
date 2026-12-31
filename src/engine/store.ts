@@ -5,6 +5,7 @@ import { cleanMyLifts } from './lifts';
 import { seedNewSkills } from './baseline';
 import { computePRs, doneSets, progress, setVal, syncPlan } from './training';
 import { createStore, readJSON, writeJSON } from './tiny';
+import { agreedKey, missing, openAgreed, riskOfWorkout, type Risk } from './waivers';
 import { todayStr, uid } from './dates';
 import { cleanUnits } from './units';
 import type { Entry, Log, State } from './types';
@@ -89,7 +90,7 @@ export const useS = () => data.use().S;
 
 /** Switches between guest data and an account's data. */
 export function openStore(who: string | null) {
-  waiting.set(null);
+  waiting.set(null); held.set(null); openAgreed(who);
   data.set({ who, S: loadState(who), active: who ? readJSON<Active | null>(activeKey(who), null) : null });
 }
 
@@ -134,7 +135,7 @@ export function resetAll(): State {
 /** Removes an account's copy from this device (after the account is deleted). */
 export function wipeAccount(id: string) {
   // The unfinished gym session and the copy kept from the earlier version of the site go too, so nothing of the account stays behind.
-  for (const k of [stateKey(id), activeKey(id), gymDraftKey(id), syncedKey(id), 'calicoach-legacy-backup']) writeJSON(k, null);
+  for (const k of [stateKey(id), activeKey(id), gymDraftKey(id), syncedKey(id), agreedKey(id), 'calicoach-legacy-backup']) writeJSON(k, null);
 }
 
 // ---------- preferences kept on this device only ----------
@@ -158,9 +159,17 @@ const freshSets = (n: number) => Array.from({ length: n }, () => ({ done: false 
 /** A session someone asked to start while another one still has done sets. It waits here until they choose which to keep. */
 export const waiting = createStore<{ title: string; start: () => void } | null>(null);
 
+/** A workout with flips or heavy lifts in it that waits for the person to agree. Nothing has started yet. */
+export const held = createStore<{ kinds: Risk[]; start: () => void } | null>(null);
+/** What must be agreed to before the workout in progress can be shown. */
+export const riskOfActive = (S: State, a: Active): Risk[] => riskOfWorkout(S, a.kind, a.entries.map(e => e.exId));
+
 function begin(kind: string, title: string, date: string, items: { exId: string; rest?: number; sets?: number; booster?: boolean }[]) {
   const { S, active } = data.get();
   if (active?.entries.some(e => doneSets(e).length)) { waiting.set({ title, start: () => { waiting.set(null); setActive(null); begin(kind, title, date, items); } }); return; }
+  const kinds = riskOfWorkout(S, kind, items.map(i => i.exId));
+  if (missing(kinds).length) { held.set({ kinds, start: () => { held.set(null); begin(kind, title, date, items); } }); return; }
+  held.set(null);
   const entries: Entry[] = items.map(it => ({ exId: it.exId, booster: it.booster, sets: freshSets(it.sets || S.rx[it.exId]?.sets || 2) }));
   setActive({ id: uid(), kind, title, date, startedAt: Date.now(), pausedAt: null, pausedMs: 0, entries, rests: items.map(it => it.rest ?? 60), idx: 0, rest: null });
 }

@@ -3,6 +3,9 @@ import { auth } from './cloud/auth';
 import { useIsAdmin } from './cloud/admin';
 import { resetSync, sync } from './cloud/sync';
 import { data, openStore, prefs } from './engine/store';
+import { loadAgreed } from './cloud/waivers';
+import { agreed } from './engine/waivers';
+import { AskWaiver } from './ui/Waiver';
 import { keepLiveFor } from './screens/Live';
 import { useGuestCount } from './cloud/guest';
 import { AuthScreen, NewPassword } from './screens/Auth';
@@ -89,9 +92,17 @@ export default function App() {
     if (data.get().who !== a.id) openStore(a.id);
     keepLiveFor(a.id);
     resetSync(!!a.id);
+    void loadAgreed();
     if (seen.current !== undefined && seen.current !== a.id && location.hash.length > 2) location.hash = '/';
     seen.current = a.id;
   }, [a.status, a.id]);
+
+  // Looked up again once the connection is back, when the first try could not get through.
+  useEffect(() => {
+    const again = () => { if (!agreed.get().photos) void loadAgreed(); };
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: light)');
@@ -115,6 +126,6 @@ export default function App() {
   else if (!signedIn && !(guest && terms)) view = <AuthScreen />;
   else if (signedIn && !S.setupDone) view = <Setup />;
   else view = <><div key={route} className="page"><Screen route={route} /></div>{!['/workout', '/setup'].includes(route) && !route.startsWith('/stretch/') && <TabBar route={route} />}</>;
-  return <><Boundary key={route}>{view}</Boundary><Toasts /></>;
+  return <><Boundary key={route}>{view}</Boundary><AskWaiver route={route} /><Toasts /></>;
 }
 

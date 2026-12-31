@@ -7,7 +7,8 @@ import { wIn, wOut } from '../engine/units';
 import { uid } from '../engine/dates';
 import { check, num } from '../engine/validate';
 import { Btn, Field, IconBtn, Seg, Sheet, Toggle } from '../ui/kit';
-import { StretchPic } from './Stretch';
+import { ask } from '../engine/waivers';
+import { StretchPic, riskOf } from './Stretch';
 
 /** Adds or changes one of the person's own stretches, the way a trainer or physio would write it down. */
 function StretchForm({ was, onSave, onCancel }: { was?: Stretch; onSave: (s: Stretch, kg: number) => void; onCancel: () => void }) {
@@ -100,7 +101,7 @@ export function RoutineSheet({ id, newId, onClose }: { id: string | null; newId:
   const spare = [...own, ...STRETCHES, ...MORE_STRETCHES, ...WAKERS].filter(s => !ids.includes(s.id));
   return (
     <Sheet open onClose={onClose} title={form ? (form.was ? 'Edit stretch' : 'Your own stretch') : was ? 'Edit routine' : 'New routine'}>
-      {form ? <StretchForm was={form.was} onSave={keep} onCancel={() => setForm(null)} /> : <>
+      {form ? <StretchForm was={form.was} onSave={(s, kg) => ask(riskOf(s), () => keep(s, kg))} onCancel={() => setForm(null)} /> : <>
         <Field label="Routine name">{(fid, d) => <input id={fid} aria-describedby={d} className="inp" maxLength={60} placeholder="e.g. Shoulder rehab" value={name} onChange={e => setName(e.target.value)} />}</Field>
         {ids.length > 0 && <ol className="stretchlist edit" aria-label="In this routine">
           {ids.map((sid, i) => { const s = findStretch(sid, own); return s && (

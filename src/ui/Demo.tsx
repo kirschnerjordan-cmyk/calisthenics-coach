@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { riskOfEx } from '../engine/waivers';
+import { RiskGate } from './Waiver';
 import demos from '../data/demos.json';
 import { demoName, hasDemo, inLibrary } from '../engine/demo';
 import { exOf } from '../engine/library';
@@ -199,8 +201,10 @@ export function HowToSheet({ id, onClose }: { id: string | null; onClose: () => 
   const one = (s: SetLog) => [s.sec ? `${s.sec} s` : s.reps != null && s.reps !== '' ? repsText(s.reps) : 'done', s.kg ? fmtW(+s.kg, S.settings.units) : '', s.assistKg ? `${fmtW(+s.assistKg, S.settings.units)} help` : ''].filter(Boolean).join(' · ');
   return (
     <Sheet open onClose={onClose} title={exOf(S, id).n}>
-      {hasDemo(id) ? <DemoPlayer id={id} /> : <NoVideo />}<HowToText id={id} open />
-      <PastList rows={past.map(p => ({ date: p.date, text: p.sets.map(one).join(', ') }))} />
+      <RiskGate kinds={riskOfEx(id)} onBack={onClose}>
+        {hasDemo(id) ? <DemoPlayer id={id} /> : <NoVideo />}<HowToText id={id} open />
+        <PastList rows={past.map(p => ({ date: p.date, text: p.sets.map(one).join(', ') }))} />
+      </RiskGate>
     </Sheet>
   );
 }

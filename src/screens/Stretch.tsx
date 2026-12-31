@@ -18,6 +18,8 @@ import { UpNext } from '../ui/UpNext';
 import { Stopwatch } from '../ui/Stopwatch';
 import { Stepper } from './Workout';
 import { beep, setDoneSound, useAwake } from '../ui/sound';
+import { all, agreed, missing, riskOfMove } from '../engine/waivers';
+import { RiskGate } from '../ui/Waiver';
 import { RoutineSheet } from './RoutineSheet';
 
 /** Marks today as a stretch day and notes each stretch done, for its history. Returns the XP that earned. */
@@ -81,7 +83,7 @@ function StretchSheet({ s, onClose }: { s: Stretch; onClose: () => void }) {
   const rows = S.stretchLog.filter(e => e.id === s.id).slice(-10).reverse()
     .map(e => ({ date: e.date, text: [e.each?.some(n => n !== e.each![0]) ? repsText(e.each.join(', ')) : `${e.sets} × ${e.reps ? repsText(e.each?.[0] ?? e.reps) : `${e.sec} s`}`, e.kg ? fmtW(e.kg, u) : ''].filter(Boolean).join(' · ') }));
   return (
-    <Sheet open onClose={onClose} title={s.n}>
+    <Sheet open onClose={onClose} title={s.n}><RiskGate kinds={riskOf(s)} onBack={onClose}>
       {demo ? <DemoPlayer id={demo.id} label={s.n} /> : <NoVideo />}
       <p className="target">{doseOf(s)}</p>
       {s.cue && <p>{s.cue}</p>}
@@ -92,7 +94,7 @@ function StretchSheet({ s, onClose }: { s: Stretch; onClose: () => void }) {
         </div>}</Field>
       </form>
       <PastList rows={rows} />
-    </Sheet>
+    </RiskGate></Sheet>
   );
 }
 
@@ -177,8 +179,18 @@ export default function StretchHome() {
   );
 }
 
-/** Guided routine: each step runs on a timer and moves on by itself. Steps counted in reps wait for a tap. */
+/** What a stretch or routine move must be agreed to first. Routines can hold any move someone typed in. */
+export const riskOf = (s: Stretch) => riskOfMove(s.n, stretchDemo(s.id, s.n, s.fig)?.id);
+
+/** A routine with a flip or a heavy lift in it asks before it starts. */
 export function StretchRun({ id }: { id: string }) {
+  const S = useS(), kinds = all(...steps(id, S.myRoutines, S.myStretches).map(x => riskOf(x.s)));
+  if (missing(kinds, agreed.use()).length) return <main className="screen"><Header title={routineOf(id, S.myRoutines)?.n || 'Stretch'} back={() => go('/stretch')} /><section className="card"><RiskGate kinds={kinds} onBack={() => go('/stretch')}>{null}</RiskGate></section></main>;
+  return <Run id={id} />;
+}
+
+/** Guided routine: each step runs on a timer and moves on by itself. Steps counted in reps wait for a tap. */
+function Run({ id }: { id: string }) {
   const S = useS();
   const list = steps(id, S.myRoutines, S.myStretches);
   const name = routineOf(id, S.myRoutines)?.n || 'Stretch';

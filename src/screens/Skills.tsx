@@ -1,5 +1,7 @@
 import { AskWeight } from '../ui/AskWeight';
 import { useState } from 'react';
+import { all, ask, riskOfEx, riskOfMove, riskOfSkill, agreed, missing } from '../engine/waivers';
+import { RiskGate } from '../ui/Waiver';
 import { restore, startNode, update, useS } from '../engine/store';
 import { CATS, LEVELS, levelName, skillDef, skillsByDifficulty, type Cat, type Level } from '../engine/library';
 import { findSkills } from '../engine/find';
@@ -58,6 +60,9 @@ function NewSkillSheet({ onClose, start = '' }: { onClose: () => void; start?: s
   // A name the app has no path for is checked against the exercise list.
   const unknown = !!built && built.from !== 'known' && built.from !== 'path' && !path;
   const look = useLookup(unknown ? name : '', false);
+  // The steps of a flip or a heavy lift are shown and added only once the person has agreed.
+  const risk = !built ? [] : path ? riskOfSkill(S, path) : built.from === 'ask' ? [] : all(riskOfMove(name), built.from === 'type' && built.kind === 'tricks' ? ['tricks'] : [], ...built.levels.map(l => riskOfEx(l.ex?.[0])));
+  const locked = missing(risk, agreed.use()).length > 0;
   const [busy, setBusy] = useState(false); // the exercise list can take a while to arrive on a slow connection
   // For a move we have no picture for, a person can ask for a video. A link or a screenshot is optional. Accounts only: it is sent to us.
   const signedIn = auth.use().status === 'in';
@@ -65,9 +70,8 @@ function NewSkillSheet({ onClose, start = '' }: { onClose: () => void; start?: s
   const [refErr, setRefErr] = useState('');
   const [want, setWant] = useState(false);
   const noPicture = unknown && !!look && !look.found && (picked === 'none' || !look.options.length);
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
+  const save = (e: React.FormEvent) => { e.preventDefault(); if (busy) return; if (built && built.from !== 'ask') ask(risk, () => void add()); else void add(); };
+  const add = async () => {
     if (!ready) { setErr('Type the name of a skill.'); return; }
     if (!built || built.from === 'ask') { setErr('Pick what kind of move it is.'); return; }
     if (path) { update(s => { if (!pathSkills(s).includes(path)) s.skillOrder = [...pathSkills(s), path]; }); onClose(); go(`/skills/${path}`); return; }
@@ -96,7 +100,8 @@ function NewSkillSheet({ onClose, start = '' }: { onClose: () => void; start?: s
         {unknown && <Matches look={look} picked={picked} onPick={p => { setErr(''); if (p === 'none') setPicked(p); else { type(p.n.slice(0, 40)); setPicked(p); } }} />}
         {noPicture && signedIn && <ReferenceBox want={want} onWant={v => { setWant(v); setRefErr(''); }} value={ref} onChange={r => { setRef(r); setRefErr(''); }} error={refErr} />}
         {built && (built.from === 'ask' || (built.from === 'type' && kind)) && <Choice label="We don’t know this one yet. What kind of move is it?" value={kind ?? undefined} options={KINDS} onChange={k => { setKind(k); setEdited(null); setErr(''); }} />}
-        {levels.length > 0 && built && built.from !== 'ask' && <>
+        {locked && built?.from !== 'ask' && <p className="small muted">You’ll see its steps after a short safety question.</p>}
+        {levels.length > 0 && !locked && built && built.from !== 'ask' && <>
           <div className="row between"><h3 className="steps-h">Steps to {path ? skillDef(S, path)!.n : built.n}</h3>{!path && <Btn small onClick={() => setEdited(edited == null ? built.levels.map(l => l.n).join('\n') : null)}>{edited == null ? 'Edit' : 'Undo edits'}</Btn>}</div>
           {built.from === 'type' && <p className="small muted">This one isn’t in our list, so these steps are a starting point for {KINDS.find(k => k[0] === built.kind)![1].toLowerCase()} moves. Edit them to fit.</p>}
           {edited != null && !path && <Field label="Steps, easiest first" hint="one per line">{i => <textarea id={i} className="inp" rows={8} value={edited} onChange={e => { setEdited(e.target.value); setErr(''); }} />}</Field>}
@@ -167,7 +172,7 @@ function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null;
   const earlierOpen = tree.nodes.some(n => n.i < node.i && n.status !== 'done' && n.status !== 'skipped');
   const act = (msg: string, fn: (s: State) => void) => { undoable(msg, fn); setNote(''); onClose(); };
   return (
-    <Sheet open onClose={onClose} title={node.n}>
+    <Sheet open onClose={onClose} title={node.n}><RiskGate kinds={riskOfEx(node.exId || demo?.id)} onBack={onClose}>
       {demo ? <DemoPlayer id={demo.id} label={node.n} /> : <NoVideo />}
       <p className="target">{node.target}</p>
       {node.pct && <AskWeight why="needed for this target" />}
@@ -190,19 +195,25 @@ function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null;
           {node.status === 'skipped' && <Btn block onClick={() => act('Node unskipped.', s => resetNode(s, skill, node.i))}>Unskip this node</Btn>}
         </div>
       </>}
-    </Sheet>
+    </RiskGate></Sheet>
   );
 }
 
 /** One skill path as a vertical tree. Any node can be opened; nothing is ever blocked. */
 export function SkillTree({ id }: { id: string }) {
-  const S = useS();
+  const S = useS(), said = agreed.use();
   const [open, setOpen] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const def = skillDef(S, id);
   if (!def) return <main className="screen"><Header title="Skills" back={() => go('/skills')} /><Empty text="That skill is no longer in the library." action="Back to skills" onAction={() => go('/skills')} /></main>;
   const tree = skillTree(S, id), cur = tree.cur;
-  const mine = pathSkills(S), on = mine.includes(id);
+  const mine = pathSkills(S), on = mine.includes(id), risk = riskOfSkill(S, id);
+  if (missing(risk, said).length) return (
+    <main className={`screen ${pathClass(S, id)}`}>
+      <Header title={def.n} back={() => go(cameFrom)} />
+      <section className="card"><RiskGate kinds={risk} onBack={() => go(cameFrom)}>{null}</RiskGate></section>
+    </main>
+  );
   return (
     <main className={`screen ${pathClass(S, id)}`}>
       <Header title={def.n} back={() => go(cameFrom)} sub="Tap a step to see how to do it, mark it done or skip to it." />
@@ -213,8 +224,7 @@ export function SkillTree({ id }: { id: string }) {
         : cur.exId
           ? <Btn kind="pri" block onClick={() => { startNode(id, cur.exId!); go('/workout'); }}>Log it now</Btn>
           : <Btn kind="pri" block onClick={() => setOpen(cur.i)}>Mark done</Btn>) : undefined} />)}</ol>
-      <h2>Your progress photos</h2>
-      <Photos key={id} group={`skill-${id}`} end={cur ? 'Now' : 'Finished'} />
+      <Photos title="Your progress photos" key={id} group={`skill-${id}`} end={cur ? 'Now' : 'Finished'} />
       <div className="actions col">
         {on && cur && !tree.paused && <Btn block onClick={() => update(s => setPaused(s, id, true))}>Pause this path</Btn>}
         {on && mine[0] !== id && <Btn block onClick={() => update(s => { s.skillOrder = [id, ...pathSkills(s).filter(k => k !== id)]; })}>Make this my main goal</Btn>}

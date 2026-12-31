@@ -6,6 +6,8 @@ import { addDays, fmtShort, isDate, todayStr, uid } from '../engine/dates';
 import { deleteWeightLog, deletePlan, lastSets, liftHistory, liftsLogged, REST_CHOICES, restFor, savePlan, saveWeightLog, setCount, SPLITS, volumeOf } from '../engine/weights';
 import { addMyLift, findLift, GEAR, GROUPS, KINDS, liftHow, liftLine, LIFTS, removeMyLift, searchLifts, WITH_VIDEO, type Gear, type Group, type Kind } from '../engine/lifts';
 import { check, num } from '../engine/validate';
+import { all, agreed, ask as askFirst, missing, riskOfLift } from '../engine/waivers';
+import { RiskGate } from '../ui/Waiver';
 import { hms, repsText, wIn, wOut } from '../engine/units';
 import { createStore, readJSON, writeJSON } from '../engine/tiny';
 import { toast } from '../ui/toast';
@@ -75,6 +77,7 @@ export function LiftSheet({ name, onClose, onAdd }: { name: string | null; onClo
   return (
     <Sheet open onClose={onClose} title={name}>
       {lift && <p className="small muted">{liftLine(lift)}</p>}
+      <RiskGate kinds={riskOfLift(name)} onBack={onClose}>
       {lift?.fig ? <DemoPlayer id={lift.fig} label={lift.n} /> : <NoVideo />}
       {mine && mine.steps.length > 0 && <details open>
         <summary>How to do it</summary>
@@ -84,6 +87,7 @@ export function LiftSheet({ name, onClose, onAdd }: { name: string | null; onClo
       {mine && !mine.steps.length && <p className="small muted">No written steps yet.</p>}
       <PastList rows={past.map(p => ({ date: p.date, text: p.sets.map(one).join(', ') }))} />
       {onAdd && <div className="actions"><Btn kind="pri" block onClick={() => onAdd(name)}><Icon n="plus" />Add to my session</Btn></div>}
+      </RiskGate>
     </Sheet>
   );
 }
@@ -248,10 +252,10 @@ function LogSheet({ d, onClose }: { d: Draft; onClose: () => void }) {
   }));
   const removeSet = (i: number, j: number) => setRows(rs => rs.map((r, k) => (k === i && r.sets.length > 1 ? { ...r, sets: r.sets.filter((_, m) => m !== j) } : r)));
   const removeRow = (i: number) => setRows(rs => rs.filter((_, k) => k !== i));
-  const pick = (name: string) => {
+  const pick = (name: string) => askFirst(riskOfLift(name), () => {
     setRows(rs => (rs.some(r => r.name.toLowerCase() === name.toLowerCase()) ? rs : [...rs, rowFor(name, S.weights || [], u, d.editId || undefined)]));
     setPicking(false); setErr(null);
-  };
+  });
   /** Shows what is wrong with a set under its field and puts the cursor there. False when the set is fine. */
   const wrong = (row: string, set: number, reps: string, kg: string) => {
     const w = wrongSet(reps, kg, u);
@@ -402,7 +406,7 @@ function PlanSheet({ plan, onClose }: { plan: LiftPlan | null; onClose: () => vo
           <Btn kind="pri" block type="submit">Save workout</Btn>
         </div>
       </form>
-      <Sheet open={picking} onClose={() => setPicking(false)} title="Add a lift"><LiftBrowser onPick={n => { setLifts(ls => (ls.includes(n) ? ls : [...ls, n].slice(0, 20))); setPicking(false); setErr(null); }} pickIcon="plus" /></Sheet>
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Add a lift"><LiftBrowser onPick={n => askFirst(riskOfLift(n), () => { setLifts(ls => (ls.includes(n) ? ls : [...ls, n].slice(0, 20))); setPicking(false); setErr(null); })} pickIcon="plus" /></Sheet>
     </Sheet>
   );
 }
@@ -422,13 +426,14 @@ export function WeightsLibrary() {
   );
 }
 
+const risksOf = (d: Draft) => all(...d.rows.map(r => riskOfLift(r.name)));
 const FEATURED = ['g_bench_press', 'g_squat', 'g_deadlift', 'g_lat_pulldown'];
 
 export default function WeightsScreen() {
   const S = useS();
   const u = S.settings.units;
   const logs = S.weights || [], plans = S.liftPlans || [];
-  const d = useDraft();
+  const d = useDraft(), said = agreed.use();
   const [open, setOpen] = useState(false);
   const [plan, setPlan] = useState<LiftPlan | null | 'new'>(null);
   const [pick, setPick] = useState('');
@@ -437,18 +442,20 @@ export default function WeightsScreen() {
   const first = useRef(true);
 
   /** Starts a session. A session already in progress is never thrown away without asking. */
-  const start = (next: Draft) => {
+  const start = (next: Draft) => askFirst(risksOf(next), () => {
     const cur = draft.get();
     if (cur && cur.rows.some(r => r.sets.some(s => s.done || s.reps || s.kg))) { setAsk(next); return; }
     setDraft(next); setOpen(true);
-  };
+  });
   useEffect(() => {
     if (!first.current) return; first.current = false;
     if (!pending) return;
     const name = pending; pending = null;
-    const cur = draft.get();
-    if (cur) { if (!cur.rows.some(r => r.name.toLowerCase() === name.toLowerCase())) setDraft({ ...cur, rows: [...cur.rows, rowFor(name, logs, u, cur.editId || undefined)] }); setOpen(true); }
-    else start(newDraft('Gym session', [name]));
+    askFirst(riskOfLift(name), () => {
+      const cur = draft.get();
+      if (cur) { if (!cur.rows.some(r => r.name.toLowerCase() === name.toLowerCase())) setDraft({ ...cur, rows: [...cur.rows, rowFor(name, logs, u, cur.editId || undefined)] }); setOpen(true); }
+      else start(newDraft('Gym session', [name]));
+    });
   }, []);
 
   const names = liftsLogged(logs);
@@ -529,7 +536,9 @@ export default function WeightsScreen() {
         {more}
       </>}
 
-      {d && open && <LogSheet d={d} onClose={() => setOpen(false)} />}
+      {d && open && (missing(risksOf(d), said).length
+        ? <Sheet open onClose={() => setOpen(false)} title={d.title || 'Gym session'}><p className="small muted">Your session is kept.</p><RiskGate kinds={risksOf(d)} onBack={() => setOpen(false)}>{null}</RiskGate></Sheet>
+        : <LogSheet d={d} onClose={() => setOpen(false)} />)}
       {plan && <PlanSheet key={plan === 'new' ? 'new' : plan.id} plan={plan === 'new' ? null : plan} onClose={() => setPlan(null)} />}
       <Sheet open={!!ask} onClose={() => setAsk(null)} title="You have a session in progress">
         <p>Starting another one throws away the sets you ticked in “{d?.title || 'Gym session'}”.</p>

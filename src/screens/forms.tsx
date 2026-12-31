@@ -1,3 +1,4 @@
+import { ask, riskOfSkill } from '../engine/waivers';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { update, useS } from '../engine/store';
 import { setWeight } from '../engine/edit';
@@ -152,7 +153,7 @@ export function GoalsForm({ submit, onDone, extra }: FormProps) {
   const start = useState(picked)[0];
   const first = all.filter(k => HEADLINE.includes(k) || start.includes(k) || picked.includes(k));
   const chip = (k: string) => <button key={k} type="button" className={`chip${picked.includes(k) ? ' on' : ''}`} aria-pressed={picked.includes(k)} onClick={() => toggle(k)}>{goalName(S, k)}</button>;
-  const toggle = (k: string) => { setErr(''); setPicked(picked.includes(k) ? picked.filter(x => x !== k) : [...picked, k]); };
+  const toggle = (k: string) => { setErr(''); if (picked.includes(k)) setPicked(picked.filter(x => x !== k)); else ask(riskOfSkill(S, k), () => setPicked(p => (p.includes(k) ? p : [...p, k]))); };
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (!picked.length) { setErr('Pick at least one skill.'); return; }
