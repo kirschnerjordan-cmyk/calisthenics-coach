@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { LEGAL_VERSION } from '../cloud/auth';
 import { fmt } from '../engine/dates';
+import { WAIVERS } from '../engine/waivers';
 import { IconBtn, go } from '../ui/kit';
 
 // The legal pages. They open without signing in. When the wording changes in a way that matters,
@@ -20,14 +21,15 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
         <li><b>As a guest:</b> what you log is not saved. It is gone when you close or reload the app, and we never receive it.</li>
         <li><b>Guest device count:</b> as a guest, your browser makes up a random ID and sends it to us at most once a day. We keep the ID and the first and last day it was seen, only to count how many devices use the app. It holds no name, email or anything you logged. Turn it off in Profile, which also removes the ID from our database. Browsers that send Global Privacy Control or Do Not Track are not counted.</li>
         <li><b>With an account:</b> your email address, a scrambled (hashed) form of your password, when you signed up and signed in, and your agreement to these terms.</li>
+        <li><b>Your confirmations, with an account:</b> when you agree to the safety question for flips and tricks or for heavy lifts, or confirm that you are 18 or older before adding progress photos, we save which question it was, the version of its wording, and the time. We don’t ask for or save your age or date of birth. If you go back without agreeing, nothing is saved. A guest’s answers stay in memory and are gone when the app is closed or reloaded.</li>
         <li><b>Your training data, with an account:</b> the name you enter, height, body weight, goals, schedule, workouts, stretches, cardio sessions, skill progress, notes and app settings.</li>
         <li><b>Moves you show us, with an account:</b> when the app doesn’t have a move or stretch, you can request a video of it, with a YouTube link or a screenshot if you like. We keep the move’s name and any link and small copy of a screenshot you add, tied to your account, only to build a picture and steps for that move. Sending one is optional. Don’t send pictures of other people without their permission. They are deleted with your account, and you can ask us to remove one sooner.</li>
-        <li><b>Progress photos, with an account:</b> pictures you choose to add of yourself or your training, with the date you give each one. They are made smaller on your device first, which also removes the location and camera details stored in the file. Only your account can open them in the app. They are never shared or shown in our admin totals. Adding them is optional. Don’t add pictures of other people, or nude or sexual pictures.</li>
+        <li><b>Progress photos, with an account, for people 18 and older only:</b> pictures you choose to add of yourself, with the date you give each one. They are made smaller on your device first, which also removes the location and camera details stored in the file. Only your account can open them in the app. They are never shared or shown in our admin totals. Adding them is optional, and you confirm once that you are 18 or older before the first one. Don’t add pictures of other people, or nude or sexual pictures.</li>
         <li><b>Location:</b> only if you turn on GPS for a live cardio session. It is used on your device to measure distance. Your latest position is kept on the device while the session runs and removed when it ends. Only the total distance is saved.</li>
         <li><b>Technical data:</b> the companies that host the app see your IP address and browser type when you connect, as every website does, and keep short-term logs for security.</li>
       </ul>
       <h2>Why it is used</h2>
-      <p>To show your tracker, keep it in sync between your devices, sign you in, send account emails you ask for, and keep the service secure. We also look at combined totals, such as the number of accounts and guest devices, workouts logged and skill steps reached, to see how the app is used. The totals don’t show what any one person logged. For people in the EEA and UK, the legal bases are your consent for body and training data, our agreement with you for running the account, and our legitimate interest in keeping the service secure and knowing how much it is used.</p>
+      <p>To show your tracker, keep it in sync between your devices, sign you in, send account emails you ask for, and keep the service secure. Your confirmations are used to ask each question only once, to keep photos to adults, and as a record that you were told about the risks. We also look at combined totals, such as the number of accounts and guest devices, workouts logged and skill steps reached, to see how the app is used. The totals don’t show what any one person logged. For people in the EEA and UK, the legal bases are your consent for body and training data, our agreement with you for running the account, and our legitimate interest in keeping the service secure, keeping a record of your confirmations and knowing how much it is used.</p>
       <h2>Who else handles it</h2>
       <ul>
         <li><b>Supabase</b> stores accounts and synced data on servers in the United States.</li>
@@ -35,9 +37,9 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       </ul>
       <p>They process data to provide their service to us. We don’t share your data with anyone else, unless the law requires it.</p>
       <h2>Storage in your browser</h2>
-      <p>The app uses your browser’s storage to keep your data, your sign-in and your settings, to remember that a guest agreed to the Terms, and to work offline. It sets no advertising or tracking cookies.</p>
+      <p>The app uses your browser’s storage to keep your data, your sign-in, your confirmations and your settings, to remember that a guest agreed to the Terms, and to work offline. It sets no advertising or tracking cookies.</p>
       <h2>How long it is kept</h2>
-      <p>Until you delete it. A guest device ID is removed when you turn counting off, or after 13 months without a visit. Each photo stays until you delete it, or use Clear all data. Deleting your account in Profile removes your account, photos and synced data from the live database right away. Copies in our providers’ backups and logs, if any, expire on their own schedule.</p>
+      <p>Until you delete it. A guest device ID is removed when you turn counting off, or after 13 months without a visit. Each photo stays until you delete it, or use Clear all data. Your confirmations can’t be changed or removed one by one, and Clear all data keeps them. They are deleted with your account. Deleting your account in Profile removes your account, confirmations, photos and synced data from the live database right away. Copies in our providers’ backups and logs, if any, expire on their own schedule.</p>
       <h2>Your choices</h2>
       <ul>
         <li><b>See or take your data:</b> Profile, then Export my data. Photos are saved one at a time: open a photo, then Save to this device.</li>
@@ -47,7 +49,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       </ul>
       <p>These choices are open to everyone, wherever you live.</p>
       <h2>Age</h2>
-      <p>FlexIQ is not for children under 13, or under the older minimum age for online services where you live. If you believe a child has made an account, tell us and we will delete it.</p>
+      <p>FlexIQ is not for children under 13, or under the older minimum age for online services where you live. Progress photos are only for people 18 and older. If you believe a child has made an account, or that someone under 18 has added photos, tell us and we will delete them.</p>
       <h2>Security</h2>
       <p>Data travels over encrypted connections, and database rules let each account read only its own data. No service is perfectly secure. If a breach affects your data, we will tell you and the authorities as the law requires.</p>
       <h2>Changes and contact</h2>
@@ -60,9 +62,9 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
     body: <>
       <p>Some laws, including Washington’s My Health My Data Act, give extra protection to data about your body and health. This page covers that data and adds to the <a href="#/privacy">privacy policy</a>.</p>
       <h2>What we collect, and from where</h2>
-      <p>Body weight, height, workouts, stretches, cardio sessions, skill progress, progress photos, training goals and any notes you write. It all comes from what you enter, or from your device’s GPS if you turn that on, in which case only the distance is saved.</p>
+      <p>Body weight, height, workouts, stretches, cardio sessions, skill progress, progress photos (18 and older only), training goals and any notes you write. We also keep your confirmations: that you agreed to the safety question for flips and tricks or for heavy lifts, or confirmed that you are 18 or older for photos, with the version of the wording and the time. It all comes from what you enter, or from your device’s GPS if you turn that on, in which case only the distance is saved.</p>
       <h2>Why</h2>
-      <p>To show your progress, plan your sessions and sync them between your devices. We also add up combined totals from accounts, such as workouts logged and skill steps reached, to see how the app is used. We ask for your consent before you create an account. What guests log is not saved or sent to us.</p>
+      <p>To show your progress, plan your sessions and sync them between your devices. Confirmations are kept so each question is asked once, and as a record of your answer. We also add up combined totals from accounts, such as workouts logged and skill steps reached, to see how the app is used. We ask for your consent before you create an account. What guests log is not saved or sent to us.</p>
       <h2>Who receives it</h2>
       <p>Supabase, which stores all of the data listed above for us. We share it with no one else, have no affiliates, and never sell it.</p>
       <h2>Your rights</h2>
@@ -80,8 +82,17 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <h2>Train safely: this is not medical advice</h2>
       <p>FlexIQ gives general fitness information. It is not medical advice, a diagnosis or a personal training service, and nobody reviews your plan. Weight training, bodyweight training, stretching and cardio can cause serious injury. <b>Talk to a doctor before you start</b> if you have a heart condition, high blood pressure, an injury, are pregnant or recently gave birth, take medication that affects exercise, or haven’t trained in a while.</p>
       <p><b>Stop right away</b> if you feel chest pain, dizziness, faintness, unusual shortness of breath or sharp pain, and get medical help. In an emergency, call your local emergency number. Check that bars, rings and other equipment are secure and can hold you, and don’t use the app while driving or where looking at a screen is unsafe. The figures, steps, targets and starting levels are general, are worked out by software and can be wrong for you. Flips, handstands, rings and heavy lifts are advanced: learn them from a qualified coach, with a spotter and the right equipment. You choose what to attempt, and you do it at your own risk.</p>
+      <h2>Flips and heavy lifts</h2>
+      <p>Before you open, plan or log one of these moves, the app asks you once to read and agree to a warning:</p>
+      <ul>
+        <li><b>Flips and tricks:</b> {WAIVERS.tricks.text}</li>
+        <li><b>Heavy lifts,</b> such as barbell squats, bench presses, deadlifts, overhead presses, cleans, snatches and jerks: {WAIVERS.heavy.text}</li>
+      </ul>
+      <p>What you agree to is: “{WAIVERS.heavy.box}” If you don’t agree, you can use the rest of the app. We ask again only if the wording changes.</p>
       <h2>Who can use it</h2>
       <p>You must be at least 13, or the older minimum age for online services where you live. If you are under 18, a parent or guardian must agree to these terms for you. You confirm this once, when you create an account or look around as a guest. We don’t ask for or keep your age or date of birth.</p>
+      <h2>Progress photos are for adults only</h2>
+      <p>You may add progress photos only if you are 18 or older, and only of yourself. Never upload nude or sexual photos, or photos of anyone else. We may delete photos and close accounts that break this rule. You can look at and delete your own photos at any time.</p>
       <h2>Your account and data</h2>
       <p>Keep your password private and use your own email address. Your data belongs to you. You let us store and process it only to run the app for you. Keep your own export of anything you can’t afford to lose.</p>
       <h2>What you send us</h2>

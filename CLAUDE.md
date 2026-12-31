@@ -29,6 +29,9 @@ Built and live:
 - Accounts: anyone can sign up. Guests can tour the app, but nothing is saved until they have an account. New users get a short first-time setup. Users pick their units. Weeks start on Sunday.
 - Admin: one admin account. The admin dashboard shows totals only (no per-person details, no time-in-app tracking). The "Moves people asked for" list shows Built and Decline and never shows who asked. Sign-ups, email confirmations and sign-ins are logged to `public.account_log`.
 
+- Safety questions (31 Dec 2026, on staging): flips and tricks, and the heavy lifts in `src/data/heavy.json`, ask once per account before the steps, logging, adding or starting. Progress photos are for adults only and stay hidden until `supabase/021_confirmations.sql` has been run. Run it before the release: until then a signed-in person's answer can't be saved, so those moves stay behind their question. When a wording changes, raise its version in `src/engine/waivers.ts` and in the database.
+- Two devices: changes are joined item by item (`src/engine/merge.ts`), so no workout is dropped.
+
 ## Next steps
 1. Keep refining the Weights tab.
 2. Coach Max AI chat: the tab exists but is not available yet. It says what it will do. Build later.

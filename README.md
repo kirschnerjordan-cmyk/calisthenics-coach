@@ -65,7 +65,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`, `goalrep-d
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
 - `public` – icons, web app manifest, service worker.
 - `src/screens/Legal.tsx` – privacy policy, consumer health data policy, terms and licenses. Set `CONTACT` there, and change `LEGAL_VERSION` in `src/cloud/auth.ts` when the wording changes in a way that matters.
-- `supabase` – SQL for the database, numbered in the order it was applied (one private row per user, public sign-up with an account log, admin totals, move requests, guest device count, account deletion). A new file is reviewed before it is run; `016` was run on 28 Dec 2026, and `012` to `015` on 29 Dec 2026.
+- `supabase` – SQL for the database, numbered in the order it was applied (one private row per user, public sign-up with an account log, admin totals, move requests, guest device count, account deletion). A new file is reviewed before it is run; `016` was run on 28 Dec 2026, and `012` to `015` on 29 Dec 2026. `020` and `021` wait for review. `sh tests/sql.sh` tries both on a throwaway Postgres on your own machine.
 
 ## Not built yet
 
@@ -77,6 +77,7 @@ Coach Max (the AI chat) has its own section describing the idea. No chat UI or A
 - New accounts must confirm their email. Admin rights need a listed address with a confirmation link that was really sent.
 - The built page carries a Content Security Policy (`vite.config.ts`): only this site's own code runs, and it only talks to its own database.
 - Saved and imported data is repaired by `src/engine/clean.ts` before use, and fuzz-tested.
+- Flips and tricks and heavy lifts (`src/data/heavy.json`) ask once per account for agreement, and progress photos ask for a confirmation of being 18 or older (`src/engine/waivers.ts`). The database records which wording and when, and an account can’t change or delete its rows. No age or date of birth is stored.
 - Signing out removes the account's data from the device once it is safely in the cloud. A live cardio session belongs to the account that started it and is removed when anyone else opens the app on that device; deleting an account also removes its unfinished gym session.
 
 ## Moves people show us

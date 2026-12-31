@@ -6,8 +6,8 @@ export const API = 'https://bucbkcqgsazuvujamvga.supabase.co';
 export const KEY = 'sb_publishable_NkVIKi-ITHr3LbM61byd1w_idOFBYas';
 const SESSION_KEY = 'calicoach-session-v1';
 
-/** Version of the Terms and Privacy Policy that a new account agrees to. Change it together with the text in Legal.tsx. */
-export const LEGAL_VERSION = '2026-12-31';
+/** Version of the Terms and Privacy Policy that a new account agrees to, shown as their date: the day they go live. Change it together with the text in Legal.tsx. */
+export const LEGAL_VERSION = '2027-01-02';
 
 interface Tokens { access_token: string; refresh_token: string; expires_at: number; email: string | null; recovery?: boolean }
 export interface Auth { status: 'boot' | 'out' | 'in'; id: string | null; email: string | null; recovery: boolean; notice: string }
