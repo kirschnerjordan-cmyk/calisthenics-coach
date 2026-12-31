@@ -842,6 +842,7 @@ def _(t):
 @test('terms: a guest ticks the box first, and no age is asked for or kept')
 def _(t):
     t.open(); box = t.p.locator('.auth-guest .check input'); expect(box).not_to_be_checked(); t.see('We count guest devices')
+    t.see('Every built-in exercise on a moving 3D figure, with the muscles it works. Completely free, nothing to install.')
     t.click('Try as a guest'); t.see('Tick the box to look around as a guest.'); assert not t.p.get_by_text('Start workout').count(); t.p.evaluate("location.hash = '/weights'"); t.see('Try as a guest')
     expect(t.p.locator('.auth-guest .check')).to_contain_text('my parent or guardian agrees to the Terms for me'); t.p.evaluate("location.hash = '/'")
     t.as_guest(); t.see('Start workout'); prefs = t.p.evaluate("JSON.parse(localStorage['calicoach-prefs-v1'])"); assert set(prefs) == {'guest', 'terms'}, prefs

@@ -4,10 +4,16 @@ import { EX, SKILLS, blankState } from './library';
 import { demoFor, demoName, hasDemo, stepDemo, stretchDemo } from './demo';
 import { CARDIO } from './stats';
 import { CARDIO_HOW } from './cardioHow';
+import libfigs from '../data/libfigs.json';
+import { LIFTS } from './lifts';
+import { MORE_STRETCHES, STRETCHES, WAKERS } from './stretch';
+import moves1 from '../../public/fig/moves.js?raw';
+import moves2 from '../../public/fig/moves2.js?raw';
 import { buildSteps } from './skillbuild';
 
 const glob = (o: Record<string, unknown>) => new Set(Object.keys(o).map(f => f.split('/').pop()!.replace('.webp', '')));
 const stills = glob(import.meta.glob('/public/fig/stills/*.webp')), thumbs = glob(import.meta.glob('/public/fig/thumbs/*.webp')), maps = glob(import.meta.glob('/public/fig/maps/*.webp'));
+const moves = moves1 + moves2;
 const RECIPES = ['Chin-up', 'L-sit pull-up', 'Typewriter pull-up', 'Front lever pull-up', 'Front lever raise', 'Skin the cat', 'Toes to bar', 'Windshield wipers', 'Ring muscle-up', 'Ring dip', 'Straight bar dip', 'Iron cross', 'Victorian', 'Superman push-up', 'Shrimp squat', 'Dragon squat', 'Sissy squat', 'V-up', 'Standing ab wheel', 'Plank', 'Hollow body', 'Bodyweight squat', 'Split squat', 'Headstand', 'Wall walk', 'Front split'];
 
 describe('exercise figures', () => {
@@ -47,6 +53,14 @@ describe('exercise figures', () => {
   });
   it('has a moving figure for every built-in exercise, with none left waiting', () => {
     expect(Object.keys(EX).filter(id => !hasDemo(id))).toEqual([]);
+  });
+  it('the sign-in page tells the truth: everything built in moves, with a muscle picture', () => {
+    const lib = libfigs as Record<string, { map?: string; ph: { m: object }[] }>, own = demos.ex as unknown as typeof lib;
+    const figs = [...Object.keys(EX), ...LIFTS.map(l => l.fig), ...[...STRETCHES, ...MORE_STRETCHES, ...WAKERS].map(s => stretchDemo(s.id, s.n)?.id || `none for ${s.n}`), ...Object.values(CARDIO_HOW).map(h => h!.fig)];
+    for (const id of figs) {
+      const d = own[id] || lib[id];
+      expect([id, !!d, moves.includes(`"${id}":{`), maps.has(d?.map || id), d?.ph.some(p => Object.keys(p.m).length > 0)]).toEqual([id, true, true, true, true]);
+    }
   });
   it('shows a moving figure, steps and mistakes for every cardio activity that is one movement', () => {
     for (const a of CARDIO) {

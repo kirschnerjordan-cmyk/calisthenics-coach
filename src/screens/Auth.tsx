@@ -14,6 +14,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <Logo size={96} />
         <h1 className="display">Master your <span className="rainbow">movements</span></h1>
         <p className="sub">Weights, bodyweight skills, cardio and stretching in one tracker.</p>
+        <p className="sub">Every built-in exercise on a moving 3D figure, with the muscles it works. Completely free, nothing to install.</p>
         <ul className="perks" aria-label="Inside"><li>Calisthenics</li><li>Cardio</li><li>Weights</li><li>Stretching</li><li>Skill trees</li></ul>
       </div>
       <div className="auth-card">{children}</div>
