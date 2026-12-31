@@ -123,7 +123,7 @@ export default function Profile() {
         </div>}
         {S.settings.sound && APPLE_TOUCH && <p className="small muted">On an iPhone or iPad the sounds follow the ring/silent switch. Set it to ring to hear them.</p>}
         <Toggle label="Vibration" on={S.settings.vibrate} onChange={vibrate => set({ vibrate })} />
-        {!id && <Toggle label="Count this device (anonymous)" on={!noCount} onChange={on => setPrefs({ noCount: !on, told: true })} />}
+        {!id && <Toggle label="Count this device (anonymous)" on={!noCount} onChange={on => setPrefs({ noCount: !on })} />}
       </section>
 
       <section className="card">

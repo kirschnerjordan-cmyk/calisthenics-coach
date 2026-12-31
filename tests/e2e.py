@@ -147,8 +147,9 @@ class T:
         if name in ('Weights', 'Skills', 'Cardio', 'Stretch'):
             self.p.get_by_role('link', name='Train', exact=True).click(); self.p.locator(f'a.traincard[href="#/{name.lower()}"]').click()
         else: self.p.get_by_role('link', name=name, exact=True).click()
+    def as_guest(self): self.p.locator('.auth-guest .check input').check(); self.click('Try as a guest')
     def guest(self):
-        self.open(); self.click('Try as a guest'); self.see('Start workout')
+        self.open(); self.as_guest(); self.see('Start workout')
     def seed(self):
         self.fake.rows['u-jordan'] = {'updatedAt': 1, 'setupDone': True, 'profile': {'name': 'Jordan', 'weightKg': 75, 'heightCm': 180}, 'calDays': [1, 3, 5], 'cardioDays': [2, 6], 'skillOrder': ['pullup'], 'logs': [], 'bw': [], 'running': {'runs': []}, 'skills': {}, 'sessions': {}, 'rx': {}, 'settings': {}}
     def signin(self, email='jordan@test.dev', setup_done=True):
@@ -247,7 +248,8 @@ def _(t):
     t.fill('Email', 'broken@x.com'); t.p.locator('input[type=password]').fill('password123'); t.b('Create account', True).last.click(); t.see('too easy to guess'); t.see('Tick both boxes')
     t.p.locator('input[type=password]').fill('copper-lamp-42'); t.b('Create account', True).last.click(); t.see('Tick both boxes')
     assert not any(c[1] == '/auth/v1/signup' for c in t.fake.calls), 'sign-up was sent without consent'
-    for box in t.p.locator('.check input').all(): box.check()
+    boxes = t.p.locator('.agree .check'); expect(boxes).to_have_count(2); expect(boxes.first).to_contain_text('I am 18 or older, or I am at least 13'); assert boxes.first.locator('a').evaluate_all("l => l.map(a => a.hash)") == ['#/terms', '#/privacy']
+    for box in t.p.locator('.agree input').all(): box.check()
     t.b('Create account', True).last.click(); t.see('We couldn’t create your account just now.')
     t.fill('Email', 'jordan@test.dev'); t.b('Create account', True).last.click(); t.see('already has an account')
     t.click('Back to sign in'); t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('wrongpass1'); t.b('Sign in', True).last.click(); t.see('don’t match')
@@ -825,17 +827,25 @@ def _(t):
     assert [c for c in t.fake.calls if c[1].endswith('guest_ping')] == [('POST', '/rest/v1/rpc/guest_ping')], t.fake.calls
     t.p.get_by_role('link', name='Profile').click(); t.p.get_by_text('Count this device').click(); t.p.wait_for_timeout(600); assert not t.fake.guests
 
-@test('guest count: earlier guests are told first, and a browser that says no is left out')
+@test('guest count: earlier guests agree to the Terms once, and a browser that says no is left out')
 def _(t):
-    t.p.add_init_script("if (!localStorage.getItem('calicoach-prefs-v1')) localStorage.setItem('calicoach-prefs-v1', JSON.stringify({guest: true}))")
-    t.open(); t.see('guest devices are counted'); t.p.wait_for_timeout(600); assert not t.fake.guests
-    t.click('OK', True); t.p.wait_for_timeout(600); assert len(t.fake.guests) == 1
+    t.p.add_init_script("if (!localStorage.getItem('calicoach-prefs-v1')) localStorage.setItem('calicoach-prefs-v1', JSON.stringify({guest: true, told: true}))")
+    t.open(); t.see('to keep looking around as a guest'); t.p.wait_for_timeout(600); assert not t.fake.guests
+    t.as_guest(); t.see('Start workout'); t.p.wait_for_timeout(600); assert len(t.fake.guests) == 1
     t.p.add_init_script("Object.defineProperty(navigator, 'globalPrivacyControl', {value: true})")
     t.p.reload(); t.see('Start workout'); t.p.wait_for_timeout(600); assert not t.fake.guests
 
 @test('account: a workout in progress survives a reload')
 def _(t):
     t.signin(); t.see('Hi, Jordan'); t.click('Train anyway'); t.sheet().get_by_role('button', name=re.compile('^Start ')).first.click(); t.click('Done set'); t.p.reload(); t.see('Rest')
+
+@test('terms: a guest ticks the box first, and no age is asked for or kept')
+def _(t):
+    t.open(); box = t.p.locator('.auth-guest .check input'); expect(box).not_to_be_checked(); t.see('We count guest devices')
+    t.click('Try as a guest'); t.see('Tick the box to look around as a guest.'); assert not t.p.get_by_text('Start workout').count(); t.p.evaluate("location.hash = '/weights'"); t.see('Try as a guest')
+    expect(t.p.locator('.auth-guest .check')).to_contain_text('my parent or guardian agrees to the Terms for me'); t.p.evaluate("location.hash = '/'")
+    t.as_guest(); t.see('Start workout'); prefs = t.p.evaluate("JSON.parse(localStorage['calicoach-prefs-v1'])"); assert set(prefs) == {'guest', 'terms'}, prefs
+    t.p.reload(); t.see('Start workout')
 
 @test('guest: nothing is saved, and an account never takes guest data')
 def _(t):
@@ -852,7 +862,7 @@ def _(t):
         t.p.locator('.legal-links').get_by_role('link', name=name, exact=True).click(); expect(t.p.get_by_role('heading', name=title)).to_be_visible()
         assert not t.overflow(), name + ' scrolls sideways'
         t.click('Back'); t.see('Master your')
-    t.click('Try as a guest'); t.p.get_by_role('link', name='Profile').click(); t.p.locator('.legal-links').get_by_role('link', name='Privacy').click(); t.see('Who else handles it')
+    t.as_guest(); t.p.get_by_role('link', name='Profile').click(); t.p.locator('.legal-links').get_by_role('link', name='Privacy').click(); t.see('Who else handles it')
     assert 'SIL OPEN FONT LICENSE' in t.p.evaluate("fetch('./third-party-licenses.txt').then(r => r.text())")
 
 @test('security: a crafted link cannot sign you in to a stranger’s account')
@@ -965,7 +975,7 @@ def _(t):
         ctx = t.p.context.browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); ctx.route(API + '/**', t.fake.handle)
         p = ctx.new_page(); p.goto(BASE); p.get_by_role('button', name='Create account').click()
         p.get_by_label(re.compile('^Email')).fill(f'person{i}@approved.dev'); p.locator('input[type=password]').fill(f'copper-lamp-{i}')
-        for box in p.locator('.check input').all(): box.check()
+        for box in p.locator('.agree input').all(): box.check()
         pages.append((ctx, p))
     for _, p in pages: p.evaluate("document.querySelector('form').requestSubmit()")
     for _, p in pages: expect(p.get_by_text('Step 1 of 5')).to_be_visible(timeout=60000)
@@ -1163,7 +1173,7 @@ def _(t):
 def _(t):
     t.open(); t.ctx.set_offline(True); t.fake.down = True
     t.fill('Email', 'jordan@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('offline')
-    t.click('Try as a guest'); t.see('Start workout')
+    t.as_guest(); t.see('Start workout')
 
 # ---------- Sweep: every button on every screen ----------
 @test('sweep: click every button on every screen', nets=('fast',))

@@ -75,7 +75,7 @@ function Screen({ route }: { route: string }) {
 
 export default function App() {
   const a = auth.use();
-  const { guest } = prefs.use();
+  const { guest, terms } = prefs.use();
   const { who, S } = data.use();
   const sy = sync.use();
   const route = useRoute();
@@ -112,7 +112,7 @@ export default function App() {
   if (isLegal(route)) view = <LegalScreen key={route} route={route} />;
   else if (a.status === 'boot' || (signedIn && !a.recovery && (who !== a.id || !sy.ready))) view = <Skeleton />;
   else if (signedIn && a.recovery) view = <NewPassword />;
-  else if (!signedIn && !guest) view = <AuthScreen />;
+  else if (!signedIn && !(guest && terms)) view = <AuthScreen />;
   else if (signedIn && !S.setupDone) view = <Setup />;
   else view = <><div key={route} className="page"><Screen route={route} /></div>{!['/workout', '/setup'].includes(route) && !route.startsWith('/stretch/') && <TabBar route={route} />}</>;
   return <><Boundary key={route}>{view}</Boundary><Toasts /></>;

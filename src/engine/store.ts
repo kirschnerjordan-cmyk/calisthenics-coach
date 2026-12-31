@@ -138,8 +138,8 @@ export function wipeAccount(id: string) {
 }
 
 // ---------- preferences kept on this device only ----------
-/** told: this guest has been shown that devices are counted. noCount: they turned it off. */
-export const prefs = createStore<{ guest?: boolean; told?: boolean; noCount?: boolean }>(readJSON(PREFS_KEY, {}));
+/** terms: the version of the Terms this guest agreed to. noCount: they turned the device count off. */
+export const prefs = createStore<{ guest?: boolean; terms?: string; noCount?: boolean }>(readJSON(PREFS_KEY, {}));
 export function setPrefs(change: ReturnType<typeof prefs.get>) { const p = { ...prefs.get(), ...change }; writeJSON(PREFS_KEY, p); prefs.set(p); }
 export const setGuest = (guest: boolean) => setPrefs({ guest });
 

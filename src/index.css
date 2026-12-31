@@ -288,6 +288,7 @@ details ol, details ul { list-style: revert; padding-left: 24px; display: flex; 
 .auth-card h2 { margin-bottom: 16px; }
 .auth-links { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .auth-guest { display: flex; flex-direction: column; gap: 8px; padding-top: 24px; border-top: 1px solid var(--line); text-align: center; }
+.auth-guest .check, .auth-guest .err { text-align: left; }
 .setup { padding-top: calc(32px + var(--safe-t)); padding-bottom: 48px; }
 .steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .steps i { height: 8px; border-radius: 8px; background: var(--surface2); }

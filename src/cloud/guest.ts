@@ -14,7 +14,7 @@ const askedNotTo = () => (navigator as Navigator & { globalPrivacyControl?: bool
 /** At most one visit a day is sent. Turning the count off removes the row on the server, retrying until it gets through. */
 export function useGuestCount() {
   const { status } = auth.use();
-  const { guest, told, noCount } = prefs.use();
+  const { guest, terms, noCount } = prefs.use();
   useEffect(() => {
     if (status !== 'out') return;
     const d = readJSON<Device | null>(KEY, null);
@@ -22,11 +22,11 @@ export function useGuestCount() {
       if (d) void publicRpc('guest_forget', { device: d.id }).then(r => { if (r.ok) writeJSON(KEY, null); });
       return;
     }
-    if (!guest || !told || d?.day === todayStr() || !crypto.randomUUID) return;
+    if (!guest || !terms || d?.day === todayStr() || !crypto.randomUUID) return;
     const id = d?.id || crypto.randomUUID();
     writeJSON(KEY, { id });
     // If the browser won't keep the id, sending it would count the same device again on every visit.
     if (readJSON<Device | null>(KEY, null)?.id !== id) return;
     void publicRpc('guest_ping', { device: id }).then(r => { if (r.ok) writeJSON(KEY, { id, day: todayStr() }); });
-  }, [status, guest, told, noCount]);
+  }, [status, guest, terms, noCount]);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { auth, sendReset, setPassword, signIn, signOut, signUp, weakPassword } from '../cloud/auth';
-import { setGuest, setPrefs } from '../engine/store';
+import { LEGAL_VERSION, auth, sendReset, setPassword, signIn, signOut, signUp, weakPassword } from '../cloud/auth';
+import { prefs, setGuest, setPrefs } from '../engine/store';
 import { Btn, Field, Icon } from '../ui/kit';
 import { Logo } from '../ui/Logo';
 import { LegalLinks } from './Legal';
@@ -28,6 +28,25 @@ function Password({ id, describedBy, value, onChange, isNew }: { id: string; des
     <div className="pw">
       <input id={id} className="inp" aria-describedby={describedBy} type={show ? 'text' : 'password'} autoComplete={isNew ? 'new-password' : 'current-password'} value={value} onChange={e => onChange(e.target.value)} />
       <button type="button" className="iconbtn" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(s => !s)}><Icon n="eye" /></button>
+    </div>
+  );
+}
+
+/** What everyone confirms once, with an account or as a guest. No age is asked for or kept. */
+const AGE = 'I am 18 or older, or I am at least 13 (or the minimum age where I live) and my parent or guardian agrees to the Terms for me.';
+
+/** Guests agree to the Terms before they look around. Someone who was already a guest sees this once. */
+function GuestEntry() {
+  const { guest } = prefs.use();
+  const [ok, setOk] = useState(false);
+  const [err, setErr] = useState(false);
+  return (
+    <div className="auth-guest">
+      {guest && <p className="note info" role="status">Please agree to the Terms to keep looking around as a guest.</p>}
+      <label className="check"><input type="checkbox" checked={ok} onChange={e => { setOk(e.target.checked); setErr(false); }} /><span>{AGE} I agree to the <a href="#/terms" target="_blank" rel="noopener">Terms</a>.</span></label>
+      {err && <p className="err" role="alert">Tick the box to look around as a guest.</p>}
+      <Btn block onClick={() => (ok ? setPrefs({ guest: true, terms: LEGAL_VERSION }) : setErr(true))}>Try as a guest</Btn>
+      <p className="small muted">Look around as a guest: nothing is saved until you create an account. We count guest devices with a random ID, which you can turn off in Profile (<a href="#/privacy">privacy</a>).</p>
     </div>
   );
 }
@@ -83,7 +102,7 @@ export function AuthScreen() {
           <Field label="Email" error={errs.email}>{(id, d) => <input id={id} aria-describedby={d} className="inp" type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} />}</Field>
           {mode !== 'forgot' && <Field label="Password" error={errs.pw} hint={mode === 'up' ? 'at least 8 characters' : undefined}>{(id, d) => <Password id={id} describedBy={d} value={pw} onChange={setPw} isNew={mode === 'up'} />}</Field>}
           {mode === 'up' && <div className="agree">
-            <label className="check"><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} /><span>I am 13 or older (or the minimum age where I live) and agree to the <a href="#/terms" target="_blank" rel="noopener">Terms</a> and <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a>.</span></label>
+            <label className="check"><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} /><span>{AGE} I agree to the <a href="#/terms" target="_blank" rel="noopener">Terms</a> and <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a>.</span></label>
             <label className="check"><input type="checkbox" checked={health} onChange={e => setHealth(e.target.checked)} /><span>I agree that FlexIQ may store my <a href="#/health-data" target="_blank" rel="noopener">body and training data</a> to run my tracker.</span></label>
             {errs.agree && !(terms && health) && <p className="err" role="alert">{errs.agree}</p>}
           </div>}
@@ -97,10 +116,7 @@ export function AuthScreen() {
           </> : <button type="button" className="link" onClick={() => swap('in')}>Back to sign in</button>}
         </div>
       </form>
-      <div className="auth-guest">
-        <Btn block onClick={() => setPrefs({ guest: true, told: true })}>Try as a guest</Btn>
-        <p className="small muted">Look around as a guest: nothing is saved until you create an account. We count guest devices with a random ID, which you can turn off in Profile (<a href="#/privacy">privacy</a>). By continuing you agree to the <a href="#/terms">Terms</a>.</p>
-      </div>
+      <GuestEntry />
     </Shell>
   );
 }

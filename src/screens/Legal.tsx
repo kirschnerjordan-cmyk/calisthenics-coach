@@ -35,7 +35,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       </ul>
       <p>They process data to provide their service to us. We don’t share your data with anyone else, unless the law requires it.</p>
       <h2>Storage in your browser</h2>
-      <p>The app uses your browser’s storage to keep your data, your sign-in and your settings, and to work offline. It sets no advertising or tracking cookies.</p>
+      <p>The app uses your browser’s storage to keep your data, your sign-in and your settings, to remember that a guest agreed to the Terms, and to work offline. It sets no advertising or tracking cookies.</p>
       <h2>How long it is kept</h2>
       <p>Until you delete it. A guest device ID is removed when you turn counting off, or after 13 months without a visit. Each photo stays until you delete it, or use Clear all data. Deleting your account in Profile removes your account, photos and synced data from the live database right away. Copies in our providers’ backups and logs, if any, expire on their own schedule.</p>
       <h2>Your choices</h2>
@@ -81,7 +81,7 @@ const PAGES: Record<string, { title: string; body: ReactNode }> = {
       <p>FlexIQ gives general fitness information. It is not medical advice, a diagnosis or a personal training service, and nobody reviews your plan. Weight training, bodyweight training, stretching and cardio can cause serious injury. <b>Talk to a doctor before you start</b> if you have a heart condition, high blood pressure, an injury, are pregnant or recently gave birth, take medication that affects exercise, or haven’t trained in a while.</p>
       <p><b>Stop right away</b> if you feel chest pain, dizziness, faintness, unusual shortness of breath or sharp pain, and get medical help. In an emergency, call your local emergency number. Check that bars, rings and other equipment are secure and can hold you, and don’t use the app while driving or where looking at a screen is unsafe. The figures, steps, targets and starting levels are general, are worked out by software and can be wrong for you. Flips, handstands, rings and heavy lifts are advanced: learn them from a qualified coach, with a spotter and the right equipment. You choose what to attempt, and you do it at your own risk.</p>
       <h2>Who can use it</h2>
-      <p>You must be at least 13, or the older minimum age for online services where you live. If you are under 18, a parent or guardian must agree to these terms for you.</p>
+      <p>You must be at least 13, or the older minimum age for online services where you live. If you are under 18, a parent or guardian must agree to these terms for you. You confirm this once, when you create an account or look around as a guest. We don’t ask for or keep your age or date of birth.</p>
       <h2>Your account and data</h2>
       <p>Keep your password private and use your own email address. Your data belongs to you. You let us store and process it only to run the app for you. Keep your own export of anything you can’t afford to lose.</p>
       <h2>What you send us</h2>

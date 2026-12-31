@@ -7,7 +7,7 @@ export const KEY = 'sb_publishable_NkVIKi-ITHr3LbM61byd1w_idOFBYas';
 const SESSION_KEY = 'calicoach-session-v1';
 
 /** Version of the Terms and Privacy Policy that a new account agrees to. Change it together with the text in Legal.tsx. */
-export const LEGAL_VERSION = '2026-12-30';
+export const LEGAL_VERSION = '2026-12-31';
 
 interface Tokens { access_token: string; refresh_token: string; expires_at: number; email: string | null; recovery?: boolean }
 export interface Auth { status: 'boot' | 'out' | 'in'; id: string | null; email: string | null; recovery: boolean; notice: string }
@@ -139,7 +139,7 @@ export async function signIn(email: string, password: string): Promise<Result> {
   return r;
 }
 export async function signUp(email: string, password: string): Promise<Result<{ confirm: boolean }>> {
-  const r = await call<Partial<Parameters<typeof store>[0]>>('/auth/v1/signup?redirect_to=' + here(), { body: { email, password, data: { legal_version: LEGAL_VERSION, agreed_terms_and_age: true, agreed_health_data: true, agreed_at: new Date().toISOString() } } });
+  const r = await call<Partial<Parameters<typeof store>[0]>>('/auth/v1/signup?redirect_to=' + here(), { body: { email, password, data: { legal_version: LEGAL_VERSION, agreed_terms: true, agreed_health_data: true, agreed_at: new Date().toISOString() } } });
   if (!r.ok) return r;
   if (r.data.access_token && r.data.refresh_token) { store(r.data as Parameters<typeof store>[0]); return { ok: true, data: { confirm: false } }; }
   const again = await signIn(email, password);
