@@ -173,7 +173,16 @@ describe('body weight, validation and import', () => {
     deleteWeight(s, '2026-12-10'); expect(s.profile.weightKg).toBe(73);
   });
   it('keeps numbers in sensible ranges', () => {
-    expect(check('reps', 501)).toMatch(/between 0 and 500/); expect(check('reps', 12)).toBeNull();
+    expect(check('reps', 501)).toMatch(/between 1 and 500/); expect(check('reps', 12)).toBeNull();
+    // A set that was done has at least 1 rep or 1 second, and reps are whole.
+    for (const v of [0, -1]) { expect(check('reps', v)).toMatch(/between 1 and 500/); expect(check('sec', v)).toMatch(/between 1 and 3600 s/); }
+    expect(check('reps', 3.7)).toBe('Reps must be a whole number.'); expect(check('reps', 1)).toBeNull(); expect(check('sec', 1)).toBeNull();
+  });
+  it('still loads older saves and imports that hold a 0 or a decimal', () => {
+    const sets = [{ done: true, reps: 0 }, { done: true, reps: 3.7 }, { done: true, reps: 8 }];
+    const raw = JSON.parse(JSON.stringify({ ...blankState(), setupDone: true, logs: [{ id: 'a', date: '2026-12-01', title: 'x', kind: 'x', entries: [{ exId: 'pushup', sets }] }], weights: [{ id: 'w', date: '2026-12-01', title: 'x', entries: [{ id: 'e', name: 'Barbell bench press', sets: [{ reps: 0, kg: 60 }, { reps: 8, kg: 62.5 }] }] }] }));
+    const res = parseImport(JSON.stringify({ data: raw })); expect('error' in res).toBe(false);
+    for (const x of [raw, (res as { state: unknown }).state]) { const s = normalize(x, false); expect(s.logs[0].entries[0].sets).toEqual(sets); expect(s.weights![0].entries[0].sets.length).toBe(2); }
     expect(check('weightKg', 20)).toMatch(/between 30 and 250/); expect(check('km', 101)).toMatch(/between/); expect(check('km', null)).toMatch(/Enter a number/);
   });
   it('accepts its own export and rejects damaged files', () => {

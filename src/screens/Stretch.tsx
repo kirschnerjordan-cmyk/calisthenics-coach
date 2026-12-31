@@ -204,8 +204,9 @@ export function StretchRun({ id }: { id: string }) {
     });
     if (changed.length) update(s => { for (const [sid, kg] of changed) { if (kg) s.stretchKg[sid] = kg; else delete s.stretchKg[sid]; } });
   };
-  /** The first `n` steps with the reps the person really did. A set entered as 0 was not done. */
-  const doneTo = (n: number) => list.slice(0, n).flatMap((x, i) => {
+  /** The first `n` steps with the reps the person really did. A skipped set holds 0 and was not done. */
+  const doneTo = (n: number, skipped = -1) => list.slice(0, n).flatMap((x, i) => {
+    if (i === skipped) return [];
     if (!x.reps) return [x];
     const v = Math.round(num(repsAt(i)) ?? x.reps);
     return v > 0 ? [{ ...x, reps: v }] : [];
@@ -214,18 +215,18 @@ export function StretchRun({ id }: { id: string }) {
   const now = useNow(running && timed && left == null);
   const msLeft = left ?? end - now;
 
-  const goTo = (i: number) => {
+  const goTo = (i: number, skipped = false) => {
     // Going on checks what was typed; going back never traps anyone.
-    const bad = i > idx && step?.reps ? check('reps', num(repsAt(idx))) : null;
+    const bad = i > idx && !skipped && step?.reps ? check('reps', num(repsAt(idx))) : null;
     setRepErr(bad);
     const w = step ? weightOf(step.s.id).trim() : '', typedKg = w && w !== '0' ? num(w) : null;
-    const badW = i > idx && w && w !== '0' ? check('kg', typedKg == null ? null : wIn(typedKg, u), u) : null;
+    const badW = i > idx && !skipped && w && w !== '0' ? check('kg', typedKg == null ? null : wIn(typedKg, u), u) : null;
     setWeightErr(badW);
     if (bad || badW) return;
     // A set counted in reps ends when the person says so; a timed one rings by itself when the clock runs out.
-    if (i > idx && step?.reps && S.settings.sound) setDoneSound(S.settings.volume);
+    if (i > idx && !skipped && step?.reps && S.settings.sound) setDoneSound(S.settings.volume);
     saveWeights();
-    if (i >= list.length) { setGained(markStretched(doneTo(list.length))); confetti(110); setIdx(list.length); return; }
+    if (i >= list.length) { setGained(markStretched(doneTo(list.length, skipped ? idx : -1))); confetti(110); setIdx(list.length); return; }
     setIdx(i); setEnd(Date.now() + list[i].sec * 1000); setLeft(null);
   };
   useEffect(() => {
@@ -256,6 +257,8 @@ export function StretchRun({ id }: { id: string }) {
 
   const next = list[idx + 1];
   const demo = stretchDemo(step.s.id, step.s.n, step.s.fig), kg = S.stretchKg[step.s.id];
+  /** Moves on without counting this set. */
+  const skipSet = () => { setTyped({ ...typed, [idx]: '0' }); goTo(idx + 1, true); };
   const togglePause = () => { if (left != null) { setEnd(Date.now() + left); setLeft(null); } else setLeft(Math.max(0, end - Date.now())); };
   return (
     <main className="screen runner">
@@ -276,13 +279,13 @@ export function StretchRun({ id }: { id: string }) {
         {step.s.cue && <p>{step.s.cue}</p>}
         {!timed && <>
           <Stopwatch key={idx} />
-          <Stepper label={step.side ? `Reps done, ${sideName(step)!.toLowerCase()}` : 'Reps done'} value={repsAt(idx)} onChange={v => { setTyped({ ...typed, [idx]: v }); setRepErr(null); }} step={1} error={repErr} />
+          <Stepper label={step.side ? `Reps done, ${sideName(step)!.toLowerCase()}` : 'Reps done'} value={repsAt(idx)} onChange={v => { setTyped({ ...typed, [idx]: v }); setRepErr(null); }} step={1} min={1} error={repErr} />
         </>}
         {(!timed || !!kg || needsWeight(step.s.n)) && <Stepper key={step.s.id} label={needsWeight(step.s.n) ? `Weight (${u.w})` : `Weight (${u.w}), if any`} value={weightOf(step.s.id)}
           onChange={v => { setWeights({ ...weights, [step.s.id]: v }); setWeightErr(null); }} step={u.w === 'lb' ? 5 : 2.5} error={weightErr} />}
         <div className="grid3">
           <Btn onClick={() => goTo(Math.max(0, idx - 1))} disabled={idx === 0}>Back</Btn>
-          {timed ? <Btn onClick={togglePause}>{left != null ? 'Resume' : 'Pause'}</Btn> : <span />}
+          {timed ? <Btn onClick={togglePause}>{left != null ? 'Resume' : 'Pause'}</Btn> : <Btn onClick={skipSet}>Skip</Btn>}
           <Btn kind="pri" onClick={() => goTo(idx + 1)}>{next ? 'Next' : 'Finish'}</Btn>
         </div>
       </section>

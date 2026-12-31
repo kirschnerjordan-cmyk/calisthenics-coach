@@ -408,7 +408,8 @@ def _(t):
     card = t.p.get_by_role('region', name='Shoulder rehab'); expect(card.locator('.stretchlist li')).to_have_count(3); expect(card).to_contain_text('10 reps × 2')
     t.see('Shoulder rehab'); t.click('Start Shoulder rehab'); t.see('1 of 4'); t.see('Sleeper stretch'); t.see('Lie on the sore side.')
     t.click('Next', True); t.see('Cat-cow'); t.click('Next', True); t.see('10 reps'); t.see('Set 1 of 2'); expect(t.b('Pause', True)).to_have_count(0)
-    t.click('Start timer'); t.p.wait_for_timeout(1300); t.click('Stop', True); assert t.p.get_by_role('timer').inner_text() != '0:00', 'stopwatch did not run'; t.fill('Reps done', '7')
+    t.click('Start timer'); t.p.wait_for_timeout(1300); t.click('Stop', True); assert t.p.get_by_role('timer').inner_text() != '0:00', 'stopwatch did not run'; t.fill('Reps done', '0'); t.click('Next', True); expect(t.p.locator('.stepper .err')).to_contain_text('between 1 and 500'); t.see('Set 1 of 2')
+    t.click('Skip', True); t.see('Set 2 of 2'); t.click('Back', True); t.see('Set 1 of 2'); t.fill('Reps done', '7')
     t.click('Next', True); t.see('Set 2 of 2'); t.click('Finish'); t.see('+50 XP'); t.click('Back to Home'); t.see('This week')
     t.section('Stretch'); t.click('Edit Shoulder rehab'); t.click('Edit Sleeper stretch'); t.fill('Stretch name', 'Sleeper hold'); t.click('Save stretch'); expect(t.b('Save routine')).to_be_visible(timeout=90000); t.click('Save routine'); expect(t.p.get_by_role('region', name='Shoulder rehab')).to_contain_text('Sleeper hold', timeout=30000)
     t.click('Delete Shoulder rehab'); t.see('Routine deleted.'); t.click('Undo'); t.see('Shoulder rehab'); assert not t.overflow()
@@ -996,11 +997,22 @@ def _(t):
     got = t.p.get_by_label('Seconds held', exact=True).input_value(); assert got != before and 2 <= int(got) <= 5, (before, got)
     t.click('Exit'); one('pistol squat', 'Pistol squats?'); t.see('Left leg, then right leg'); expect(t.b('Start timer')).to_have_count(0)
 
+@test('workout: a set of 0 or a part of a rep is not counted, and the message is under the field')
+def _(t):
+    t.guest(); t.click('Start workout'); box = t.p.locator('.stepper input').first; box.fill('0'); t.click('Done set')
+    err = t.p.locator('.stepper .err'); expect(err).to_have_count(1); expect(err).to_contain_text('between 1 and 500'); expect(box).to_have_attribute('aria-invalid', 'true')
+    box.fill('3.7'); t.click('Done set'); expect(err).to_have_text('Reps must be a whole number.')
+    box.fill('2'); less = t.p.get_by_role('button', name='Less reps done'); less.click(); less.click(); expect(box).to_have_value('1'); t.click('Done set'); t.see('Rest')
+
 @test('weights: something that is not a number is pointed out, not dropped')
 def _(t):
     t.guest(); t.p.goto(BASE + '#/weights'); t.click('Start an empty session'); t.p.get_by_label('Find an exercise').fill('barbell bench press')
     t.p.locator('.liftpick').first.click(); t.fill('Barbell bench press set 1 reps', '8'); t.fill('Barbell bench press set 1 weight', '60'); t.fill('Barbell bench press set 2 reps', 'eight')
-    t.click('Finish and save'); t.see('Set 2 of Barbell bench press has something that isn’t a number'); t.fill('Barbell bench press set 2 reps', '8'); t.click('Finish and save'); t.see('Session saved: 1 lift, 2 sets')
+    t.click('Finish and save'); box = t.p.get_by_label('Barbell bench press set 2 reps'); err = t.sheet().locator('.liftcard .err')
+    expect(err).to_have_text('Enter a number for reps.'); expect(box).to_be_focused(); expect(box).to_have_attribute('aria-invalid', 'true')
+    for typed, says in [('0', 'between 1 and 500'), ('3.7', 'whole number')]:
+        box.fill(typed); expect(err).to_have_count(0); t.p.get_by_role('button', name=re.compile('Barbell bench press set 2 done')).click(); expect(err).to_contain_text(says)
+    box.fill('8'); t.click('Finish and save'); t.see('Session saved: 1 lift, 2 sets')
 
 @test('weights: the added lifts play their own figure')
 def _(t):

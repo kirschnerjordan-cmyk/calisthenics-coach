@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { data, gymDraftKey, restore, update, useS } from '../engine/store';
 import { auth } from '../cloud/auth';
 import { NO_REFERENCE, sendMoveRequest, youtubeLink } from '../cloud/requests';
 import { addDays, fmtShort, isDate, todayStr, uid } from '../engine/dates';
 import { deleteWeightLog, deletePlan, lastSets, liftHistory, liftsLogged, REST_CHOICES, restFor, savePlan, saveWeightLog, setCount, SPLITS, volumeOf } from '../engine/weights';
 import { addMyLift, findLift, GEAR, GROUPS, KINDS, liftHow, liftLine, LIFTS, removeMyLift, searchLifts, WITH_VIDEO, type Gear, type Group, type Kind } from '../engine/lifts';
-import { num } from '../engine/validate';
+import { check, num } from '../engine/validate';
 import { hms, wIn, wOut } from '../engine/units';
 import { createStore, readJSON, writeJSON } from '../engine/tiny';
 import { toast } from '../ui/toast';
@@ -215,10 +215,23 @@ function RestBar({ rest, onChange }: { rest: NonNullable<Draft['rest']>; onChang
   );
 }
 
+/** The one field of a set that needs fixing, and why. */
+interface Bad { row: string; set: number; field: 'reps' | 'kg'; msg: string }
+/** Checks one set as typed. A set that counts has at least 1 rep; the weight can be left out. */
+function wrongSet(reps: string, kg: string, u: Units): Pick<Bad, 'field' | 'msg'> | null {
+  const r = check('reps', num(reps)); if (r) return { field: 'reps', msg: r };
+  if (!kg.trim()) return null;
+  const n = num(kg), w = n == null ? null : wIn(n, u);
+  if (w == null) return { field: 'kg', msg: 'Enter a number for weight.' };
+  return w < 0 || w > 1000 ? { field: 'kg', msg: `Weight must be between 0 and ${u.w === 'lb' ? '2,200 lb' : '1,000 kg'}.` } : null;
+}
+const setId = (row: string, j: number, field: string) => `s-${row}-${j}-${field}`;
+
 /** The session form. Each lift shows last time's sets; tick a set when it's done and the rest timer starts. */
 function LogSheet({ d, onClose }: { d: Draft; onClose: () => void }) {
   const S = useS(), u = S.settings.units;
   const [err, setErr] = useState<string | null>(null);
+  const [bad, setBad] = useState<Bad | null>(null);
   const [dayErr, setDayErr] = useState<string | null>(null);
   const [picking, setPicking] = useState(!d.editId && !d.rows.length);
   const [info, setInfo] = useState<string | null>(null);
@@ -239,12 +252,19 @@ function LogSheet({ d, onClose }: { d: Draft; onClose: () => void }) {
     setRows(rs => (rs.some(r => r.name.toLowerCase() === name.toLowerCase()) ? rs : [...rs, rowFor(name, S.weights || [], u, d.editId || undefined)]));
     setPicking(false); setErr(null);
   };
+  /** Shows what is wrong with a set under its field and puts the cursor there. False when the set is fine. */
+  const wrong = (row: string, set: number, reps: string, kg: string) => {
+    const w = wrongSet(reps, kg, u);
+    setBad(w && { row, set, ...w });
+    if (w) document.getElementById(setId(row, set, w.field))?.focus();
+    return !!w;
+  };
   /** Ticking a set fills empty boxes from last time and starts the rest for that lift. */
   const tick = (i: number, j: number) => {
     const r = rows[i], x = r.sets[j];
     if (x.done) { patchSet(i, j, { done: false }); return; }
     const reps = x.reps || x.last?.reps || '', kg = x.kg || x.last?.kg || '';
-    if (!reps && !kg) { setErr(`Type the reps or weight for set ${j + 1} of ${r.name} first.`); return; }
+    if (wrong(r.id, j, reps, kg)) return;
     setErr(null);
     if (S.settings.sound) setDoneSound(S.settings.volume);
     const sec = restFor(S, r.name), cur = draft.get()!;
@@ -258,22 +278,15 @@ function LogSheet({ d, onClose }: { d: Draft; onClose: () => void }) {
     setDayErr(dErr);
     const entries = [];
     for (const r of rows) {
-      // Something typed that isn't a number would otherwise be dropped without a word.
-      const odd = r.sets.findIndex(x => [x.reps, x.kg].some(v => v.trim() && num(v) == null));
-      if (odd >= 0) { setErr(`Set ${odd + 1} of ${r.name} has something that isn’t a number. Fix it, then save.`); return; }
       // A set counts when it was ticked, or when something was typed into it.
-      const sets = r.sets.filter(x => x.done || x.reps.trim() || x.kg.trim()).map(x => {
-        const reps = num(x.reps), kgIn = num(x.kg);
-        return { reps, kg: kgIn == null ? null : Math.round(wIn(kgIn, u) * 100) / 100 };
-      }).filter(x => x.reps != null || x.kg != null);
+      const counts = (x: Set_) => x.done || !!x.reps.trim() || !!x.kg.trim();
+      if (r.sets.some((x, j) => counts(x) && wrong(r.id, j, x.reps, x.kg))) { setErr(null); return; }
+      const sets = r.sets.filter(counts).map(x => { const kgIn = num(x.kg); return { reps: num(x.reps), kg: kgIn == null ? null : Math.round(wIn(kgIn, u) * 100) / 100 }; });
       if (!sets.length) continue;
-      if (sets.some(x => (x.reps != null && (x.reps < 0 || x.reps > 500 || !Number.isInteger(x.reps))) || (x.kg != null && (x.kg < 0 || x.kg > 1000)))) {
-        setErr(`Reps must be whole numbers up to 500, and weights up to ${u.w === 'lb' ? '2,200 lb' : '1,000 kg'}.`); return;
-      }
       entries.push({ id: r.id, name: r.name.trim().slice(0, 60), sets });
     }
-    if (!entries.length) { setErr(rows.length ? 'Tick the sets you did, or type the reps or weight.' : 'Add a lift first.'); return; }
-    setErr(null);
+    if (!entries.length) { setErr(rows.length ? 'Tick the sets you did, or type the reps.' : 'Add a lift first.'); return; }
+    setErr(null); setBad(null);
     if (dErr) return;
     const log: WeightLog = { id: d.editId || uid(), date: d.day, title: d.title.trim().slice(0, 40) || 'Gym session', entries };
     update(st => saveWeightLog(st, log));
@@ -314,15 +327,16 @@ function LogSheet({ d, onClose }: { d: Draft; onClose: () => void }) {
                 <IconBtn n="trash" label={`Remove ${r.name}`} onClick={() => removeRow(i)} />
               </div>
               <div className="row small muted setrow" aria-hidden="true"><span className="setno">Set</span><span className="grow">Reps</span><span className="grow">Weight ({unit})</span><span className="setx">Done</span><span className="setx" /></div>
-              {r.sets.map((x, j) => (
-                <div key={j} className={`row setrow${x.done ? ' done' : ''}`}>
+              {r.sets.map((x, j) => { const e = bad?.row === r.id && bad.set === j ? bad : null, inp = (f: Bad['field']) => ({ id: setId(r.id, j, f), 'aria-invalid': e?.field === f || undefined, 'aria-describedby': e?.field === f ? setId(r.id, j, 'err') : undefined }); return <Fragment key={j}>
+                <div className={`row setrow${x.done ? ' done' : ''}`}>
                   <span className="num setno">{j + 1}</span>
-                  <input className="inp num grow" inputMode="numeric" aria-label={`${r.name} set ${j + 1} reps`} placeholder={x.last?.reps || 'reps'} value={x.reps} onChange={e => patchSet(i, j, { reps: e.target.value })} />
-                  <input className="inp num grow" inputMode="decimal" aria-label={`${r.name} set ${j + 1} weight in ${unit}`} placeholder={x.last?.kg || unit} value={x.kg} onChange={e => patchSet(i, j, { kg: e.target.value })} />
+                  <input {...inp('reps')} className="inp num grow" inputMode="numeric" aria-label={`${r.name} set ${j + 1} reps`} placeholder={x.last?.reps || 'reps'} value={x.reps} onChange={e => { setBad(null); patchSet(i, j, { reps: e.target.value }); }} />
+                  <input {...inp('kg')} className="inp num grow" inputMode="decimal" aria-label={`${r.name} set ${j + 1} weight in ${unit}`} placeholder={x.last?.kg || unit} value={x.kg} onChange={e => { setBad(null); patchSet(i, j, { kg: e.target.value }); }} />
                   <button type="button" className={`tick${x.done ? ' on' : ''}`} aria-pressed={x.done} aria-label={`${r.name} set ${j + 1} done${lastText(x) && !x.done ? `. Last time ${lastText(x)}` : ''}`} onClick={() => tick(i, j)}><Icon n="check" /></button>
-                  <IconBtn n="x" label={`Remove set ${j + 1} of ${r.name}`} onClick={() => removeSet(i, j)} />
+                  <IconBtn n="x" label={`Remove set ${j + 1} of ${r.name}`} onClick={() => { setBad(null); removeSet(i, j); }} />
                 </div>
-              ))}
+                {e && <p className="err" id={setId(r.id, j, 'err')} role="alert">{e.msg}</p>}
+              </Fragment>; })}
               <div className="row between wrap liftfoot">
                 <Btn small onClick={() => addSet(i)}><Icon n="plus" size={16} />Add set</Btn>
                 <label className="restpick small muted">Rest

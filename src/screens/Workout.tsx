@@ -14,8 +14,8 @@ import { confetti } from '../ui/confetti';
 import { Bar, Btn, Empty, Icon, IconBtn, Sheet, go, useNow } from '../ui/kit';
 import type { State } from '../engine/types';
 
-export function Stepper({ label, value, onChange, step, error }: { label: string; value: string; onChange: (v: string) => void; step: number; error: string | null }) {
-  const bump = (d: number) => onChange(String(Math.max(0, Math.round(((num(value) || 0) + d) * 10) / 10)));
+export function Stepper({ label, value, onChange, step, min = 0, error }: { label: string; value: string; onChange: (v: string) => void; step: number; min?: number; error: string | null }) {
+  const bump = (d: number) => onChange(String(Math.max(min, Math.round(((num(value) || 0) + d) * 10) / 10)));
   return (
     <div className="stepper">
       <label htmlFor={label}>{label}</label>
@@ -116,7 +116,7 @@ function SetCard({ a, S, onFinish }: { a: Active; S: State; onFinish: () => void
       {/* The clock fills in the seconds as it runs, so a hold never has to be counted in the head. */}
       {time && <Stopwatch key={`${a.idx}-${setNo}`} onTime={sec => { setVal(String(sec)); setErrs({ val: null, load: null }); }} />}
       <div className={loadKey ? 'grid2' : ''}>
-        <Stepper label={time ? 'Seconds held' : 'Reps done'} value={val} onChange={setVal} step={time ? 5 : 1} error={errs.val} />
+        <Stepper label={time ? 'Seconds held' : 'Reps done'} value={val} onChange={setVal} step={time ? 5 : 1} min={1} error={errs.val} />
         {loadKey && <Stepper label={loadKey === 'assistKg' ? `Help (${u.w})` : optional ? `Weight (${u.w}), if any` : `Added weight (${u.w})`} value={load} onChange={setLoad} step={u.w === 'lb' ? 5 : 2.5} error={errs.load} />}
       </div>
       <Btn kind="pri" block className="big" onClick={done}>Done set</Btn>

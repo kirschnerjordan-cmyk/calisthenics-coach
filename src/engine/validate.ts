@@ -2,9 +2,10 @@ import { isDate } from './dates';
 import type { State, Units } from './types';
 import { METRIC, dOut, fmtH, wOut } from './units';
 
-// Sensible ranges for everything a person can type in.
+// Sensible ranges for everything a person can type in. A set that was done has at least 1 rep or 1 second.
+// These are only checked when something is typed: older saves and imports that hold a 0 or a decimal still load.
 export const RANGE = {
-  reps: [0, 500], sec: [0, 3600], kg: [0, 500], weightKg: [30, 250], heightCm: [100, 250], km: [0.01, 100], durSec: [1, 86400],
+  reps: [1, 500], sec: [1, 3600], kg: [0, 500], weightKg: [30, 250], heightCm: [100, 250], km: [0.01, 100], durSec: [1, 86400],
 } as const;
 const LABEL: Record<keyof typeof RANGE, string> = { reps: 'Reps', sec: 'Seconds', kg: 'Weight', weightKg: 'Body weight', heightCm: 'Height', km: 'Distance', durSec: 'Duration' };
 const UNIT: Record<keyof typeof RANGE, string> = { reps: '', sec: ' s', kg: ' kg', weightKg: ' kg', heightCm: ' cm', km: ' km', durSec: ' s' };
@@ -18,6 +19,7 @@ export function check(kind: keyof typeof RANGE, v: number | null, u: Units = MET
       : kind === 'heightCm' && u.h === 'ft' ? [fmtH(lo, u), fmtH(hi, u), ''] : [lo, hi, UNIT[kind]];
     return `${LABEL[kind]} must be between ${show[0]} and ${show[1]}${show[2]}.`;
   }
+  if (kind === 'reps' && !Number.isInteger(v)) return 'Reps must be a whole number.';
   return null;
 }
 export const num = (s: string): number | null => (s.trim() === '' || isNaN(+s.replace(',', '.')) ? null : +s.replace(',', '.'));
