@@ -1,7 +1,7 @@
 """FlexIQ end-to-end QA. Clicks every screen, button and input as a guest and as a signed-in user,
 against a fake Supabase server, on a normal, a slow and an offline connection.
 Usage: python3 qa.py [filter]"""
-import base64, json, re, sys, time, traceback, threading, http.server, functools, os
+import base64, datetime, json, re, sys, time, traceback, threading, http.server, functools, os, urllib.parse
 from playwright.sync_api import sync_playwright, expect, TimeoutError as PWTimeout
 
 ROOT = os.environ.get('SITE', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -86,8 +86,14 @@ class FakeSupabase:
         if path.startswith('/auth/v1/logout'): return route.fulfill(status=204, body='')
         if path.startswith('/auth/v1/user'): return ok({'email': 'jordan@test.dev'})
         if path.startswith('/rest/v1/user_state'):
-            if m == 'GET': return ok([{'data': self.rows[sub]}] if sub in self.rows else [])
-            self.rows[body['user_id']] = body['data']; return route.fulfill(status=201, body='')
+            stamp = lambda: datetime.datetime.fromtimestamp((self.rows[sub].get('updatedAt') or 0) / 1000, datetime.timezone.utc).isoformat()
+            if m == 'GET': return ok([{'data': self.rows[sub], 'updated_at': stamp()}] if sub in self.rows else [])
+            # like the real table: an update only lands on the version it names, and a first save never replaces a row
+            if m == 'PATCH':
+                want = urllib.parse.unquote(re.search(r'updated_at=eq\.([^&]+)', path).group(1))
+                if sub not in self.rows or want != stamp(): return ok([])
+            elif sub in self.rows: return ok([], 200)
+            self.rows[sub] = body['data']; return ok([{'user_id': sub}], 200 if m == 'PATCH' else 201)
         if path.startswith('/rest/v1/move_requests'): self.requests.append(body); return route.fulfill(status=201, body='')
         if path.startswith('/rest/v1/rpc/admin_list_move_requests'): return ok(self.waiting) if sub == 'u-admin' else route.fulfill(status=403, json={'code': '42501', 'message': 'not allowed'})
         if path.startswith('/rest/v1/rpc/admin_set_move_request'):
@@ -101,7 +107,6 @@ class FakeSupabase:
         if path.startswith('/rest/v1/rpc/delete_account'): self.rows.pop(sub, None); return route.fulfill(status=204, body='')
         return ok({'message': 'unknown'}, 404)
 
-import datetime
 FIXED = datetime.datetime(2026, 12, 27, 17, 0, tzinfo=datetime.timezone.utc)
 RESULTS = []
 def record(name, ok, detail=''):
@@ -849,7 +854,7 @@ def _(t):
 
 @test('data: a full device warns instead of losing changes silently')
 def _(t):
-    t.signin(); t.see('Hi, Jordan'); t.p.evaluate("(() => { let s = 'x'.repeat(1 << 20); for (let i = 0; s.length; i++) { try { localStorage.setItem('fill' + i, s); } catch { s = s.slice(0, s.length >> 1); } } })()")
+    t.signin(); t.see('Hi, Jordan'); expect(t.p.locator('.pill').first).to_contain_text('Saved'); t.p.evaluate("(() => { localStorage.removeItem('calicoach-synced-u-jordan'); let s = 'x'.repeat(1 << 20); for (let i = 0; s.length; i++) { try { localStorage.setItem('fill' + i, s); } catch { s = s.slice(0, s.length >> 1); } } })()")
     t.p.get_by_role('link', name='Progress').click(); t.click('Add weigh-in'); t.fill('Body weight (kg)', '70'); t.click('Save weigh-in'); t.see('out of storage')
 
 @test('data: ten years of training loads, and an oversized save is not sent')
@@ -861,9 +866,26 @@ def _(t):
     t0 = time.time()
     for tab in ['Skills', 'Cardio', 'Progress', 'Profile']: t.section(tab); expect(t.p.locator('h1')).to_be_visible(); t.p.wait_for_timeout(50)
     assert time.time() - t0 < 8, 'too slow with ten years of data'
-    puts = len([c for c in t.fake.calls if c == ('POST', '/rest/v1/user_state')])
+    sends = lambda: len([c for c in t.fake.calls if c[0] in ('POST', 'PATCH') and c[1] == '/rest/v1/user_state']); puts = sends()
     t.p.locator('input[type=file]').set_input_files({'name': 'big.json', 'mimeType': 'application/json', 'buffer': json.dumps({**base, 'logs': [{**l, 'title': 'x' * 200} for l in logs]}).encode()})
-    t.see('too large to sync'); assert len([c for c in t.fake.calls if c == ('POST', '/rest/v1/user_state')]) == puts
+    t.see('too large to sync'); assert sends() == puts
+
+@test('sync: two devices, one of them offline, each log a workout, and a delete meets an edit')
+def _(t):
+    t.signin(); t.see('Hi, Jordan'); saved = lambda p: expect(p.locator('.pill').first).to_contain_text('Saved', timeout=20000); saved(t.p)
+    ctx = t.p.context.browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); ctx.route(API + '/**', t.fake.handle)
+    two = ctx.new_page(); two.clock.set_system_time(FIXED); two.goto(BASE); two.get_by_label(re.compile('^Email')).fill('jordan@test.dev'); two.locator('input[type=password]').fill('password123'); two.get_by_role('button', name='Sign in', exact=True).last.click(); expect(two.get_by_text('Hi, Jordan')).to_be_visible(); saved(two)
+    def gym(p, title):
+        p.evaluate("location.hash = '/weights'"); p.get_by_role('button', name='Start an empty session').click(); p.get_by_label('Find an exercise').fill('barbell bench press'); p.locator('.liftpick').first.click()
+        p.get_by_label('Session name').fill(title); p.get_by_label('Barbell bench press set 1 reps').fill('5'); p.get_by_role('button', name='Finish and save').click(); expect(p.get_by_text('Session saved').first).to_be_visible()
+    ctx.set_offline(True); gym(two, 'Offline one'); gym(t.p, 'Online one'); saved(t.p)
+    ctx.set_offline(False); expect(two.get_by_text('They were put together').first).to_be_visible(timeout=20000); saved(two); assert sorted(w['title'] for w in t.fake.rows['u-jordan']['weights']) == ['Offline one', 'Online one']
+    t.p.reload(); saved(t.p)
+    for p in (t.p, two): p.evaluate("location.hash = '/weights'"); expect(p.get_by_text('Offline one').first).to_be_visible(); expect(p.get_by_text('Online one').first).to_be_visible()
+    # deleted here while the other device, offline, logs something else: it does not come back
+    ctx.set_offline(True); t.p.evaluate("location.hash = '/'"); t.p.locator('nav.week button.today').click(); t.sheet().get_by_role('button', name='Delete this gym session').first.click(); t.see('Gym session deleted.'); t.close_sheet(); t.p.wait_for_timeout(1500); saved(t.p)
+    left = [w['title'] for w in t.fake.rows['u-jordan']['weights']]; assert len(left) == 1, left
+    gym(two, 'Third one'); ctx.set_offline(False); two.wait_for_timeout(2500); saved(two); assert sorted(w['title'] for w in t.fake.rows['u-jordan']['weights']) == sorted(left + ['Third one']); ctx.close()
 
 @test('privacy: a live session and an unfinished gym session never reach the next person on the device')
 def _(t):

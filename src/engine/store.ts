@@ -16,6 +16,8 @@ const LEGACY_KEY = 'calicoach-state-v1';
 const PREFS_KEY = 'calicoach-prefs-v1';
 const stateKey = (who: string) => `calicoach-user-${who}`;
 const activeKey = (who: string) => `calicoach-active-${who}`;
+/** The last copy this device and the cloud agreed on (see cloud/sync.ts). */
+export const syncedKey = (who: string) => `calicoach-synced-${who}`;
 /** Where an account's unfinished gym session is kept on this device. */
 export const gymDraftKey = (who: string) => `calicoach-wdraft-${who}`;
 
@@ -55,7 +57,10 @@ export function normalize(raw: unknown, sample: boolean): State {
 
 /** Saves on this device and says so plainly when the browser is out of space. */
 function save(who: string | null, s: State) {
-  if (who && !writeJSON(stateKey(who), s)) toast('This device is out of storage, so the last change may be lost when you close the app. Export your data from Profile, then free up space.', { error: true });
+  if (!who || writeJSON(stateKey(who), s)) return;
+  // The last synced copy only helps with joining two devices, so it makes room for the real data first.
+  writeJSON(syncedKey(who), null);
+  if (!writeJSON(stateKey(who), s)) toast('This device is out of storage, so the last change may be lost when you close the app. Export your data from Profile, then free up space.', { error: true });
 }
 
 function loadState(who: string | null): State {
@@ -127,7 +132,7 @@ export function resetAll(): State {
 /** Removes an account's copy from this device (after the account is deleted). */
 export function wipeAccount(id: string) {
   // The unfinished gym session and the copy kept from the earlier version of the site go too, so nothing of the account stays behind.
-  for (const k of [stateKey(id), activeKey(id), gymDraftKey(id), 'calicoach-legacy-backup']) writeJSON(k, null);
+  for (const k of [stateKey(id), activeKey(id), gymDraftKey(id), syncedKey(id), 'calicoach-legacy-backup']) writeJSON(k, null);
 }
 
 // ---------- preferences kept on this device only ----------

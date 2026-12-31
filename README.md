@@ -60,7 +60,7 @@ The repository, the live path and the saved-data keys (`calicoach-*`, `goalrep-d
 ## Layout
 
 - `src/engine` – the one data model and everything derived from it: types, store (guest and account data kept apart), training rules and skill tree, weekly plan, the starting check (`baseline.ts`), steps for new skills (`skillbuild.ts`), units, stats, validation.
-- `src/cloud` – accounts and sync over the Supabase REST API. Local first, queued while offline, most recent edit wins.
+- `src/cloud` – accounts and sync over the Supabase REST API. Local first, queued while offline. When two devices both changed things, `src/engine/merge.ts` joins them item by item against the last synced copy; for a single setting the newest wins.
 - `src/screens` – Sign-in, Setup, Home, Workout (runner), Build (your own workout), Skills (tree), Cardio, Weights (gym log and lift library), Stretch, Progress, Profile.
 - `src/ui` – shared components: icons, buttons, sheet, toasts with undo, the chart.
 - `public` – icons, web app manifest, service worker.
