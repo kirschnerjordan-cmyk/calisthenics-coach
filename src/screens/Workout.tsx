@@ -189,7 +189,7 @@ export default function Workout() {
       {/* The very next exercise is on the line under the progress bar, so this list starts with the one after it. */}
       {!paused && <UpNext rows={later} after={1} />}
       <Sheet open={leaving} onClose={() => setLeaving(false)} title="Leave this workout?">
-        <p className="muted">You have done {done} of {total} sets.</p>
+        <p className="muted">You have done {done} of {total} {total === 1 ? 'set' : 'sets'}.</p>
         <div className="actions col">
           <Btn kind="pri" block onClick={() => { setLeaving(false); finish(true); }}>Save progress and exit</Btn>
           <Btn kind="danger" block onClick={() => { discardWorkout(); go('/'); }}>Exit without saving</Btn>
@@ -197,7 +197,7 @@ export default function Workout() {
         </div>
       </Sheet>
       <Sheet open={!!other} onClose={stay} title="You have a workout in progress">
-        <p className="muted">“{a.title}” has {done} of {total} sets done. What should happen to it before “{other?.title}” starts?</p>
+        <p className="muted">“{a.title}” has {done} of {total} {total === 1 ? 'set' : 'sets'} done. What should happen to it before “{other?.title}” starts?</p>
         <div className="actions col">
           <Btn kind="pri" block onClick={stay}>Carry on with it</Btn>
           <Btn block onClick={() => { finishWorkout(true); other?.start(); }}>Save it and start the new one</Btn>

@@ -22,7 +22,7 @@ export function rxText(S: State, id: string, rx?: Rx): string {
   const t = isTimeEx(S, id);
   if (!rx) return t ? 'Hold as long as you can with good form' : 'As many clean reps as you can';
   const range = rx.lo === rx.hi ? `${rx.lo}` : `${rx.lo}–${rx.hi}`;
-  return t ? `Hold ${range} s` : `${range} reps`;
+  return t ? `Hold ${range} s` : repsText(range);
 }
 
 // ---------- plan ----------
@@ -121,8 +121,8 @@ export function nodeTarget(lv: SkillLevel, u: Units = METRIC): string {
   if (lv.note) return lv.note;
   const c = lv.c;
   if (!c || !lv.ex) return 'Mark it done when you can do it';
-  if (c.count) return `Practice it in ${c.count} workouts`;
-  const amount = c.sec ? `${c.sec} s hold` : `${c.reps || 1} ${c.reps === 1 ? 'clean rep' : 'reps'}`;
+  if (c.count) return `Practice it in ${c.count} ${c.count === 1 ? 'workout' : 'workouts'}`;
+  const amount = c.sec ? `${c.sec} s hold` : (c.reps || 1) === 1 ? '1 clean rep' : `${c.reps} reps`;
   const sets = c.sets ? `${c.sets} sets of ` : '';
   const load = c.kg ? ` with ${fmtW(c.kg, u)} added` : c.kgPct ? ` with ${c.kgPct}% of body weight added` : c.assistPct != null ? ` with help under ${c.assistPct}% of body weight` : '';
   return `${sets}${amount}${load}${c.sets ? '' : ' in one set'}`;

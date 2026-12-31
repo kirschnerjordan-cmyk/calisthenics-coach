@@ -1,10 +1,10 @@
 import { useId } from 'react';
 
-/** The FlexIQ mark: rainbow-bordered tile, progress ring with a check, and the name. The name is drawn as outlines so it needs no font. */
+/** The FlexIQ mark: rainbow-bordered tile, progress ring with a check, and the name. The name is drawn as outlines so it needs no font. An empty label marks it as decoration. */
 export function Logo({ size = 96, label = 'FlexIQ', mark = false }: { size?: number; label?: string; mark?: boolean }) {
   const id = useId();
   return (
-    <svg className="logo" width={size} height={size} viewBox="0 0 96 96" role="img" aria-label={label}>
+    <svg className="logo" width={size} height={size} viewBox="0 0 96 96" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#ff5e7e" /><stop offset=".3" stopColor="#ffb020" /><stop offset=".55" stopColor="#3ddc97" /><stop offset=".8" stopColor="#4cc9f0" /><stop offset="1" stopColor="#a78bfa" />

@@ -997,6 +997,25 @@ def _(t):
     got = t.p.get_by_label('Seconds held', exact=True).input_value(); assert got != before and 2 <= int(got) <= 5, (before, got)
     t.click('Exit'); one('pistol squat', 'Pistol squats?'); t.see('Left leg, then right leg'); expect(t.b('Start timer')).to_have_count(0)
 
+@test('display: the sign-in headline never splits a word, at any width')
+def _(t):
+    for w in [320, 390, 768, 1024, 1440]:
+        t.p.set_viewport_size({'width': w, 'height': 900}); t.open(); t.see('Master your'); t.p.evaluate('document.fonts.ready')
+        split = t.p.evaluate("""() => { const out = [], h = document.querySelector('.auth-brand h1'), walk = document.createTreeWalker(h, 4);
+          for (let n; (n = walk.nextNode());) for (const m of n.data.matchAll(/\\S+/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1) out.push(m[0]); }
+          return out; }""")
+        assert split == [], (w, split); assert not t.overflow(), w
+
+@test('display: one of a thing is singular, the logo is quiet, and lists of facts are valid')
+def _(t):
+    one = {'M1': {'n': 'Tiny', 'mine': True, 'items': [{'exId': 'pushup', 'sets': 1}]}}
+    _account(t, calDays=[], sessions=one, myDays={'0': 'M1'}, logs=[{'id': 'a', 'date': '2026-12-27', 'partial': True, 'title': 'x', 'kind': 'x', 'entries': [{'exId': 'pushup', 'sets': [{'done': True, 'reps': 1}]}]}])
+    t.see('1 exercise ·'); t.see('of 1 session'); body = t.p.locator('body'); expect(body).not_to_contain_text(re.compile(r'(?<![\d.])1 (exercises|sessions|sets|reps|workouts)\b'))
+    expect(t.p.locator('.brand svg.logo')).to_have_attribute('aria-hidden', 'true'); assert t.p.locator('.brand svg.logo').get_attribute('role') is None
+    t.p.get_by_role('link', name='Progress').click(); t.see('Sessions this month')
+    bad = t.p.evaluate("""() => [...document.querySelectorAll('dl')].flatMap(d => [...d.children].flatMap(c => c.tagName === 'DIV' ? [...c.children] : [c])).filter(e => !['DT', 'DD'].includes(e.tagName)).map(e => e.outerHTML.slice(0, 80))""")
+    assert bad == [], bad; t.p.get_by_role('button', name='See your history').click(); expect(t.sheet()).to_contain_text('Push-ups: 1 rep')
+
 @test('workout: a set of 0 or a part of a rep is not counted, and the message is under the field')
 def _(t):
     t.guest(); t.click('Start workout'); box = t.p.locator('.stepper input').first; box.fill('0'); t.click('Done set')

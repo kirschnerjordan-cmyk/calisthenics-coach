@@ -274,7 +274,7 @@ export function StretchRun({ id }: { id: string }) {
         {timed ? <>
           <p className="display timer num" role="timer" aria-live="off">{hms(Math.max(0, Math.ceil(msLeft / 1000)))}</p>
           <Bar value={step.sec - msLeft / 1000} max={step.sec} label="Time in this stretch" />
-        </> : <p className="display timer num">{step.reps} reps</p>}
+        </> : <p className="display timer num">{repsText(step.reps!)}</p>}
         {demo && <DemoPlayer key={demo.id} id={demo.id} label={step.s.n} />}
         {step.s.cue && <p>{step.s.cue}</p>}
         {!timed && <>
@@ -289,7 +289,7 @@ export function StretchRun({ id }: { id: string }) {
           <Btn kind="pri" onClick={() => goTo(idx + 1)}>{next ? 'Next' : 'Finish'}</Btn>
         </div>
       </section>
-      <UpNext rows={list.slice(idx + 1).map(x => ({ name: x.s.n, sub: [sideName(x), x.round, x.reps ? `${x.reps} reps` : `${x.sec} s`].filter(Boolean).join(' · ') }))} />
+      <UpNext rows={list.slice(idx + 1).map(x => ({ name: x.s.n, sub: [sideName(x), x.round, x.reps ? repsText(x.reps) : `${x.sec} s`].filter(Boolean).join(' · ') }))} />
     </main>
   );
 }

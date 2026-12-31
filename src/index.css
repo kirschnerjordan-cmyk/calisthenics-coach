@@ -280,9 +280,10 @@ details ol, details ul { list-style: revert; padding-left: 24px; display: flex; 
 
 /* ---------- sign-in and setup (identity moments) ---------- */
 .auth { min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: calc(32px + var(--safe-t)) 16px calc(32px + var(--safe-b)); display: flex; flex-direction: column; justify-content: center; gap: 32px; }
-.auth-brand { display: flex; flex-direction: column; gap: 16px; }
+/* The headline is sized to its column, so its longest word always fits on one line. */
+.auth-brand { container-type: inline-size; display: flex; flex-direction: column; gap: 16px; }
 .auth .logo { width: 96px; height: 96px; display: block; }
-.auth-brand .display { font-size: calc(var(--display) * 1.4); }
+.auth-brand .display { font-size: min(calc(var(--display) * 1.4), 18cqi); }
 .auth-card { display: flex; flex-direction: column; gap: 24px; padding: 24px 16px; border-radius: 24px; border: 2px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--rainbow) border-box; box-shadow: var(--shadow); }
 .auth-card h2 { margin-bottom: 16px; }
 .auth-links { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
@@ -304,7 +305,7 @@ details ol, details ul { list-style: revert; padding-left: 24px; display: flex; 
   .sheet { border-radius: 24px; border-bottom: 1px solid var(--line); padding-bottom: 24px; }
   .toasts { bottom: 24px; }
   .auth { max-width: 1040px; display: grid; grid-template-columns: 1fr 440px; align-items: center; gap: 64px; padding: 32px; }
-  .auth-brand .display { font-size: calc(var(--display) * 2.2); }
+  .auth-brand .display { font-size: min(calc(var(--display) * 2.2), 18cqi); }
 }
 @media (max-width: 359px) { .grid2 { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

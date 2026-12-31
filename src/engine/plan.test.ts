@@ -4,7 +4,7 @@ import { applyBaseline, type Answers } from './baseline';
 import { AREAS, LADDERS, areaOf, sessionSec } from './starter';
 import { hasDemo } from './demo';
 import { saveWorkout } from './myworkouts';
-import { finished, leftOut, markDone, nextSkill, syncPlan } from './training';
+import { finished, leftOut, markDone, nextSkill, nodeTarget, rxText, syncPlan } from './training';
 import type { State } from './types';
 
 const PEOPLE: Record<string, { a: Answers; goals: string[] }> = {
@@ -103,5 +103,13 @@ describe('accounts that already have a plan', () => {
   });
   it('leaves the guest sample plan alone', () => {
     const S = sampleState(), was = JSON.stringify(S.sessions); syncPlan(S); expect(JSON.stringify(S.sessions)).toBe(was);
+  });
+});
+
+describe('counts in words', () => {
+  it('say one rep, not one reps', () => {
+    const S = blankState();
+    expect(rxText(S, 'pushup', { sets: 1, lo: 1, hi: 1 })).toBe('1 rep'); expect(rxText(S, 'pushup', { sets: 1, lo: 1, hi: 2 })).toBe('1–2 reps');
+    const all = Object.values(SKILLS).flatMap(s => s.levels.map(l => nodeTarget(l))); expect(all.filter(x => /(?<![\d.])1 (reps|workouts|sets)\b/.test(x))).toEqual([]);
   });
 });

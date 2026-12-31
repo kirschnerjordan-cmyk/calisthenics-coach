@@ -94,7 +94,7 @@ function Hero({ day, openDay }: { day: DayInfo; openDay: () => void }) {
       <section className="hero">
         <span className="tag">{day.logs.length ? 'Partly done' : 'Today'}{ses.mine ? ' · my workout' : guest && !ses.plan ? ' · sample plan' : ''}</span>
         <h2 className="display">{ses.n}</h2>
-        <p>{ses.items.length} exercises · about {minutes(ses, S)} min</p>
+        <p>{plural(ses.items.length, 'exercise')} · about {minutes(ses, S)} min</p>
         <Btn kind="pri" block onClick={() => { startWorkout(day.cal!); go('/workout'); }}>Start workout</Btn>
       </section>
     );
@@ -224,7 +224,7 @@ export default function Home() {
         ))}
       </nav>
       {week.planned > 0 && <section className="card">
-        <div className="row between"><span>This week</span><b className="num">{week.completed > week.planned ? `${week.completed} sessions · ${week.planned} planned` : `${week.completed} of ${week.planned} ${week.planned === 1 ? 'session' : 'sessions'}`}</b></div>
+        <div className="row between"><span>This week</span><b className="num">{week.completed > week.planned ? `${plural(week.completed, 'session')} · ${week.planned} planned` : `${week.completed} of ${plural(week.planned, 'session')}`}</b></div>
         <Bar value={week.completed} max={week.planned} label="Sessions completed this week" />
       </section>}
       <MyWorkouts />

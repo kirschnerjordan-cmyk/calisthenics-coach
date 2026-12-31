@@ -6,7 +6,7 @@ import { addDays, fmtShort, isDate, todayStr, uid } from '../engine/dates';
 import { deleteWeightLog, deletePlan, lastSets, liftHistory, liftsLogged, REST_CHOICES, restFor, savePlan, saveWeightLog, setCount, SPLITS, volumeOf } from '../engine/weights';
 import { addMyLift, findLift, GEAR, GROUPS, KINDS, liftHow, liftLine, LIFTS, removeMyLift, searchLifts, WITH_VIDEO, type Gear, type Group, type Kind } from '../engine/lifts';
 import { check, num } from '../engine/validate';
-import { hms, wIn, wOut } from '../engine/units';
+import { hms, repsText, wIn, wOut } from '../engine/units';
 import { createStore, readJSON, writeJSON } from '../engine/tiny';
 import { toast } from '../ui/toast';
 import { beep, setDoneSound, useAwake } from '../ui/sound';
@@ -70,7 +70,7 @@ export function LiftSheet({ name, onClose, onAdd }: { name: string | null; onClo
   if (!name) return null;
   const past = (S.weights || []).flatMap(l => l.entries.filter(e => e.name.toLowerCase() === name.toLowerCase() || (lift && findLift(e.name) === lift)).map(e => ({ date: l.date, sets: e.sets })))
     .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10);
-  const one = (s: WeightSet) => [s.reps != null ? `${s.reps} reps` : '', s.kg != null ? `${wOut(s.kg, u)} ${u.w}` : ''].filter(Boolean).join(' × ');
+  const one = (s: WeightSet) => [s.reps != null ? repsText(s.reps) : '', s.kg != null ? `${wOut(s.kg, u)} ${u.w}` : ''].filter(Boolean).join(' × ');
   const mine = how && lift && how.for === lift.n ? how : null;
   return (
     <Sheet open onClose={onClose} title={name}>
@@ -496,7 +496,7 @@ export default function WeightsScreen() {
         <Btn block onClick={() => go('/weights/library')}><Icon n="search" />Browse the library</Btn>
       </section>
 
-      {logs.length > 0 && <p className="small muted num">{logs.length} {logs.length === 1 ? 'session' : 'sessions'} · {thisWeek} in the last 7 days</p>}
+      {logs.length > 0 && <p className="small muted num">{plural(logs.length, 'session')} · {thisWeek} in the last 7 days</p>}
 
       {names.length > 0 && <section className="card">
         <div className="row between wrap">
@@ -507,7 +507,7 @@ export default function WeightsScreen() {
         </div>
         {hist.length >= 2
           ? <Chart points={hist.map(h => ({ label: fmtShort(h.date), y: wOut(h.kg, u), tip: `${fmtShort(h.date)} · ${show(h.kg)}` }))}
-              summary={`${hist.length} sessions of ${lift}. Heaviest load went from ${show(hist[0].kg)} to ${show(hist[hist.length - 1].kg)}.`} />
+              summary={`${plural(hist.length, 'session')} of ${lift}. Heaviest load went from ${show(hist[0].kg)} to ${show(hist[hist.length - 1].kg)}.`} />
           : <Empty text={hist.length === 1 ? `One session of ${lift} with weight so far. Log it again to see a trend.` : `No weight logged for ${lift} yet.`} />}
       </section>}
 
