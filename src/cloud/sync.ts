@@ -14,8 +14,14 @@ export type SyncState = 'local' | 'syncing' | 'saved' | 'offline' | 'error';
 /** `ready` turns true once the first sync attempt for the signed-in account has finished. */
 export const sync = createStore<{ state: SyncState; ready: boolean; fresh: boolean }>({ state: 'local', ready: false, fresh: false });
 
-/** The largest save the cloud accepts: many years of training. The database has its own hard limit above this. */
-export const MAX_SAVE = 2_000_000;
+/** The largest save the app sends: more than ten years of training every day. The database has its own hard limit just above this (supabase/020, 2.5 MB). */
+export const MAX_SAVE = 2_400_000;
+/** Bytes of a save as the database counts them. It writes a space after every comma and colon. */
+export function cloudSize(x: unknown): number {
+  const text = JSON.stringify(x), bytes = new Blob([text]).size;
+  // At most half of a save is separators, so small ones need no exact count.
+  return bytes * 1.5 < MAX_SAVE ? bytes : bytes + (text.replace(/"(?:[^"\\]|\\.)*"/g, '').match(/[,:]/g)?.length || 0);
+}
 let warnedBig = false;
 
 /** The time stamp of the last synced copy. */
@@ -78,7 +84,7 @@ export async function syncNow(): Promise<void> {
     } else if (!dirty) return done('saved', !remote);
 
     const next = data.get().S;
-    if (new Blob([JSON.stringify(next)]).size > MAX_SAVE) {
+    if (cloudSize(next) > MAX_SAVE) {
       if (!warnedBig) toast('Your data is too large to sync. It is still saved on this device. Export a copy from Profile, then delete old entries.', { error: true });
       warnedBig = true;
       return done('error');

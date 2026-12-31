@@ -73,7 +73,7 @@ Coach Max (the AI chat) has its own section describing the idea. No chat UI or A
 
 ## Security
 
-- Row-level security: each account reads and writes only its own row. Saves are capped at 3 MB in the database and 2 MB in the app.
+- Row-level security: each account reads and writes only its own row. Saves are capped at 3 MB in the database (2.5 MB once `supabase/020` is run) and 2.4 MB in the app.
 - New accounts must confirm their email. Admin rights need a listed address with a confirmation link that was really sent.
 - The built page carries a Content Security Policy (`vite.config.ts`): only this site's own code runs, and it only talks to its own database.
 - Saved and imported data is repaired by `src/engine/clean.ts` before use, and fuzz-tested.

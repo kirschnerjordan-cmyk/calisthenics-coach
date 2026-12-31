@@ -7,6 +7,8 @@ import { bestsBySkill, best1k, longestRun, sessionsThisMonth, weeklyStreak } fro
 import { allSkillKeys, sampleState } from './library';
 import { todayStr } from './dates';
 import type { State } from './types';
+import { MAX_SAVE, cloudSize } from '../cloud/sync';
+import limit from '../../supabase/020_lower_save_limit.sql?raw';
 
 /** Everything the screens derive from the data. Throws if any of it would crash a screen. */
 const useAll = (S: State) => {
@@ -57,5 +59,13 @@ describe('damaged and hostile data', () => {
     const S = normalize({ ...full(), logs }, false), t = performance.now(); useAll(S); const ms = performance.now() - t;
     console.log(`ten years: ${Math.round(JSON.stringify(S).length / 1024)} KB, all screens computed in ${Math.round(ms)} ms`);
     expect(ms).toBeLessThan(3000);
+    // It fits in the cloud with room to spare, and the app stops before the database does.
+    const cap = +limit.match(/^\s*check .*<= (\d+)\);/m)![1];
+    expect(cloudSize(S)).toBeLessThan(MAX_SAVE * .85); expect(MAX_SAVE).toBeLessThan(cap); expect(cap).toBeLessThan(3_000_000);
+  });
+  it('counts a save the way the database does', () => {
+    const text = (v: any): string => Array.isArray(v) ? `[${v.map(text).join(', ')}]` : v && typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${text(x)}`).join(', ')}}` : JSON.stringify(v);
+    const big = { a: Array.from({ length: 40_000 }, (_, i) => ({ n: `a, "b": é\\${i}`, k: [i, 'x:,'] })), z: null };
+    expect(cloudSize(big)).toBe(new Blob([text(big)]).size);
   });
 });
