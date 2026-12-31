@@ -8,9 +8,6 @@
 -- The app stops at 2.4 MB, counted the way the database counts (MAX_SAVE in src/cloud/sync.ts), so people see the app's
 -- message and never an error from here.
 --
--- What it does not do: 200 full accounts would still fill 500 MB. Email confirmation, a CAPTCHA on sign-up and Supabase's
--- sign-up rate limit are what keep fake accounts out. This only makes each one worth less.
---
 -- Before running it, this shows the largest save today, and nothing about whose it is:
 --   select count(*) as saves, max(octet_length(data::text)) as largest from public.user_state;
 -- If `largest` is above 2500000 the change below stops with an error and nothing changes.

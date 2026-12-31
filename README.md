@@ -83,16 +83,6 @@ Coach Max (the AI chat) has its own section describing the idea. No chat UI or A
 
 When a signed-in person adds a skill the app has no picture for, they can send a YouTube link, a screenshot, or neither. Requests land in `move_requests` (`supabase/007_move_requests.sql`): only the sender can read their own, ten waiting per account, screenshots are redrawn as a small JPEG in the browser first. The admin page shows how many are waiting. Building them is manual: add the figure and path, ship it, then mark the request `built`.
 
-## Now that sign-ups are public
-
-Done: the contact address is set in `src/screens/Legal.tsx`, and the approved-email trigger is removed (`supabase/010`). Still to check in the Supabase dashboard:
-
-1. Have the legal pages reviewed.
-2. Authentication: custom SMTP (the built-in sender only emails the project's own team), the site address in the redirect URLs, CAPTCHA, a minimum password length of 8, and leaked-password protection (off on 26 December 2026).
-3. New tables start closed (`supabase/015_safer_defaults.sql`): every migration must grant what the app needs by name.
-4. Move the Supabase project to a paid plan. The free plan pauses a quiet project after about a week, has no downloadable backups, and its built-in email sender is limited to a few messages an hour.
-5. Lower the per-account save limit (`user_state_data_size`, 3 MB today) to what real use needs, so many accounts can't fill the database.
-
 ## Copyright
 
 Copyright 2026 FlexIQ. All rights reserved. The code is public so GitHub Pages can serve it; no license to reuse it is given. The 3D body and every picture made with it are the exception: they are CC BY-SA 4.0 (`public/fig/BODY-LICENSE.txt`). Open-source parts keep their own licenses, listed in `third-party-licenses.txt` on the site.
