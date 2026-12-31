@@ -6,6 +6,7 @@ import { deleteCardio, deleteLog } from '../engine/edit';
 import { deleteWeightLog } from '../engine/weights';
 import { addDays, dowOf, fmt, todayStr } from '../engine/dates';
 import { dayInfo, logSets, planFor, rxText, weekInfo, type DayInfo } from '../engine/training';
+import { sessionSec } from '../engine/starter';
 import { eachOf } from '../engine/sides';
 import { cardioLine, cardioName, weeklyStreak } from '../engine/stats';
 import { levelOf, xpOf } from '../engine/xp';
@@ -22,7 +23,7 @@ import { MyWorkouts } from './Build';
 const STATUS_TEXT = { done: 'done', partial: 'partly done', missed: 'missed', rest: 'rest day', planned: 'planned' } as const;
 const STATUS_ICON = { done: 'check', partial: 'minus', missed: 'x', rest: '', planned: '' } as const;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const minutes = (s: Session, S: State) => Math.max(5, Math.round(s.items.reduce((t, it) => t + (it.sets || S.rx[it.exId]?.sets || 2) * (40 + (it.rest ?? 60)), 0) / 300) * 5);
+const minutes = (s: Session, S: State) => Math.max(5, Math.round(sessionSec(S, s) / 300) * 5);
 
 function nextPlanned(S: State, from: string): string | null {
   for (let i = 1; i <= 14; i++) {
@@ -38,7 +39,7 @@ function DaySheet({ date, onClose }: { date: string | null; onClose: () => void 
   const S = useS();
   if (!date) return null;
   const today = todayStr(), d = dayInfo(S, date, today), past = date <= today;
-  // A plan built from one skill gives every training day the same session. Those are offered once, not once per day.
+  // Sample plans can hold the same session twice. Those are offered once.
   const same = new Set<string>();
   const sessions = Object.keys(S.sessions).sort((a, b) => +(b === d.cal) - +(a === d.cal)).filter(k => {
     const sig = `${S.sessions[k].n}|${S.sessions[k].items.map(i => i.exId).join(',')}`;

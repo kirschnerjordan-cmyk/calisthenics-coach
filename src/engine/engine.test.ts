@@ -78,9 +78,9 @@ describe('plan', () => {
     const ex = () => [s.schedule['2'].cal!, s.schedule['5'].cal!].map(k => s.sessions[k].items[0].exId);
     expect(ex()).toEqual(['scap_pullup', 'assisted_pullup']);
     expect(s.sessions[s.schedule['5'].cal!]).toMatchObject({ n: 'Muscle-up', focus: 'Assisted pull-ups, decreasing assistance' });
-    // Once the first strict pull-up is there, the muscle-up day asks for strict pull-ups again.
+    // Once the first strict pull-up is there both goals ask for the same move, so the second day trains pulling another way.
     for (let i = 1; i <= 5; i++) markDone(s, 'pullup', i, ''); syncPlan(s);
-    expect(ex()).toEqual(['strict_pullup', 'strict_pullup']);
+    expect(ex()).toEqual(['strict_pullup', 'aussie_row']);
     // Without the pull-up path chosen there is nothing to say the person can't do one.
     const solo = blankState(); solo.skillOrder = ['muscleup']; solo.calDays = [2]; syncPlan(solo);
     expect(solo.sessions[solo.schedule['2'].cal!].items[0].exId).toBe('strict_pullup');

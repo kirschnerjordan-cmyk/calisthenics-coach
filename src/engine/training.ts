@@ -1,6 +1,7 @@
 import { addDays, dowOf, weekStart, todayStr } from './dates';
 import { exOf, isTimeEx, skillDef, allSkillKeys } from './library';
 import { METRIC, fmtW, r1, repsText } from './units';
+import { ability, abilitySig, fillDays, instead, nameOf, ruledOut } from './starter';
 import type { Cardio, Entry, Log, Rx, SetLog, SkillLevel, State, Units, WeightLog } from './types';
 
 // ---------- basics ----------
@@ -178,7 +179,7 @@ export function pathSkills(S: State): string[] {
 const inWeekOrder = (days: number[]) => [...new Set(days)].sort((a, b) => a - b);
 
 function planSig(S: State) {
-  return pathSkills(S).map(k => { const t = skillTree(S, k); return `${k}:${t.paused ? 'p' : t.cur ? t.cur.i : 'x'}`; }).join('|') + '@' + inWeekOrder(S.calDays).join('') + '#2';
+  return pathSkills(S).map(k => { const t = skillTree(S, k); return `${k}:${t.paused ? 'p' : t.cur ? t.cur.i : 'x'}`; }).join('|') + '@' + inWeekOrder(S.calDays).join('') + '~' + abilitySig(ability(S)) + '#3';
 }
 
 /** Moves a person either can do or can't do yet, and the path that teaches each one. */
@@ -187,11 +188,12 @@ const TAUGHT_BY: Record<string, string> = { strict_pullup: 'pullup', freestandin
 /**
  * Some paths open with a move that another path ends on: the muscle-up starts from a strict pull-up. While the person is
  * still working up to that move on its own chosen path, the day trains the next open step of that path instead of
- * asking for a move they can't do yet. Prefers a step no other day already has.
+ * asking for a move they can't do yet. Prefers a step no other day already has. `cant`: the starting check ruled the move
+ * out, so its path is used even when the person did not choose it.
  */
-function stepToward(S: State, own: string, ex: string, taken: Set<string>): SkillLevel | null {
+function stepToward(S: State, own: string, ex: string, taken: Set<string>, cant: boolean): SkillLevel | null {
   const k = TAUGHT_BY[ex];
-  if (!k || k === own || !pathSkills(S).includes(k)) return null;
+  if (!k || k === own || (!cant && !pathSkills(S).includes(k))) return null;
   const def = skillDef(S, k)!, t = skillTree(S, k);
   const at = def.levels.findIndex(l => l.ex?.includes(ex));
   if (t.paused || !t.cur || at < 0 || t.cur.i >= at) return null;
@@ -220,44 +222,42 @@ export function syncPlan(S: State) {
 
 /** Rebuilds the planned sessions from the chosen skills. The person's own workouts are left alone. */
 function buildPlan(S: State, sig: string, days: number[]): string[] {
-  let keys: string[] = [];
-  {
-    S.planSig = sig;
-    for (const k of Object.keys(S.sessions)) if (!S.sessions[k].mine) delete S.sessions[k];
-    const focus = pathSkills(S).map(id => {
-      const def = skillDef(S, id)!, t = skillTree(S, id);
-      if (t.paused) return null;
-      const from = t.cur ? t.cur.i : def.levels.length - 1;
-      const lv = def.levels.slice(from).find(l => l.ex?.length) || def.levels.slice(0, from).reverse().find(l => l.ex?.length);
-      return lv ? { id, n: def.n, ex: lv.ex![0], c: lv.c || {}, lvn: lv.n } : null;
-    }).filter(x => x !== null);
-    const taken = new Set(focus.map(f => f.ex));
-    for (const f of focus) {
-      const lv = stepToward(S, f.id, f.ex, taken);
-      if (lv) { f.ex = lv.ex![0]; f.c = lv.c || {}; f.lvn = lv.n; taken.add(f.ex); }
+  S.planSig = sig;
+  for (const k of Object.keys(S.sessions)) if (!S.sessions[k].mine) delete S.sessions[k];
+  const a = ability(S);
+  let focus = pathSkills(S).map(id => {
+    const def = skillDef(S, id)!, t = skillTree(S, id);
+    if (t.paused) return null;
+    const from = t.cur ? t.cur.i : def.levels.length - 1;
+    const lv = def.levels.slice(from).find(l => l.ex?.length) || def.levels.slice(0, from).reverse().find(l => l.ex?.length);
+    return lv ? { id, n: def.n, cat: def.cat as string | undefined, ex: lv.ex![0], c: lv.c || {}, step: lv.n, first: t.cur?.i === 0 } : null;
+  }).filter(x => x !== null);
+  const steps = new Set(focus.map(f => f.ex)), taken = new Set<string>();
+  for (const f of focus) {
+    // A path can open with a move the person said they can't do yet. Its easier steps come first.
+    const cant = f.first && ruledOut(f.ex, a);
+    const lv = stepToward(S, f.id, f.ex, steps, cant);
+    if (lv) { f.ex = lv.ex![0]; f.c = lv.c || {}; f.step = lv.n; steps.add(f.ex); }
+    // Two goals on the same exercise: the second one trains the same area another way.
+    if (taken.has(f.ex) || (cant && !lv)) {
+      const other = instead(f.ex, f.cat, a, new Set([...steps, ...taken]));
+      f.ex = other || f.ex; f.c = {}; f.step = nameOf(S, f.ex);
     }
-    keys = [];
-    if (focus.length && days.length) {
-      const buckets: (typeof focus)[] = days.map(() => []);
-      focus.forEach((s, i) => buckets[i % days.length].push(s));
-      buckets.forEach((b, i) => { if (!b.length) b.push(focus[i % focus.length]); });
-      const gen = (S.planGen = (S.planGen || 0) + 1);
-      buckets.forEach((b, i) => {
-        const items = [...new Map(b.map(s => [s.ex, s])).values()].map(s => {
-          const time = isTimeEx(S, s.ex);
-          if (!S.rx[s.ex]) {
-            const hi = time ? s.c.sec || 30 : s.c.reps || 5;
-            S.rx[s.ex] = { sets: Math.min(5, s.c.sets || 3), lo: time ? Math.max(5, Math.round(hi * 0.7)) : Math.max(1, Math.round(hi * 0.6)), hi, opt: 0 };
-          }
-          return { exId: s.ex, rest: time ? 45 : 60 };
-        });
-        const key = `P${gen}d${i + 1}`;
-        S.sessions[key] = { n: [...new Set(b.map(s => s.n))].join(' + '), focus: b.map(s => s.lvn).join(' · '), items, plan: true };
-        keys.push(key);
-      });
-    }
+    taken.add(f.ex);
   }
-  return keys;
+  focus = focus.filter((f, i) => focus.findIndex(x => x.ex === f.ex) === i);
+  if (!focus.length || !days.length) return [];
+  for (const f of focus) if (!S.rx[f.ex]) {
+    const time = isTimeEx(S, f.ex), hi = time ? f.c.sec || 30 : f.c.reps || 5;
+    S.rx[f.ex] = { sets: Math.min(5, f.c.sets || 3), lo: time ? Math.max(5, Math.round(hi * 0.7)) : Math.max(1, Math.round(hi * 0.6)), hi, opt: 0 };
+  }
+  const gen = (S.planGen = (S.planGen || 0) + 1), week = fillDays(S, focus, days.length, a);
+  const names = week.map(d => d.goals.map(g => g.n).join(' + '));
+  return week.map((d, i) => {
+    const key = `P${gen}d${i + 1}`, again = names.filter(n => n === names[i]).length > 1;
+    S.sessions[key] = { n: names[i] + (again ? ` · Day ${i + 1}` : ''), focus: d.goals.map(g => g.step).join(' · '), items: d.items, plan: true };
+    return key;
+  });
 }
 
 // ---------- the week ----------
@@ -291,7 +291,8 @@ export function weekInfo(S: State, today = todayStr()) {
 // ---------- progression after a workout ----------
 function qualifies(S: State, id: string, e: Entry, rx: Rx) {
   const ds = doneSets(e);
-  if (ds.length < rx.sets || entryPain(e) > 0) return false;
+  // The plan gives added exercises two sets even when the target says three.
+  if (ds.length < Math.min(rx.sets, Math.max(2, e.sets.length)) || entryPain(e) > 0) return false;
   if (ds.some(s => s.tech === 'poor' || (s.rir != null && +s.rir === 0))) return false;
   return ds.every(s => setVal(S, id, s) >= rx.hi);
 }

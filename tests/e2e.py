@@ -717,10 +717,17 @@ def _(t):
     _account(t, weights=[_gym(1, '2026-12-27')])  # Sunday, with nothing planned
     t.see('Done for today'); day = t.p.get_by_role('button', name='Sunday 27: done'); expect(day).to_be_visible(); day.click()
     expect(t.sheet()).to_contain_text('Push day'); expect(t.sheet()).to_contain_text('1 lift · 2 sets'); expect(t.sheet()).not_to_contain_text('nothing logged')
-    expect(t.sheet().get_by_role('button', name=re.compile('^Start '))).to_have_count(1)  # three training days share one session: offered once
+    starts = t.sheet().get_by_role('button', name=re.compile('^Start ')).all_inner_texts(); assert len(starts) == len(set(starts)) == 3, starts  # each training day has its own session
     t.sheet().get_by_role('button', name='Delete this gym session').click(); t.see('Gym session deleted.'); expect(t.sheet()).to_contain_text('Nothing planned and nothing logged')
     t.click('Undo'); expect(t.sheet()).to_contain_text('Push day'); t.close_sheet()
     t.p.get_by_role('button', name=re.compile('week streak')).click(); expect(t.sheet()).to_contain_text('Push day'); expect(t.sheet()).to_contain_text('Barbell bench press'); expect(t.sheet()).not_to_contain_text('Nothing logged.')
+
+@test('plan: an older account opens to a fuller day, with the goal first', nets=('fast',))
+def _(t):
+    old = {'P1d1': {'n': 'Pull-up', 'plan': True, 'items': [{'exId': 'dead_hang', 'rest': 45}]}}
+    _account(t, calDays=[0, 1, 2, 3, 4, 5, 6], sessions=old, planSig='pullup:0@0123456#2', planGen=1)
+    t.see('4 exercises · about 15 min'); rows = t.p.get_by_label('Today’s exercises').locator('li'); expect(rows).to_have_count(4); expect(rows.first).to_contain_text('Dead hang')
+    t.click('Start workout'); t.see('Set 1 of 3'); expect(t.p.locator('.setcard h1')).to_have_text('Dead hang')
 
 @test('lists: years of cardio and gym history are shown 30 at a time')
 def _(t):
