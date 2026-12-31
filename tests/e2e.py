@@ -961,7 +961,7 @@ def _(t):
     t.signin(); t.see('Hi, Jordan'); expect(t.p.locator('.pill').first).to_contain_text('Saved', timeout=20000)
     t.p.evaluate("localStorage.setItem('calicoach-legacy-backup', JSON.stringify({ logs: [] }))")
     # a gym session that was only opened, with nothing ticked or typed, is not unsaved work and goes on sign-out
-    t.section('Weights'); t.click('Chest & Back'); t.see('Gym session'); t.close_sheet()
+    t.section('Weights'); t.click('Chest & Back'); t.agree(); expect(t.p.locator('.liftcard').first).to_be_visible(); t.close_sheet()
     t.section('Cardio'); t.p.get_by_role('button', name='Set up a live run').click(); t.click('Start', True); t.see('Session in progress'); t.close_sheet(); t.see('In progress')
     assert t.p.evaluate("JSON.parse(localStorage.getItem('calicoach-live-v1')).who") == 'u-jordan'
     t.p.get_by_role('link', name='Profile').click(); t.click('Sign out'); t.see('Master your'); t.p.wait_for_timeout(500); assert keys() == [], keys()
@@ -969,7 +969,7 @@ def _(t):
     t.fill('Email', 'admin@test.dev'); t.p.locator('input[type=password]').fill('password123'); t.b('Sign in', True).last.click(); t.see('Hi, Jordan')
     t.section('Cardio'); t.see('Start a live session'); t.gone('In progress')
     # an unfinished gym session counts as unsaved on sign-out, and goes with the account when it is deleted
-    t.section('Weights'); t.click('Chest & Back'); t.see('Gym session'); t.close_sheet()
+    t.section('Weights'); t.click('Chest & Back'); t.agree(); expect(t.p.locator('.liftcard').first).to_be_visible(); t.close_sheet()
     assert any('wdraft-u-admin' in k for k in t.p.evaluate('Object.keys(localStorage)'))
     t.p.get_by_role('link', name='Profile').click(); t.click('Delete account'); t.fill('Type DELETE to confirm', 'DELETE'); t.click('Delete my account'); t.see('Master your'); t.p.wait_for_timeout(500)
     left = t.p.evaluate("Object.keys(localStorage).filter(k => /live|wdraft|legacy|u-admin|u-jordan/.test(k))"); assert left == [], left
@@ -1240,6 +1240,7 @@ def png(colour, size=(1600, 2400)):
     b = io.BytesIO(); Image.new('RGB', size, colour).save(b, 'PNG'); return {'name': 'me.png', 'mimeType': 'image/png', 'buffer': b.getvalue()}
 
 def add_photo(t, colour, day):
+    expect(t.p.get_by_role('button', name=re.compile('^(Set up progress photos|Add photo)$'))).to_be_visible()
     if t.b('Set up progress photos').count(): t.click('Set up progress photos'); t.agree()
     t.click('Add photo'); t.sheet().locator('input[type=file]').set_input_files(png(colour)); t.fill('Date taken', day); t.click('Save photo'); expect(t.sheet()).to_have_count(0, timeout=15000)
 
