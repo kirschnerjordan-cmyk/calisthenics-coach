@@ -93,5 +93,6 @@ def put(n,a,t):
     a=np.ascontiguousarray(a).astype(t);blob+=b'\0'*((-len(blob))%4);out['arr'][n]=[len(blob),a.size,t];blob+=a.tobytes()
 put('cv',q(MV,S),'<i2');put('ct',tri,'<u2');put('ci',top,'u1');put('cw',q(tw,255),'u1');put('cao',q(AOu,255),'u1');put('cg',cg,'u1');put('cend',q(ends,255),'u1')
 put('dv',q(V,S),'<i2');put('dt',F,'<u4');put('dg',GI,'u1');put('dao',q(AO,255),'u1');put('di',SI,'<u2');put('dw',q(SW,255),'u1')
-z=gzip.compress(blob,9);open('body.js','w').write('window.BODY='+json.dumps(out,separators=(',',':'))[:-1]+',"gz":"'+base64.b64encode(z).decode()+'"};')
+z=gzip.compress(blob,9);open('raw.js','w').write('window.BODY='+json.dumps(out,separators=(',',':'))[:-1]+',"gz":"'+base64.b64encode(z).decode()+'"};')
 print(len(B),'bones',len(blob)//1024,'KB raw',len(z)//1024,'KB gz')
+# next: node packbody.mjs raw.js ../../public/fig/body.js

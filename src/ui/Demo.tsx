@@ -22,7 +22,7 @@ const MUS = demos.mus as Record<string, string>;
 
 const BASE = import.meta.env.BASE_URL + 'fig/';
 /** Change this when anything in public/fig changes, so phones fetch the new files. */
-const VER = '18';
+const VER = '19';
 export const pic = (kind: 'stills' | 'thumbs' | 'maps', id: string) => `${BASE}${kind}/${id}.webp?v=${VER}`;
 
 interface Handle { detach(): void; view(v: string): void; pause(p: boolean): void; slow(s: number): void; zoom(f: number): void }
@@ -46,6 +46,10 @@ function loadFigure(id: string): Promise<boolean> {
   // The moves of the weights library are a second file, fetched the first time one is opened.
   return core.then(ok => ok && (more ||= script('moves2.js').then(() => true, () => { more = null; return false; })));
 }
+
+/** The browser asks to save data (a setting on phones), so the 3D figure waits for a tap. One tap is enough until the app is reloaded. */
+let tapped = false;
+const wait = () => !tapped && !api() && !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 /** Main muscles, hardest working first. */
 function peaks(d: DemoData): [string, number][] {
@@ -85,7 +89,7 @@ export function DemoPlayer({ id, label }: { id: string; label?: string }) {
 }
 function Player({ id, label, d }: { id: string; label?: string; d: DemoData }) {
   const host = useRef<HTMLDivElement>(null), h = useRef<Handle | null>(null), bars = useRef<Record<string, HTMLElement | null>>({});
-  const [st, setSt] = useState<'load' | 'on' | 'fail'>('load');
+  const [st, setSt] = useState<'load' | 'on' | 'fail' | 'tap'>(() => (wait() ? 'tap' : 'load'));
   const [view, setView] = useState<string | null>('q');
   const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [slow, setSlow] = useState(false);
@@ -95,6 +99,7 @@ function Player({ id, label, d }: { id: string; label?: string; d: DemoData }) {
   const first = useRef({ paused, slow });
   first.current = { paused, slow };
   useEffect(() => {
+    if (wait()) { setSt('tap'); return; }
     let live = true; setSt('load'); setPhase(0); setView('q');
     void loadFigure(id).then(ok => {
       if (!live || !host.current) return;
@@ -124,6 +129,7 @@ function Player({ id, label, d }: { id: string; label?: string; d: DemoData }) {
           <img src={pic('stills', id)} alt={st === 'on' ? '' : `${name}: position`} width={360} height={260} hidden={st === 'on'} />
           <div className="demo-host" ref={host} role="img" aria-label={`${name}: animated demonstration`} />
           {st === 'load' && <span className="demo-msg" role="status">Loading…</span>}
+          {st === 'tap' && <button type="button" className="demo-msg" onClick={() => { tapped = true; setTries(tries + 1); }}>Data saver is on · Tap to load the 3D figure</button>}
           {st === 'fail' && <button type="button" className="demo-msg" onClick={() => setTries(tries + 1)}>Animation didn’t load · Try again</button>}
           {st === 'on' && <div className="demo-ctl">
             <IconBtn n={paused ? 'play' : 'pause'} label={paused ? 'Play the animation' : 'Pause the animation'} onClick={() => { h.current?.pause(!paused); setPaused(!paused); }} />

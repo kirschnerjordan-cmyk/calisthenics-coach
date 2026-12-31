@@ -5,11 +5,9 @@ const V=(x,y,z)=>new (T().Vector3)(x,y,z), Q=()=>new (T().Quaternion)();
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);}, D2R=Math.PI/180;
 
 async function unpack(B){
-  const bin=atob(B.gz),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-  const buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const K={'<i2':Int16Array,'<u2':Uint16Array,'<u4':Uint32Array,u1:Uint8Array},o={};
-  for(const k in B.arr){const a=B.arr[k];o[k]=new K[a[2]](buf,a[0],a[1]);}
-  return o;
+  const bin=atob(B.z),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const g=global.BodyCodec.body(new global.BodyCodec.Dec(u),B,null);let r;while(!(r=g.next()).done)await new Promise(ok=>setTimeout(ok));
+  return r.value;
 }
 
 class Body{

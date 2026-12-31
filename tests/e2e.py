@@ -624,6 +624,14 @@ def _(t):
     t.p.locator('.node > button').last.click(); t.see('Mark done'); expect(t.p.locator('.sheet .demo')).to_have_count(0); t.close_sheet()
     bad = t.p.evaluate("Promise.all([...document.images].map(i => fetch(i.src).then(r => r.ok ? null : i.src))).then(x => x.filter(Boolean))"); assert not bad, bad
 
+@test('visuals: with data saver on, the 3D figure loads only when tapped')
+def _(t):
+    asked = []; t.p.on('request', lambda r: asked.append(r.url) if '/fig/' in r.url and '.js' in r.url else None)
+    t.ctx.add_init_script("Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true })")
+    t.guest(); t.p.locator('.exrow').first.click(); t.see('Tap to load the 3D figure'); expect(t.p.locator('.demo-stage > img')).to_be_visible(); t.p.wait_for_timeout(500); assert asked == [], asked
+    t.click('Data saver is on'); expect(t.p.locator('.demo-stage > img')).to_be_visible(); expect(t.p.locator('.demo[data-state=on]')).to_be_visible(timeout=60000); assert any('body.js' in u for u in asked)
+    t.close_sheet(); t.p.locator('.exrow').nth(1).click(); expect(t.p.locator('.demo[data-state=on]')).to_be_visible(timeout=60000)  # one tap is enough
+
 @test('visuals: a broken connection keeps the picture and offers a retry')
 def _(t):
     t.ctx.route('**/figure.js*', lambda r: r.abort()); t.guest(); t.p.locator('.exrow').first.click(); t.see('Try again'); expect(t.p.locator('.demo-stage > img')).to_be_visible()
