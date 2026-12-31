@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { data, restore, update, useS } from '../engine/store';
 import { deleteCardio, saveCardio } from '../engine/edit';
 import { fmtShort, isDate, todayStr, uid } from '../engine/dates';
-import { CARDIO, activity, best1k, cardioLine, cardioName, cardioType, distIn, distOut, distText, distUnit, isSpeed, kcal, longestRun, needsEffort, paceUnit, paceValue, parsePace, weightOn } from '../engine/stats';
+import { bwAt } from '../engine/training';
+import { AskWeight } from '../ui/AskWeight';
+import { CARDIO, activity, best1k, cardioLine, cardioName, cardioType, distIn, distOut, distText, distUnit, isSpeed, kcal, longestRun, needsEffort, paceUnit, paceValue, parsePace } from '../engine/stats';
 import { check, num } from '../engine/validate';
 import { dOut, fmtD, hms, parseHMS, unitKm } from '../engine/units';
 import { createStore } from '../engine/tiny';
@@ -76,7 +78,7 @@ function LogSheet({ edit, date, pre, onClose }: { edit: Cardio | null; date: str
     if (calc !== 'pace') setOrder(['dist', 'time']);
     setAct(v); setErrs({});
   };
-  const burned = kcal({ act, km: km || 0, sec, effort }, weightOn(S, isDate(day) ? day : todayStr()));
+  const burned = kcal({ act, km: km || 0, sec, effort }, bwAt(S, isDate(day) ? day : todayStr()));
   const mine = [...new Set(S.running.runs.filter(r => r.act === 'other' && r.name).map(r => r.name!))].slice(0, 4);
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -124,7 +126,8 @@ function LogSheet({ edit, date, pre, onClose }: { edit: Cardio | null; date: str
           </div>
         </> : box('time', 'Time (min:sec)', '20:00', errs.time)}
         {needsEffort(act) && <Choice label="How hard was it?" value={effort} options={EFFORT} onChange={setEffort} />}
-        <p className="row between line kcal"><span className="muted">Calories burned <span className="small">(estimate)</span></span><b className="num">{burned ? `~${burned} kcal` : '—'}</b></p>
+        <AskWeight why="needed for calories" />
+        {S.profile.weightKg && <p className="row between line kcal"><span className="muted">Calories burned <span className="small">(estimate)</span></span><b className="num">{burned ? `~${burned} kcal` : '—'}</b></p>}
         <Field label="Notes" hint="optional">{id => <textarea id={id} className="inp" rows={2} maxLength={200} value={note} onChange={e => setNote(e.target.value)} />}</Field>
         <div className="actions">
           {edit && <Btn kind="danger" onClick={remove}>Delete</Btn>}
@@ -172,7 +175,7 @@ export default function CardioScreen() {
   useEffect(() => { if (want) { setSheet({ edit: null, date: want }); intent.set(null); } }, [want]);
 
   const list = S.running.runs.filter(r => type === 'all' || activity(cardioType(r)).id === type).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const burn = (r: Cardio) => kcal(r, weightOn(S, r.date));
+  const burn = (r: Cardio) => kcal(r, bwAt(S, r.date));
   const timed = list.filter(r => (metric === 'km' ? r.km > 0 : metric === 'cal' ? burn(r) : r.sec)).reverse();
   const used = CARDIO.filter(c => S.running.runs.some(r => activity(cardioType(r)).id === c.id));
   const u = S.settings.units;
@@ -197,7 +200,7 @@ export default function CardioScreen() {
       {S.running.runs.length > 1 ? <section className="card">
         <div className="row between wrap"><h2>Trend</h2><Seg label="Chart metric" value={metric} onChange={setMetric} options={[['km', 'Distance'], ['time', 'Time'], ['cal', 'Calories']]} /></div>
         {used.length > 1 && <div className="chips" role="radiogroup" aria-label="Activity shown">{[{ id: 'all', n: 'All' }, ...used].map(c => <button key={c.id} type="button" role="radio" aria-checked={c.id === type} className={`chip${c.id === type ? ' on' : ''}`} onClick={() => setType(c.id)}>{c.n}</button>)}</div>}
-        {timed.length === 1
+        {metric === 'cal' && !S.profile.weightKg ? <AskWeight why="needed for calories" /> : timed.length === 1
           ? <p className="muted small">One {noun.replace(/s$/, '')} so far. Log another to see your trend.</p>
           : timed.length
           ? <Chart points={timed.map(r => ({ label: fmtShort(r.date), y: metric === 'km' ? dOut(r.km, u) : metric === 'cal' ? burn(r)! : r.sec!, tip: `${fmtShort(r.date)} · ${cardioName(r)} · ${val(r)}` }))}

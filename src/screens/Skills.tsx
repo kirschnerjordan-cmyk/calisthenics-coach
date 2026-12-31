@@ -1,3 +1,4 @@
+import { AskWeight } from '../ui/AskWeight';
 import { useState } from 'react';
 import { restore, startNode, update, useS } from '../engine/store';
 import { CATS, LEVELS, levelName, skillDef, skillsByDifficulty, type Cat, type Level } from '../engine/library';
@@ -169,6 +170,7 @@ function NodeSheet({ skill, node, onClose }: { skill: string; node: Node | null;
     <Sheet open onClose={onClose} title={node.n}>
       {demo ? <DemoPlayer id={demo.id} label={node.n} /> : <NoVideo />}
       <p className="target">{node.target}</p>
+      {node.pct && <AskWeight why="needed for this target" />}
       {(node.exId || demo?.exact) && <HowToText id={node.exId || demo!.id} />}
       {how?.length ? <details open={!demo}><summary>How to do it</summary><ol>{how.map((t, i) => <li key={i}>{t}</li>)}</ol></details> : null}
       {node.exId && <Btn block onClick={() => setAdding(true)}><Icon n="plus" />Add to one of my workouts</Btn>}

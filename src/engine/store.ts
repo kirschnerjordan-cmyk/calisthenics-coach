@@ -28,7 +28,9 @@ export function normalize(raw: unknown, sample: boolean): State {
   const r = cleanState(raw as Record<string, any>);
   const S: State = { ...d, ...r, v: 2 };
   S.updatedAt = +r.updatedAt || 0;
-  S.profile = { name: String(r.profile?.name || '').slice(0, 40), heightCm: +r.profile?.heightCm > 0 ? +r.profile.heightCm : null, weightKg: +r.profile?.weightKg > 0 ? +r.profile.weightKg : 70 };
+  // Saves from before 31 Dec 2026 hold 70 kg for people who never gave a weight. A weight someone entered came with a weigh-in, or is another number.
+  const kg = +r.profile?.weightKg > 0 && (+r.profile.weightKg !== 70 || (Array.isArray(r.bw) && r.bw.length > 0)) ? +r.profile.weightKg : null;
+  S.profile = { name: String(r.profile?.name || '').slice(0, 40), heightCm: +r.profile?.heightCm > 0 ? +r.profile.heightCm : null, weightKg: kg };
   const theme = r.settings?.theme;
   S.settings = { look: 2, theme: theme === 'light' || theme === 'dark' ? theme : theme === 'system' && r.settings?.look === 2 ? 'system' : 'dark', sound: r.settings?.sound !== false, volume: cleanVolume(r.settings?.volume), vibrate: r.settings?.vibrate !== false, units: cleanUnits(r.settings?.units) };
   S.running = { goalKm: r.running?.goalKm, goal1kSec: r.running?.goal1kSec, runs: (r.running?.runs || []).map((x: Record<string, unknown>) => { const { shape: _s, chunks: _c, ...rest } = x; return rest; }) };

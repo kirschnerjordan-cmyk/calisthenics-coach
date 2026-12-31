@@ -29,12 +29,13 @@ export function AboutForm({ submit, onDone, extra }: FormProps) {
   const S = useS();
   const [u, setU] = useState<Units>(S.settings.units);
   const [name, setName] = useState(S.profile.name);
-  const [w, setW] = useState(S.bw.length || S.setupDone ? String(wOut(S.profile.weightKg, u)) : '');
+  const [w, setW] = useState(S.profile.weightKg ? String(wOut(S.profile.weightKg, u)) : '');
   const cm0 = S.profile.heightCm, fi0 = cm0 ? ftIn(cm0) : null;
   const [cm, setCm] = useState(cm0 ? String(r1(cm0)) : '');
   const [ft, setFt] = useState(fi0 ? String(fi0.ft) : ''), [inch, setInch] = useState(fi0 ? String(fi0.inch) : '');
   const [touched, setTouched] = useState({ w: false, h: false });
   const [errs, setErrs] = useState<{ w?: string | null; h?: string | null }>({});
+  const optional = S.setupDone && !S.profile.weightKg; // other details can be changed without giving one
   const kg = num(w) == null ? null : wIn(num(w)!, u);
   const height = (units: Units): number | null | undefined => {
     if (units.h === 'cm') return cm.trim() ? num(cm) ?? NaN : null;
@@ -52,21 +53,21 @@ export function AboutForm({ submit, onDone, extra }: FormProps) {
   const save = (e: FormEvent) => {
     e.preventDefault();
     const h = height(u);
-    const bad = { w: check('weightKg', kg, u), h: h == null ? null : isNaN(h) ? (u.h === 'ft' ? 'Enter feet, and inches from 0 to 11.' : 'Enter a number for height.') : check('heightCm', h, u) };
+    const bad = { w: optional && !w.trim() ? null : check('weightKg', kg, u), h: h == null ? null : isNaN(h) ? (u.h === 'ft' ? 'Enter feet, and inches from 0 to 11.' : 'Enter a number for height.') : check('heightCm', h, u) };
     setErrs(bad);
     if (bad.w || bad.h) return;
     update(s => {
       s.profile.name = name.trim().slice(0, 40);
       s.settings.units = { ...u };
       if (touched.h || !s.profile.heightCm) s.profile.heightCm = h ?? null;
-      if (touched.w || !s.bw.length) setWeight(s, todayStr(), kg!);
+      if (kg != null && (touched.w || !s.bw.length)) setWeight(s, todayStr(), kg);
     });
     onDone();
   };
   return (
     <form onSubmit={save} noValidate>
       <Field label="Name">{id => <input id={id} className="inp" autoComplete="given-name" maxLength={40} value={name} onChange={e => setName(e.target.value)} />}</Field>
-      <Field label={`Body weight (${u.w})`} error={errs.w}>{(id, d) => <div className="with-unit">
+      <Field label={`Body weight (${u.w})`} hint={optional ? 'not set' : undefined} error={errs.w}>{(id, d) => <div className="with-unit">
         <input id={id} aria-describedby={d} className="inp num" inputMode="decimal" value={w} onChange={e => { setW(e.target.value); setTouched({ ...touched, w: true }); }} />
         <Seg label="Weight unit" value={u.w} onChange={unitW} options={[['kg', 'kg'], ['lb', 'lb']]} />
       </div>}</Field>

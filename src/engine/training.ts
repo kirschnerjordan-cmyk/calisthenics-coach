@@ -79,9 +79,10 @@ export function computePRs(S: State) {
 }
 
 // ---------- skill tree ----------
-function bwAt(S: State, date: string) {
+/** Body weight on a date: the latest weigh-in up to then, or the profile weight. Null when the person never gave one. */
+export function bwAt(S: State, date: string): number | null {
   const past = S.bw.filter(b => b.date <= date).sort((a, b) => (a.date < b.date ? -1 : 1)).pop();
-  return past?.kg || S.profile.weightKg || 70;
+  return past?.kg || S.profile.weightKg || null;
 }
 
 function setMeets(S: State, e: Entry, s: SetLog, c: Record<string, number>, log: Log) {
@@ -89,10 +90,12 @@ function setMeets(S: State, e: Entry, s: SetLog, c: Record<string, number>, log:
   if (c.reps && (+(s.reps || 0)) < c.reps) return false;
   if (c.sec && (+(s.sec || 0)) < c.sec) return false;
   if (c.kg && (+(s.kg || 0)) < c.kg) return false;
-  if (c.kgPct && (+(s.kg || 0)) / bwAt(S, log.date) * 100 < c.kgPct) return false;
+  const bw = c.kgPct || c.assistPct != null ? bwAt(S, log.date) : null;
+  if (c.kgPct && (!bw || (+(s.kg || 0)) / bw * 100 < c.kgPct)) return false;
   if (c.assistPct != null) {
+    if (!bw) return false;
     if (s.assistKg == null || s.assistKg === '') return false;
-    if (realAssist(S, +s.assistKg, e.machineId) / bwAt(S, log.date) * 100 > c.assistPct) return false;
+    if (realAssist(S, +s.assistKg, e.machineId) / bw * 100 > c.assistPct) return false;
   }
   return true;
 }
@@ -126,7 +129,8 @@ export function nodeTarget(lv: SkillLevel, u: Units = METRIC): string {
 }
 
 export type NodeStatus = 'done' | 'skipped' | 'current' | 'paused' | 'locked';
-export interface Node { i: number; n: string; target: string; status: NodeStatus; date: string | null; manual: boolean; note?: string; exId: string | null; prereq: string | null }
+/** `pct`: the target is a share of body weight. */
+export interface Node { i: number; n: string; target: string; status: NodeStatus; date: string | null; manual: boolean; note?: string; exId: string | null; prereq: string | null; pct?: boolean }
 
 const blankSkill = () => ({ manual: {}, resetAt: null, skipped: [] as number[], paused: false });
 
@@ -141,7 +145,7 @@ export function skillTree(S: State, k: string) {
     const auto = lv.ex && lv.c ? firstMeet(S, lv.ex, lv.c, st.resetAt || null) : null;
     const date = man ? man.date : auto;
     let status: NodeStatus = date ? 'done' : skipped.has(i) ? 'skipped' : 'locked';
-    const node: Node = { i, n: lv.n, target: nodeTarget(lv, S.settings?.units), status, date: date || null, manual: !!man, note: man?.note, exId: lv.ex?.[0] || null, prereq: i > 0 ? all[i - 1].n : null };
+    const node: Node = { i, n: lv.n, target: nodeTarget(lv, S.settings?.units), status, date: date || null, manual: !!man, note: man?.note, exId: lv.ex?.[0] || null, prereq: i > 0 ? all[i - 1].n : null, pct: !!(lv.c?.kgPct || lv.c?.assistPct) };
     if (status === 'locked' && !cur) { status = st.paused ? 'paused' : 'current'; node.status = status; cur = node; }
     return node;
   });

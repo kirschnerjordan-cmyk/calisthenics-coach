@@ -45,7 +45,7 @@ export function sampleState(): State {
   const d = JSON.parse(JSON.stringify((lib as any).def));
   return {
     ...d, v: 2, updatedAt: 0, logs: [], running: { runs: [] }, bw: [], stretch: [], myStretches: [], myRoutines: [], stretchKg: {}, stretchLog: [], weights: [], myLifts: [], liftPlans: [], liftRest: {}, myDays: {}, calDays: [3, 6, 0], cardioDays: [], programStart: todayStr(),
-    profile: { name: '', heightCm: null, weightKg: 70 },
+    profile: { name: '', heightCm: null, weightKg: null },
     settings: { theme: 'dark', sound: true, volume: 70, vibrate: true, look: 2, units: { ...METRIC } },
   };
 }

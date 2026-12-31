@@ -8,6 +8,8 @@ import { STRETCHES } from './stretch';
 import { best1k, cardioLine, distIn, distOut, kcal, paceText, paceValue, parsePace } from './stats';
 import { fmtH, fmtW, fromFtIn, ftIn, wIn, wOut } from './units';
 import { check } from './validate';
+import { setWeight } from './edit';
+import { normalize } from './store';
 import type { Units } from './types';
 
 const US: Units = { w: 'lb', h: 'ft', d: 'mi' };
@@ -47,6 +49,22 @@ describe('units', () => {
   });
 });
 
+describe('body weight', () => {
+  const old = (weightKg: unknown, bw: unknown[] = []) => normalize({ ...JSON.parse(JSON.stringify(blankState())), setupDone: true, profile: { name: 'Sam', weightKg }, bw }, false).profile.weightKg;
+  it('is empty until someone gives it, and older accounts keep the one they gave', () => {
+    expect(blankState().profile.weightKg).toBeNull(); expect(sampleState().profile.weightKg).toBeNull();
+    expect(old(70)).toBeNull(); expect(old(undefined)).toBeNull(); expect(old('x')).toBeNull();
+    expect(old(75)).toBe(75); expect(old(70, [{ date: '2026-12-01', kg: 70 }])).toBe(70); expect(old(null)).toBeNull();
+  });
+  it('decides targets that are a share of it, and only once it is known', () => {
+    const s = blankState(), i = SKILLS.pullup.levels.findIndex(l => l.c?.assistPct), at = () => skillTree(s, 'pullup').nodes[i];
+    s.logs.push({ id: 'a', date: '2026-12-01', kind: 'x', title: 'x', entries: [{ exId: 'assisted_pullup', sets: [1, 2, 3].map(() => ({ done: true, reps: 8, assistKg: 17 })) }] });
+    expect(at().pct).toBe(true); expect(at().status).not.toBe('done');
+    setWeight(s, '2026-12-05', 60); expect(at().status).not.toBe('done'); // 17 kg is 28% of 60 kg
+    setWeight(s, '2026-12-05', 80); expect(at().status).toBe('done');
+  });
+});
+
 describe('calories', () => {
   it('matches hand-worked estimates', () => {
     expect(kcal({ act: 'run', km: 10, sec: 3600 }, 70)).toBe(737);   // 166.7 m/min x 0.2 + 3.5 = 36.8 ml/kg/min = 10.5 MET
@@ -56,8 +74,9 @@ describe('calories', () => {
     expect(kcal({ act: 'run', km: 0, sec: 600 }, 70)).toBeNull();
   });
   it('leaves out what a session does not have', () => {
-    const s = blankState();
-    expect(cardioLine(s, { id: 'x', date: '2026-12-01', km: 0, sec: 1200, act: 'rope' })).toBe('20:00 · ~245 kcal');
+    const s = blankState(), rope = { id: 'x', date: '2026-12-01', km: 0, sec: 1200, act: 'rope' as const };
+    expect(cardioLine(s, rope)).toBe('20:00'); // no body weight, so no calories
+    setWeight(s, '2026-12-05', 70); expect(cardioLine(s, rope)).toBe('20:00 · ~245 kcal');
   });
 });
 

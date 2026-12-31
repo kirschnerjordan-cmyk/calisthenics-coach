@@ -633,7 +633,7 @@ def _(t):
     t.guest(); t.section('Cardio'); t.click('Log a past session'); L = lambda n: t.sheet().get_by_label(re.compile('^' + re.escape(n)))
     L('Distance').fill('5'); L('Time').fill('27:30'); expect(L('Pace')).to_have_value('5:30')
     L('Pace').fill('6:00'); expect(L('Distance')).to_have_value('4.58'); expect(L('Time')).to_have_value('27:30')
-    L('Distance').fill('10'); expect(L('Time')).to_have_value('1:00:00'); t.see('kcal')
+    L('Distance').fill('10'); expect(L('Time')).to_have_value('1:00:00'); L('Your body weight').fill('75'); t.sheet().get_by_role('button', name='Save weight').click(); t.see('kcal')
     t.sheet().get_by_role('radio', name='Cycle').click(); L('Distance').fill('20'); L('Speed').fill('24'); expect(L('Time')).to_have_value('50:00'); t.click('Save session'); t.see('24 km/h')
     t.click('Log a past session'); t.sheet().get_by_role('radio', name='Jump rope').click(); expect(L('Distance')).to_have_count(0); L('Time').fill('15:00'); t.sheet().get_by_role('radio', name='Hard').click(); t.click('Save session'); t.see('Jump rope')
     t.click('Log a past session'); t.sheet().get_by_role('radio', name='Other').click(); L('Time').fill('60:00'); t.click('Save session'); t.see('Give it a name'); L('What did you do').fill('Tennis'); t.click('Save session'); t.see('Tennis')
@@ -741,6 +741,17 @@ def _(t):
     _account(t, calDays=[0, 1, 2, 3, 4, 5, 6], sessions=old, planSig='pullup:0@0123456#2', planGen=1)
     t.see('4 exercises · about 15 min'); rows = t.p.get_by_label('Today’s exercises').locator('li'); expect(rows).to_have_count(4); expect(rows.first).to_contain_text('Dead hang')
     t.click('Start workout'); t.see('Set 1 of 3'); expect(t.p.locator('.setcard h1')).to_have_text('Dead hang')
+
+@test('weight: never given, so it is not set, and it is asked for where a number needs it')
+def _(t):
+    _account(t, profile={'name': 'Jordan', 'weightKg': 70}, running={'runs': [{'id': 'r1', 'date': '2026-12-20', 'km': 5, 'sec': 1500, 'act': 'run'}, {'id': 'r2', 'date': '2026-12-22', 'km': 5, 'sec': 1500, 'act': 'run'}]})
+    t.p.get_by_role('link', name='Profile').click(); row = t.p.get_by_role('button', name=re.compile('^About you')); expect(row).to_contain_text('Not set'); expect(row).not_to_contain_text('70')
+    row.click(); t.fill('Name', 'Jo'); t.click('Save', True); t.see('Jo ·'); expect(row).to_contain_text('Not set')  # other details can change without it
+    t.p.goto(BASE + '#/skills/oapullup'); t.p.get_by_role('button', name=re.compile(r'^Weighted pull-ups \(\+25% BW\)')).click(); t.see('needed for this target'); t.close_sheet()
+    t.section('Cardio'); expect(t.p.locator('main')).not_to_contain_text('kcal'); t.p.get_by_role('radio', name='Calories').click(); t.see('needed for calories'); assert not t.overflow()
+    t.click('Log a past session'); expect(t.sheet().get_by_label(re.compile('^Your body weight'))).to_be_visible(); expect(t.sheet()).not_to_contain_text('Calories burned')
+    box = t.sheet().get_by_label(re.compile('^Your body weight')); box.fill('5'); t.sheet().get_by_role('button', name='Save weight').click(); t.see('between 30 and 250'); box.fill('80'); box.press('Enter'); t.see('Calories burned'); t.close_sheet(); t.see('kcal')
+    t.p.get_by_role('link', name='Profile').click(); expect(row).to_contain_text('80 kg')
 
 @test('lists: years of cardio and gym history are shown 30 at a time')
 def _(t):

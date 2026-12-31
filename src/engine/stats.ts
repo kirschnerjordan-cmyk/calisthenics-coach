@@ -1,6 +1,6 @@
 import { addDays, weekStart, todayStr } from './dates';
 import { exOf, skillDef } from './library';
-import { computePRs, logSets, pathSkills, type Best } from './training';
+import { bwAt, computePRs, logSets, pathSkills, type Best } from './training';
 import { METRIC, YD, dIn, dOut, hms, parseHMS, r1, unitKm } from './units';
 import type { Cardio, CardioType, State, Units } from './types';
 
@@ -65,8 +65,8 @@ export const needsEffort = (act: string) => !!activity(act).met;
  * Estimated calories: MET x body weight x hours. Running and walking use the ACSM speed equations, cycling a
  * speed table, and everything else a MET value for the chosen effort.
  */
-export function kcal(r: Pick<Cardio, 'act' | 'km' | 'sec' | 'effort'>, kg: number): number | null {
-  if (!r.sec || !(r.sec > 0) || !(kg > 0)) return null;
+export function kcal(r: Pick<Cardio, 'act' | 'km' | 'sec' | 'effort'>, kg: number | null): number | null {
+  if (!r.sec || !(r.sec > 0) || !kg || !(kg > 0)) return null;
   const act = r.act || 'run', h = r.sec / 3600, kmh = r.km > 0 ? r.km / h : 0, a = activity(act);
   let met: number;
   if (act === 'run' || act === 'walk') {
@@ -79,14 +79,9 @@ export function kcal(r: Pick<Cardio, 'act' | 'km' | 'sec' | 'effort'>, kg: numbe
   } else met = a.met![r.effort === 'easy' ? 0 : r.effort === 'hard' ? 2 : 1];
   return Math.round(met * kg * h);
 }
-/** Body weight on a date: the latest weigh-in up to then, or the profile weight. */
-export function weightOn(S: State, date: string): number {
-  const past = S.bw.filter(b => b.date <= date).sort((a, b) => (a.date < b.date ? -1 : 1)).pop();
-  return past?.kg || S.profile.weightKg || 70;
-}
 /** One line for a logged session: distance, time, pace and calories, leaving out what it doesn't have. */
 export function cardioLine(S: State, r: Cardio): string {
-  const u = S.settings.units, act = cardioType(r), k = kcal(r, weightOn(S, r.date));
+  const u = S.settings.units, act = cardioType(r), k = kcal(r, bwAt(S, r.date));
   return [r.km > 0 && distText(act, r.km, u), r.sec && hms(r.sec), r.km > 0 && r.sec && paceText(act, r.km, r.sec, u), k && `~${k} kcal`].filter(Boolean).join(' · ');
 }
 
