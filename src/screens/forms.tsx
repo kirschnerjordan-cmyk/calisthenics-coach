@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { update, useS } from '../engine/store';
 import { setWeight } from '../engine/edit';
 import { CATS, skillDef, skillsByDifficulty } from '../engine/library';
-import { skillTree } from '../engine/training';
+import { finished, nextSkill, skillTree } from '../engine/training';
 import { applyBaseline, asked, type Answers } from '../engine/baseline';
 import { todayStr } from '../engine/dates';
 import { check, num } from '../engine/validate';
@@ -143,7 +143,7 @@ export function RunGoalsForm({ submit, onDone }: FormProps) {
 export function GoalsForm({ submit, onDone, extra }: FormProps) {
   const S = useS();
   const all = skillsByDifficulty(S);
-  const [picked, setPicked] = useState<string[]>(S.skillOrder.length ? S.skillOrder.filter(k => skillDef(S, k)) : ['pullup']);
+  const [picked, setPicked] = useState<string[]>(S.skillOrder.length ? S.skillOrder.filter(k => skillDef(S, k)) : []); // the first one tapped is the main goal
   const [showAll, setShowAll] = useState(false);
   const [run, setRun] = useState(S.setupDone ? runningOn(S) : S.runOn ?? true);
   const [err, setErr] = useState('');
@@ -177,6 +177,13 @@ export function GoalsForm({ submit, onDone, extra }: FormProps) {
         ); })}
         {err && <p className="err" role="alert">{err}</p>}
       </div>
+      {picked.filter(k => finished(S, k)).map(k => { const n = nextSkill({ ...S, skillOrder: picked }, k); return (
+        <div key={k} className="card">
+          <b>{goalName(S, k)}<span className="tagx current">Maintain</span></b>
+          <p className="small muted">You can already do every step. Your plan keeps it up{n ? ', and this is a related skill to learn next:' : '.'}</p>
+          {n && <div className="chips"><button type="button" className="chip" onClick={() => toggle(n)}>Add {goalName(S, n)}</button></div>}
+        </div>
+      ); })}
       {picked.length > 1 && <Choice label="Which one matters most?" hint="your main goal, trained first each week" value={picked[0]} options={picked.map(k => [k, goalName(S, k)] as [string, string])} onChange={k => setPicked([k, ...picked.filter(x => x !== k)])} />}
       <div className="card runbox">
         <Toggle label="Add running" on={run} onChange={setRun} />

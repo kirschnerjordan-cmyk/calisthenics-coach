@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { update, useS } from '../engine/store';
-import { pathSkills, skillTree } from '../engine/training';
+import { finished, leftOut, pathSkills, skillTree } from '../engine/training';
 import { fmtD, hms, unitKm } from '../engine/units';
 import { todayStr } from '../engine/dates';
 import { LEGAL_VERSION } from '../cloud/auth';
@@ -35,7 +35,7 @@ export default function Setup({ again = false }: { again?: boolean }) {
         <h2>Where you start</h2>
         <ul className="list startlist">
           {pathSkills(S).map((k, i) => { const cur = skillTree(S, k).cur; return (
-            <li key={k} className="exrow"><Thumb id={cur?.exId} /><span className="grow"><b>{goalName(S, k)}{i === 0 && pathSkills(S).length > 1 ? <span className="tagx current">Main goal</span> : null}</b><span className="small muted">{cur ? `First step: ${cur.n}` : 'You can already do every step'}</span></span></li>
+            <li key={k} className="exrow"><Thumb id={cur?.exId} /><span className="grow"><b>{goalName(S, k)}{i === 0 && pathSkills(S).length > 1 ? <span className="tagx current">Main goal</span> : null}{finished(S, k) ? <span className="tagx current">Maintain</span> : null}</b><span className="small muted">{cur ? `First step: ${cur.n}` : finished(S, k) ? 'You can already do every step. Your plan keeps it up.' : 'No steps left to train'}{leftOut(S, k) ? ' · No room this week. Add a training day to fit it in.' : ''}</span></span></li>
           ); })}
         </ul>
         <dl className="card summary">

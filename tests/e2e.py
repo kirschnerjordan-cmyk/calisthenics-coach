@@ -585,13 +585,26 @@ def _(t):
     g('How long can you hang').get_by_role('radio', name='30 s').click(); g('Push-ups in a row').get_by_role('radio', name='1–9').click(); expect(g('Parallel bar dips')).to_have_count(0); expect(g('Handstand')).to_have_count(0)
     t.click('Next'); t.see('Step 3 of 5')
     sw = t.p.get_by_role('switch', name='Add running'); expect(sw).to_have_attribute('aria-checked', 'true'); sw.click(); expect(t.p.get_by_label(re.compile('Run distance goal'))).to_have_count(0)
-    t.p.locator('.chip', has_text='Planche').first.click(); t.see('Which one matters most?')
+    expect(t.p.locator('.chip.on')).to_have_count(0)  # nothing is chosen for the person
+    t.p.locator('.chip', has_text='First strict pull-up').click(); t.p.locator('.chip', has_text='Planche').first.click(); t.see('Which one matters most?')
     t.p.get_by_role('radiogroup', name=re.compile('Which one')).get_by_text('Planche').click()
     sw.click(); t.p.get_by_role('radiogroup', name='Distance unit').get_by_text('Miles').click(); t.fill('Run distance goal (mi)', '3'); t.fill('1 mile time goal (min:sec)', '8:30'); t.click('Next')
     t.see('Step 4 of 5'); assert t.p.locator('.days').first.locator('button').first.inner_text() == 'Sun', 'week does not start on Sunday'
     t.see('Running days'); t.click('Next'); t.see('Main goal'); t.see('Run 3 mi · 1 mile in 8:30'); t.see('First step: Controlled scapular pull-ups')
     t.click('Go to Home'); t.see('Hi'); assert t.p.locator('nav.week button span').first.inner_text() == 'Sun'
     t.p.get_by_role('link', name='Profile').click(); t.see('190 lb · 6′3″')
+
+@test('setup: an advanced person gets the goals they tap, and finished skills are maintained')
+def _(t):
+    t.signin(setup_done=False); t.click('Skip for now'); g = lambda n: t.p.get_by_role('radiogroup', name=re.compile('^' + re.escape(n)))
+    for q, a in [('Pull-ups in a row', '15+'), ('Push-ups in a row', '40+'), ('Bodyweight squats', '30+'), ('Plank hold', '2 min+'), ('Planche', 'Full'), ('Front lever', 'Tuck')]: g(q).get_by_role('radio', name=a, exact=True).click()
+    t.click('Next'); t.see('Step 3 of 5'); t.click('Next'); t.see('Pick at least one skill.')
+    t.p.locator('.chip', has_text='Planche').first.click(); t.p.locator('.chip', has_text='Front lever').first.click()
+    expect(g('Which one matters most?').get_by_role('radio', name='Planche')).to_have_attribute('aria-checked', 'true')
+    t.see('Maintain'); add = t.p.get_by_role('button', name=re.compile('^Add (?!running)')); expect(add).to_have_count(1); assert not t.overflow()
+    t.click('Next'); t.click('Next'); rows = t.p.locator('.startlist li'); expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_contain_text('Planche'); expect(rows.nth(0)).to_contain_text('Main goal'); expect(rows.nth(0)).to_contain_text('Maintain'); expect(rows.nth(1)).to_contain_text('First step:'); expect(rows.nth(1)).not_to_contain_text('Maintain')
+    t.click('Go to Home'); t.see('Hi'); t.p.locator('nav.week button').first.click(); expect(t.sheet()).to_contain_text('Maintain Planche'); expect(t.sheet()).not_to_contain_text('Pull-up')
 
 @test('visuals: every place an exercise appears shows it, and the 3D figure moves', nets=('fast',))
 def _(t):

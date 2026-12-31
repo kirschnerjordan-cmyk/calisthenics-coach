@@ -52,8 +52,8 @@ export interface Log {
 export interface Rx { sets: number; lo: number; hi: number; opt?: number; assistKg?: number; kg?: number }
 
 export interface SessionItem { exId: string; rest?: number; sets?: number; booster?: boolean }
-/** `plan`: built from the chosen skills. `mine`: built by the person, and never changed by the plan. */
-export interface Session { n: string; focus?: string; items: SessionItem[]; plan?: boolean; old?: boolean; mine?: boolean }
+/** `plan`: built from the chosen skills, named in `goals`. `mine`: built by the person, and never changed by the plan. */
+export interface Session { n: string; focus?: string; items: SessionItem[]; plan?: boolean; old?: boolean; mine?: boolean; goals?: string[] }
 
 /** `pic` is set on steps of skills people add: the figure to show, or '' for none. `how` is the written how-to. */
 export interface SkillLevel { n: string; ex?: string[]; c?: Record<string, number>; note?: string; pic?: string; how?: string[] }

@@ -4,7 +4,7 @@ import { applyBaseline, type Answers } from './baseline';
 import { AREAS, LADDERS, areaOf, sessionSec } from './starter';
 import { hasDemo } from './demo';
 import { saveWorkout } from './myworkouts';
-import { syncPlan } from './training';
+import { finished, leftOut, markDone, nextSkill, syncPlan } from './training';
 import type { State } from './types';
 
 const PEOPLE: Record<string, { a: Answers; goals: string[] }> = {
@@ -67,6 +67,22 @@ describe('the starting plan', () => {
     const S = plan(PEOPLE.beginner.a, ['pullup'], WEEKS[3]); expect(all(S).has('pushup')).toBe(false);
     S.logs.push({ id: 'l', date: '2030-01-06', title: 'x', kind: 'x', entries: [{ exId: 'knee_pushup', sets: [{ done: true, reps: 12 }] }] }); syncPlan(S);
     expect(all(S).has('pushup')).toBe(true); good(S, 'after knee push-ups');
+  });
+});
+
+describe('finished skills', () => {
+  const done = (k: string) => { const S = plan(PEOPLE.advanced.a, [k, 'frontlever'], WEEKS[3]); SKILLS[k].levels.forEach((_, i) => markDone(S, k, i, '')); syncPlan(S); return S; };
+  it('are maintained in the plan, and an unfinished related skill is suggested', () => {
+    const S = done('planche'); expect(finished(S, 'planche')).toBe(true); expect(finished(S, 'frontlever')).toBe(false);
+    expect(week(S).map(s => s.n)).toEqual(['Maintain Planche · Day 1', 'Front lever', 'Maintain Planche · Day 3']); good(S, 'maintain');
+    const n = nextSkill(S, 'planche')!; expect(SKILLS[n].cat).toBe('push'); expect(finished(S, n)).toBe(false); expect(S.skillOrder).not.toContain(n);
+  });
+  it('has a suggestion for every built-in skill', () => {
+    const S = blankState(); for (const k of Object.keys(SKILLS)) if (!isRetired(k)) { const n = nextSkill(S, k); expect(n, k).toBeTruthy(); expect(SKILLS[n!].cat, k).toBe(SKILLS[k].cat); }
+  });
+  it('says which goals did not fit in the week', () => {
+    const S = plan({}, ['pullup', 'frontlever', 'planche', 'handstand', 'lsit'], [3]); good(S, 'five goals, one day');
+    expect(leftOut(S, 'pullup')).toBe(false); expect(['frontlever', 'planche', 'handstand', 'lsit'].filter(k => leftOut(S, k)).length).toBeGreaterThan(0);
   });
 });
 

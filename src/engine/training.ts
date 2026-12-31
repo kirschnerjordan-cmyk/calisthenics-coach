@@ -1,5 +1,5 @@
 import { addDays, dowOf, weekStart, todayStr } from './dates';
-import { exOf, isTimeEx, skillDef, allSkillKeys } from './library';
+import { SKILLS, exOf, isRetired, isTimeEx, skillDef, allSkillKeys } from './library';
 import { METRIC, fmtW, r1, repsText } from './units';
 import { ability, abilitySig, fillDays, instead, nameOf, ruledOut } from './starter';
 import type { Cardio, Entry, Log, Rx, SetLog, SkillLevel, State, Units, WeightLog } from './types';
@@ -175,11 +175,23 @@ export function pathSkills(S: State): string[] {
   return order.length ? order : allSkillKeys(S).filter(k => S.skills[k]?.active);
 }
 
+/** Every step of the skill is done: from here on it is maintained, not learned. */
+export const finished = (S: State, k: string) => { const t = skillTree(S, k); return t.total > 0 && t.done === t.total; };
+
+/** An unfinished skill close to a finished one: the same kind of move, a little harder when there is one. */
+export function nextSkill(S: State, k: string): string | null {
+  const own = skillDef(S, k); if (!own?.cat) return null;
+  const diff = own.diff ?? 5, chosen = new Set(S.skillOrder);
+  const far = (x: string) => { const d = skillDef(S, x)!, up = (d.diff ?? 5) - diff; return (d.sub === own.sub ? 0 : 100) + (up >= 0 ? up : 20 - up); };
+  const list = Object.keys(SKILLS).filter(x => x !== k && !isRetired(x) && !chosen.has(x) && SKILLS[x].cat === own.cat).sort((a, b) => far(a) - far(b));
+  return list.find(x => !finished(S, x)) || null;
+}
+
 // ---------- building the plan from the chosen skills ----------
 const inWeekOrder = (days: number[]) => [...new Set(days)].sort((a, b) => a - b);
 
 function planSig(S: State) {
-  return pathSkills(S).map(k => { const t = skillTree(S, k); return `${k}:${t.paused ? 'p' : t.cur ? t.cur.i : 'x'}`; }).join('|') + '@' + inWeekOrder(S.calDays).join('') + '~' + abilitySig(ability(S)) + '#3';
+  return pathSkills(S).map(k => { const t = skillTree(S, k); return `${k}:${t.paused ? 'p' : t.cur ? t.cur.i : finished(S, k) ? 'm' : 'x'}`; }).join('|') + '@' + inWeekOrder(S.calDays).join('') + '~' + abilitySig(ability(S)) + '#3';
 }
 
 /** Moves a person either can do or can't do yet, and the path that teaches each one. */
@@ -230,7 +242,7 @@ function buildPlan(S: State, sig: string, days: number[]): string[] {
     if (t.paused) return null;
     const from = t.cur ? t.cur.i : def.levels.length - 1;
     const lv = def.levels.slice(from).find(l => l.ex?.length) || def.levels.slice(0, from).reverse().find(l => l.ex?.length);
-    return lv ? { id, n: def.n, cat: def.cat as string | undefined, ex: lv.ex![0], c: lv.c || {}, step: lv.n, first: t.cur?.i === 0 } : null;
+    return lv ? { id, n: finished(S, id) ? `Maintain ${def.n}` : def.n, cat: def.cat as string | undefined, ex: lv.ex![0], c: lv.c || {}, step: lv.n, first: t.cur?.i === 0 } : null;
   }).filter(x => x !== null);
   const steps = new Set(focus.map(f => f.ex)), taken = new Set<string>();
   for (const f of focus) {
@@ -255,10 +267,13 @@ function buildPlan(S: State, sig: string, days: number[]): string[] {
   const names = week.map(d => d.goals.map(g => g.n).join(' + '));
   return week.map((d, i) => {
     const key = `P${gen}d${i + 1}`, again = names.filter(n => n === names[i]).length > 1;
-    S.sessions[key] = { n: names[i] + (again ? ` · Day ${i + 1}` : ''), focus: d.goals.map(g => g.step).join(' · '), items: d.items, plan: true };
+    S.sessions[key] = { n: names[i] + (again ? ` · Day ${i + 1}` : ''), focus: d.goals.map(g => g.step).join(' · '), items: d.items, plan: true, goals: d.goals.map(g => g.id) };
     return key;
   });
 }
+
+/** A chosen skill that did not fit in the week. More training days make room for it. */
+export const leftOut = (S: State, k: string) => { const plan = Object.values(S.sessions).filter(s => s.goals); return plan.length > 0 && !plan.some(s => s.goals!.includes(k)) && !skillTree(S, k).paused; };
 
 // ---------- the week ----------
 export type DayStatus = 'done' | 'partial' | 'missed' | 'rest' | 'planned';
